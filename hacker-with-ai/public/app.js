@@ -322,12 +322,37 @@ function loadStageMessage(ev) {
     if (latestState) renderStage(latestState);
   }
   stageMessageKind = ev.kind === "ai" ? "ai" : ev.kind === "celebration" ? "celebration" : ev.kind === "scene" ? "scene-divider" : ev.kind === "intro" ? "intro" : ev.kind === "notice" ? "notice" : "";
-  const text = ev.kind === "scene" ? `―― ${ev.text} ――` : ev.text;
+  const base = ev.kind === "scene" ? `―― ${ev.text} ――` : ev.text;
+  // 場面区切りを末尾に付けた文言は、読み直し（notice の追い越し等）でも
+  // 区切りが消えないよう stageSuffix として保持する（#45）。
+  const text = ev.stageSuffix ? `${base}\n${ev.stageSuffix}` : base;
   stagePages = splitStagePages(text, ev.kind);
   stagePageIdx = 0;
   renderStageMessage();
 }
 function showStageMessage(ev, queueIfUnread = false) {
+  // 場面区切り（scene）は見出しであり、独立した1ページとして順番待ちに
+  // 入れない（#45）。成功文言の後ろに付いて届く区切りをキューに残すと、
+  // キューが空でない間は後続の文言も全部順番待ちに入り、モーダル操作を
+  // 続けるほど溜まって最後にまとめて解放されてしまう。直前の文言
+  // （順番待ちの末尾／表示中）の末尾に付けて、その場で読める形にする。
+  // バックログには appendLog が従来通り区切りの行を残す。
+  // バッチの先頭で届く区切り（事件切り替え・開始時）は見出しとして出す。
+  if (ev.kind === "scene" && stageBatchQueue) {
+    const divider = `―― ${ev.text} ――`;
+    const lastQueued = stageQueue[stageQueue.length - 1];
+    if (lastQueued && lastQueued.kind !== "scene") {
+      lastQueued.stageSuffix = lastQueued.stageSuffix ? `${lastQueued.stageSuffix}\n${divider}` : divider;
+      return;
+    }
+    if (stageCurrentEvent && stageCurrentEvent.kind !== "scene" && stagePages.length > 0) {
+      stageCurrentEvent.stageSuffix = stageCurrentEvent.stageSuffix
+        ? `${stageCurrentEvent.stageSuffix}\n${divider}` : divider;
+      stagePages[stagePages.length - 1] += `\n${divider}`;
+      renderStageMessage();
+      return;
+    }
+  }
   // 操作不可・前提条件の案内（notice）は、読みかけの後ろで待たせず現場にすぐ出す。
   // 読みかけは順番待ちの先頭へ戻し、案内を読み切ったら続きから読めるようにする。
   if (ev.kind === "notice") {

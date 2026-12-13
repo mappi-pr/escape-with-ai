@@ -358,6 +358,17 @@ try {
   await evalS(`for (let i = 0; i < 10 && !document.querySelector('#stage-next').hidden; i++) document.querySelector('#stage-next').click()`);
   check("復帰時の現場文言は数回のページ送りで読み切れる",
     await evalS(`document.querySelector('#stage-next').hidden`));
+  // 場面区切りは独立ページで順番待ちに入らず、直前の成功文言の末尾に付く（#45）。
+  // 区切りがキューに残ると後続文言も全部溜まって最後にまとめて解放される。
+  await evalS(`showStageMessage({ kind: "game", text: "認証に成功した。" }, true);
+    stageBatchQueue = true;
+    showStageMessage({ kind: "scene", text: "病院からの依頼 ― システム復旧の実行" }, true);
+    stageBatchQueue = false;`);
+  check("場面区切りは成功文言の末尾に付いてその場で読める",
+    await evalS(`document.querySelector('#stage-message').textContent.includes('認証に成功した。')
+      && document.querySelector('#stage-message').textContent.includes('―― 病院からの依頼 ― システム復旧の実行 ――')`));
+  check("場面区切りで順番待ちが残らない（次へが出ない）",
+    await evalS(`document.querySelector('#stage-next').hidden`));
   check("個別ミッション解決時はX投稿ボタンが出ない", await evalS(`document.querySelector('#x-share-btn').hidden`));
   check("事件簿でミッション2が「新しい依頼」になっている", await evalS(`document.querySelector('#casebook').textContent.includes('新しい依頼')`));
   await evalS(`document.querySelector('#next-case-btn').click()`);
