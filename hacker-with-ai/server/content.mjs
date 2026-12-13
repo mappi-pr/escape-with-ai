@@ -328,7 +328,7 @@ export const M2 = {
       genuine: false,
     },
     {
-      key: "exe", name: "IMG_0099.jpg", size: "812 KB", entrant: "匿名",
+      key: "exe", name: "IMG_0099.jpg", size: "15.7 MB", entrant: "匿名",
       header: "4D 5A 90 00 03 00 00 00",
       headerNote: "Windowsの実行ファイル（プログラム）",
       exif: "メタデータ なし",
