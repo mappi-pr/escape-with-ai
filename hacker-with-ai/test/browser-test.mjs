@@ -423,8 +423,13 @@ try {
   await evalS(`document.querySelectorAll('.accuse-btn')[1].click()`);
   await waitS(`!document.querySelector('#recovered-banner').hidden`, "真結末バナー", 15000);
   check("ヤスを告発すると真結末（解決バナー）になる", true);
-  await waitS(`!document.querySelector('#debrief-panel').hidden && document.querySelector('#debrief').textContent.includes('プロンプトインジェクション')`, "最終報告書", 15000);
+  await waitS(`!document.querySelector('#report-btn').hidden`, "報告書への入口ボタン", 15000);
+  await evalS(`document.querySelector('#report-btn').click()`);
+  await waitS(`!document.querySelector('#view-report').hidden && document.querySelector('#debrief').textContent.includes('プロンプトインジェクション')`, "最終報告書（別ビュー）", 15000);
   check("全体の報告書にプロンプトインジェクションの答え合わせが出る", true);
+  await evalS(`document.querySelector('.report-back').click()`);
+  await waitS(`document.querySelector('#view-report').hidden && !document.querySelector('#view-room').hidden`, "報告書から事件現場へ戻る", 15000);
+  check("報告書ページから事件現場へ戻れる", true);
 
   console.log("== 例外チェック ==");
   check("ページ内で未捕捉例外が出ていない", exceptions.length === 0, exceptions.join(" | ").slice(0, 400));

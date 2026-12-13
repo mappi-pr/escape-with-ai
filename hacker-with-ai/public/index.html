@@ -80,7 +80,7 @@
       <div id="epilogue-line" class="banner-sub"></div>
       <div id="next-case-line" class="banner-sub"></div>
       <button id="next-case-btn" type="button" class="primary" hidden>次の事件へ進む</button>
-      <button id="partner-note-btn" type="button" hidden>相方への声かけ文をコピー（次の事件だよ）</button>
+      <button id="report-btn" type="button" hidden>報告書を読む</button>
     </div>
 
     <div id="badend-banner" class="badend-banner" hidden>
@@ -142,10 +142,6 @@
         </div>
 
 
-        <div class="panel" id="debrief-panel" hidden>
-          <h2 class="panel-title">事件の報告書 ― 実はこれ、セキュリティの話でした</h2>
-          <div id="debrief"></div>
-        </div>
       </div>
 
       <div class="col col-log">
@@ -158,6 +154,18 @@
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- 報告書ページ（本編とは切り離し、#report で直接開ける） -->
+  <section id="view-report" hidden>
+    <div class="report-wrap">
+      <button type="button" class="report-back">← 事件現場へ戻る</button>
+      <h1 class="report-title">事件の報告書 ― 実はこれ、セキュリティの話でした</h1>
+      <p class="note" id="report-mission"></p>
+      <p class="note" id="report-empty" hidden>報告書はまだありません。事件を解決すると、ここに報告書が届きます。</p>
+      <div id="debrief"></div>
+      <button type="button" class="report-back">← 事件現場へ戻る</button>
     </div>
   </section>
 </main>

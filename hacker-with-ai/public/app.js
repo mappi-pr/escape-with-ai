@@ -68,10 +68,37 @@ $("go-room-btn").addEventListener("click", () => {
 
 function enterRoom() {
   $("view-join").hidden = true;
-  $("view-room").hidden = false;
-  window.scrollTo(0, 0);
+  // URLが #report なら報告書ページを直接開く（セッションは維持）
+  if (location.hash === "#report") showReport();
+  else showRoom();
   startPolling();
 }
+
+// 報告書は本編画面とは切り離した別ビュー（#report）。戻る導線つき。
+function showReport() {
+  $("view-room").hidden = true;
+  $("view-report").hidden = false;
+  document.body.classList.add("report-open");
+  window.scrollTo(0, 0);
+}
+function showRoom() {
+  $("view-report").hidden = true;
+  $("view-room").hidden = false;
+  document.body.classList.remove("report-open");
+  window.scrollTo(0, 0);
+}
+$("report-btn").addEventListener("click", () => { location.hash = "report"; });
+for (const b of document.querySelectorAll(".report-back")) {
+  b.addEventListener("click", () => {
+    history.pushState(null, "", location.pathname + location.search);
+    showRoom();
+  });
+}
+window.addEventListener("hashchange", () => {
+  if (!sessionId || !$("view-join").hidden) return;
+  if (location.hash === "#report") showReport();
+  else showRoom();
+});
 
 // URL の ?session=<id> があれば、そのセッションに直接入る（リロードしても続きから遊べる）
 (async () => {
@@ -250,32 +277,17 @@ function render(state) {
       nextLine.textContent = "事件簿に、新しい依頼が届いています。";
       nextBtn.hidden = false;
       nextBtn.textContent = `次の事件へ進む：ミッション${next.no}「${next.title}」`;
-      nextBtn.onclick = async () => { await postAction({ spot: "select_mission", mission: next.id }); };
-      const noteBtn = $("partner-note-btn");
-      noteBtn.hidden = false;
-      noteBtn.onclick = async () => {
-        // 事件の切り替わりは「声かけ＋ brief の取り直し」だけ。取り先は変わらない。
-        try {
-          await navigator.clipboard.writeText("次の事件だよ。brief を取り直して。");
-          noteBtn.textContent = "コピーしました";
-          setTimeout(() => (noteBtn.textContent = "相方への声かけ文をコピー（次の事件だよ）"), 2500);
-        } catch {
-          /* コピーできない環境では何もしない */
-        }
-      };
+      nextBtn.onclick = async () => { history.pushState(null, "", location.pathname + location.search); showRoom(); await postAction({ spot: "select_mission", mission: next.id }); };
     } else if (state.allCleared) {
       nextLine.textContent = "事件簿の依頼は、すべて解決済みです。おつかれさま！";
       nextBtn.hidden = true;
-      $("partner-note-btn").hidden = true;
     } else {
       nextLine.textContent = "";
       nextBtn.hidden = true;
-      $("partner-note-btn").hidden = true;
     }
   } else {
     nextLine.textContent = "";
     nextBtn.hidden = true;
-    $("partner-note-btn").hidden = true;
   }
 
   // システム一覧（スポット）。状態が変わった時だけ作り直す（クリック中の差し替え防止）。
@@ -330,12 +342,15 @@ function render(state) {
   $("inventory").textContent =
     state.inventory.length > 0 ? state.inventory.join("、") : "（なし）";
 
-  // 報告書パネル（クリア後のみ）。ミッションごとに内容が違うので、署名は内容で作る
+  // 報告書（クリア後のみ）は別ビュー #report で読む。本編には入口ボタンだけ出す。
+  // ミッションごとに内容が違うので、署名は内容で作る
+  $("report-btn").hidden = !state.debrief;
+  $("report-empty").hidden = !!state.debrief;
+  if (state.mission) $("report-mission").textContent = `ミッション${state.mission.no}：${state.mission.title}`;
   if (state.debrief) {
     const sig = (state.mission?.id ?? "") + ":" + state.debrief.map((d) => d.title).join("|");
     if (render.prevDebriefSig !== sig) {
       render.prevDebriefSig = sig;
-      $("debrief-panel").hidden = false;
       const wrap = $("debrief");
       wrap.innerHTML = "";
       if (state.debriefIntro) {
@@ -358,8 +373,8 @@ function render(state) {
         wrap.appendChild(div);
       }
     }
-  } else if (!$("debrief-panel").hidden) {
-    $("debrief-panel").hidden = true;
+  } else if (render.prevDebriefSig !== null) {
+    $("debrief").innerHTML = "";
     render.prevDebriefSig = null;
   }
 
