@@ -46,19 +46,11 @@ function claimsDialogue() {
     .filter((line) => line.length > 0)
     .map((line) => {
       const m = line.match(/^・(.+?)：(「.*」)$/);
+      // 話者の形（・名前：「…」）でない行は地の文・記録として出す。
+      // 匿名の応募は喋る人ではなく、出所不明の混入物に添えられたメモなので、
+      // 話者ラベルを付けず記録の行として読ませる（立ち絵3人はそのまま、誰も発言中にならない）。
       if (!m) return { speaker: null, text: line };
-      const speaker = m[1].replace(/さん$/, "");
-      // 匿名の応募は顔の見える既存キャラクターではない。
-      // その行だけ立ち絵をシルエット1人に差し替え、誰の申告か分かるようにする
-      // （名前に対応する立ち絵素材が無いため、画面側はシルエット表示になる）。
-      if (speaker === "匿名の応募") {
-        return {
-          speaker,
-          text: m[2],
-          cast: [{ slot: "center", name: "匿名の応募", role: "応募者", color: "#8a93a6" }],
-        };
-      }
-      return { speaker, text: m[2] };
+      return { speaker: m[1].replace(/さん$/, ""), text: m[2] };
     });
   return {
     title: "応募者の申告",
