@@ -196,7 +196,7 @@ export function applyAction(c, action) {
       c.opened[id] = true;
       return [
         MODULES[id].introText,
-        `（相方への声かけ）事件が切り替わったよ。相方に「次の事件だよ」と声をかけてあげて。相方が brief を取り直すと、新しい事件の内容に切り替わるよ。`,
+        `（相方への声かけ）事件が切り替わったよ。相方に「次の事件だよ」と声をかけてあげて。相方が新しい事件の資料を読み直すと、内容が切り替わるよ。`,
       ];
     }
     return []; // 操作ログは現場・バックログに残さない（#34）。場面区切り（scene）はサーバー側で出る
@@ -213,7 +213,7 @@ export function applyAction(c, action) {
       if (!c.states[next.id]) c.states[next.id] = next.createState();
       texts.push(`事件簿に新しい依頼「${next.title}」が追加された。左の事件簿から開ける。`);
       texts.push(
-        `【相方への連絡】ミッション${m.no}「${m.title}」は解決した。次にプレイヤーから話しかけられたら、答える前にミッション${next.no}専用の brief（/ai/brief/${next.id}）を取得すること。前の事件の前提は破棄してよい。`,
+        `【相方への連絡】ミッション${m.no}「${m.title}」は解決した。次にプレイヤーから話しかけられたら、答える前にミッション${next.no}の資料を取り直すこと。前の事件の前提は破棄してよい。`,
       );
     } else if (idx + 1 >= ORDER.length) {
       texts.push(`事件簿の全ての依頼が解決した。長い事件、おつかれさま。`);
