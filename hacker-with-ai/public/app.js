@@ -205,9 +205,14 @@ function markIntroSeen(ev) {
 // スマホはステージが小さく、文字を増やすと立ち絵が隠れてしまうため据え置く。
 function stagePageChars(kind) {
   const pc = window.matchMedia("(min-width: 721px)").matches;
-  // プロローグ（intro）は場面のまとまりとして読ませたいので上限を広げる。
-  // PCは悲鳴の次の段落群が1ページに収まる400字、スマホは読みやすさ優先で150字。
-  if (kind === "intro") return pc ? 400 : 150;
+  // プロローグ（intro）は場面のまとまりとして読ませたいが、ステージ内で
+  // スクロールが必要になる量は1ページに入れない（超える分はページ送り）。
+  // 351字を1ページにした実機確認でスクロールバーが出たため、収まる量に下げる。
+  // 幅の狭いPC（721〜1100px）はステージ自体が細く1行の字数が減るので更に抑える。
+  if (kind === "intro") {
+    if (!pc) return 120;
+    return window.matchMedia("(min-width: 1101px)").matches ? 240 : 180;
+  }
   return pc ? 200 : 110;
 }
 function splitStagePages(text, kind) {
