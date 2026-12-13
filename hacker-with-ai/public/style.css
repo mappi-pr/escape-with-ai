@@ -968,3 +968,14 @@ input[type="text"]:focus, textarea:focus { outline: 1px solid var(--accent); bor
 .report-back { margin: 10px 0; }
 #view-report .debrief-item h3 { font-size: 16px; }
 #view-report .debrief-item p { font-size: 15px; line-height: 1.8; }
+
+/* ---- 名前・役割ラベルと文言の下部が重ならないよう余白を確保 ---- */
+/* ラベルはステージ下端に重ねて表示されるため、文言エリアの下部にラベル分（名前＋役割2行まで）の余白を空ける */
+.stage-caption { padding-bottom: 78px; }
+.backlog .log { padding-bottom: 78px; }
+@media (max-width: 720px) {
+  /* スマホは役割が折り返して高くなる分、余白を多めに */
+  .stage-caption { padding-bottom: 96px; }
+  .backlog .log { padding-bottom: 96px; }
+  .cast-role { line-height: 1.35; }
+}
