@@ -8,11 +8,7 @@ compatibility_date = "2025-01-15"
 DEBUG_MODE = "off"
 
 [assets]
-# TODO(1.0.0手作業): 背景・立ち絵WebPを hacker-with-ai/public/{bg,char} から
-# public/{bg,char} へ移し、hacker-with-ai/ を削除したら、ここを "./public" に変える。
-# バイナリ移動はGitHub APIでできないため、移行完了までは旧パスを指して
-# プレビュー・本番の画像表示を壊さない。
-directory = "./hacker-with-ai/public"
+directory = "./public"
 run_worker_first = ["/api/*", "/mcp", "/mcp/*"]
 
 [[durable_objects.bindings]]
