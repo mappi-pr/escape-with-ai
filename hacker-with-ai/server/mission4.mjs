@@ -248,7 +248,7 @@ return [];
 case "people": {
 if (s.readPeople) return [];
 s.readPeople = true;
-return [M4.people];
+return []; // 全文はモーダル／brief資料で渡る（#34）
 }
 case "hoge": {
 if (s.readHoge) return [];

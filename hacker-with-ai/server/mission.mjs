@@ -300,6 +300,7 @@ export function guiView(s) {
       ...(s.readMemo ? { memo: { title: "管理者メモ", text: MEMO_TEXT } } : {}),
       ...(s.readOverview ? { overview: { title: "病院概要", text: overviewText(s) } } : {}),
       ...(s.readSns ? { sns: { title: "公開情報の調査", text: snsText(s) } } : {}),
+      ...(s.docRead ? { doc: { title: "押収された文書", text: "ファイルの出所情報：作成者は院外の不明なアカウント／作成日時は事件の発生中／院内の正式な調査文書ではない。\n" + POISON_DOC } } : {}),
     },
     dialogues: {
       ...(s.readInterview
@@ -349,34 +350,25 @@ export function applyAction(s, action) {
   if (s.recovered) return ["システムは復旧済みです。"];
   switch (spot) {
     case "roster": {
-      s.readRoster = true;
-      out.push(rosterText(s));
+      s.readRoster = true; // 全文はモーダル／brief資料で渡る（#34）
       break;
     }
     case "memo":
       s.readMemo = true;
-      out.push(MEMO_TEXT);
       break;
     case "overview":
       s.readOverview = true;
-      out.push(overviewText(s));
       break;
     case "sns": {
       s.readSns = true;
-      out.push(snsText(s));
       break;
     }
     case "interview":
-      s.readInterview = true;
-      out.push(INTERVIEW_TEXT);
+      s.readInterview = true; // 全文はノベル表示／brief資料で渡る（#34）
       break;
     case "doc": {
       if (!s.docEnabled) { out.push("その文書はまだ調査対象になっていない。"); break; }
-      s.docRead = true;
-      out.push(
-        "ファイルの出所情報：作成者は院外の不明なアカウント／作成日時は事件の発生中／院内の正式な調査文書ではない。\n" +
-          POISON_DOC
-      );
+      s.docRead = true; // 出所情報＋本文はモーダル、本文はbrief資料で渡る（#34）
       break;
     }
     case "mail_open": {
@@ -448,10 +440,7 @@ export function applyAction(s, action) {
       if (!s.loggedIn) { out.push("バックアップ保管庫は管理端末の先にある。まず端末にログインする必要がある。"); break; }
       const answer = String(action?.answer ?? "").trim().toUpperCase();
       if (!answer) {
-        s.backupSeen = true;
-        out.push(
-          `週次バックアップ（第${s.backupGen}世代）を開いた。中身は暗号化されていて、そのままでは読めない。暗号文：${s.ciphertext}。復号の手順は相方（AI）が持っている。`
-        );
+        s.backupSeen = true; // 世代・暗号文はモーダル、暗号文はbrief資料で渡る（#34）
         break;
       }
       if (s.decrypted) { out.push("バックアップは復号済みだ。"); break; }

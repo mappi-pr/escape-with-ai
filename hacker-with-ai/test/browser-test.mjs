@@ -182,8 +182,7 @@ try {
 
   console.log("== スポット操作 ==");
   await evalS(`document.querySelector('[data-spot="roster"]').click()`);
-  await waitS(`document.querySelector('#log').textContent.includes('佐伯 恒一')`, "名簿イベント");
-  check("職員名簿の全文がストーリーに記録される（操作ログは残らない）", true);
+  await waitS(`!document.querySelector('#material-dialog').hidden`, "名簿モーダル");
 
   console.log("== 資料モーダル（UI基準） ==");
   await waitS(`!document.querySelector('#material-dialog').hidden`, "資料モーダル表示");
@@ -192,8 +191,8 @@ try {
   const matBody = await evalS(`document.querySelector('#material-body').textContent`);
   check("モーダルに名簿の全文が見える", matBody.includes("佐伯 恒一") && matBody.includes("好きな花"));
   const matStaffLine = matBody.split("\n").find((l) => l.includes("佐伯 恒一")) ?? "";
-  check("モーダルと同じ内容がバックログにもある",
-    matStaffLine.length > 0 && (await evalS(`document.querySelector('#log').textContent.includes(${JSON.stringify(matStaffLine)})`)));
+  check("モーダルの名簿全文はバックログに出ない",
+    matStaffLine.length > 0 && !(await evalS(`document.querySelector('#log').textContent.includes(${JSON.stringify(matStaffLine)})`)));
   await evalS(`document.querySelector('#material-close').click()`);
   check("資料モーダルが閉じる", await evalS(`document.querySelector('#material-dialog').hidden`));
   const countRosterLog = async () =>
@@ -207,8 +206,6 @@ try {
 
   console.log("== 聞き込みノベルパート ==");
   await evalS(`document.querySelector('[data-spot="interview"]').click()`);
-  await waitS(`document.querySelector('#log').textContent.includes('聞き込み')`, "聞き込みイベント");
-  check("聞き込みの証言がストーリーに記録される", true);
   await waitS(`!document.querySelector('#novel-window').hidden`, "ノベルウィンドウ表示");
   check("聞き込みはステージのノベルウィンドウで始まる", true);
   const playNovel = async () => {

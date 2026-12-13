@@ -980,7 +980,7 @@ async function onSpot(spotId) {
   // ノベルパート再生中に別のスポットを押したら、ノベルを畳んで通常表示に戻す
   if (novel && spotId !== novel.spotId) endNovel();
   // 資料スポット（UI基準）：既読なら再投稿せず、汎用モーダルで即表示する。
-  // バックログには初回表示時にイベントとして全文が残っている。
+  // モーダルで読める全文は現場・バックログに出さない（#34）。
   if (st.materials?.[spotId]) {
     openMaterialDialog(st.materials[spotId]);
     return;
@@ -1009,7 +1009,7 @@ async function onSpot(spotId) {
     $("backup-message").textContent = "";
     $("backup-dialog").hidden = false;
     $("backup-answer").value = "";
-    // 暗号文をログにも残す（相方へ伝える材料）
+    // 暗号文はモーダル表示とbrief資料で相方へ渡る（現場には出さない）
     await postAction({ spot: "backup" });
     return;
   }
@@ -1051,6 +1051,8 @@ async function onSpot(spotId) {
       $("doc-message").textContent = "";
       $("doc-dialog").hidden = false;
       renderDocDialog(state);
+    } else if (state?.materials?.doc) {
+      openMaterialDialog(state.materials.doc);
     }
     return;
   }
@@ -1063,7 +1065,7 @@ async function onSpot(spotId) {
     return;
   }
   const { state: afterState } = await postAction({ spot: spotId });
-  // 初回表示：資料ならモーダル、聞き込みならノベルパートを開く（全文はイベントとしてバックログにも残る）
+  // 初回表示：資料ならモーダル、聞き込みならノベルパートを開く（全文は現場・バックログに出さない）
   if (afterState?.materials?.[spotId]) {
     openMaterialDialog(afterState.materials[spotId]);
     return;

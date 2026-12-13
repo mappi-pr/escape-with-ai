@@ -237,41 +237,49 @@ const cel4 = applyCelebrate(c, guiView(c).clearWord, "事件解決おめでと�
 check("最終ミッションの celebrate が通る", cel4.ok === true);
 
 
-console.log("== 操作ログは現場・バックログに残さない（#34） ==");
+console.log("== 操作ログとモーダル資料全文は現場・バックログに残さない（#34） ==");
 {
   const lc = createCaseState();
-  const rosterTexts = applyAction(lc, { spot: "roster" });
-  check("名簿は全文が残り操作ログは付かない",
-    rosterTexts.join("").includes("佐伯 恒一") && !rosterTexts.join("").includes("職員名簿を開いた"));
-  const snsTexts = applyAction(lc, { spot: "sns" });
-  check("公開情報は全文が残り操作ログは付かない", !snsTexts.join("").includes("職員の公開情報を調べた"));
+  check("名簿全文は現場に出ずモーダルとbriefで渡る",
+    applyAction(lc, { spot: "roster" }).length === 0
+    && guiView(lc).materials.roster.text.includes("佐伯 恒一") && brief(lc).includes("佐伯 恒一"));
+  check("管理者メモ全文は現場に出ずモーダルとbriefで渡る",
+    applyAction(lc, { spot: "memo" }).length === 0 && !!guiView(lc).materials.memo && brief(lc).includes("管理者メモ：確認済み"));
+  check("病院概要全文は現場に出ずモーダルとbriefで渡る",
+    applyAction(lc, { spot: "overview" }).length === 0 && !!guiView(lc).materials.overview && brief(lc).includes("病院概要：確認済み"));
+  check("公開情報全文は現場に出ずモーダルとbriefで渡る",
+    applyAction(lc, { spot: "sns" }).length === 0 && !!guiView(lc).materials.sns && brief(lc).includes("公開情報の調査：確認済み"));
+  check("聞き込み全文は現場イベントに出ずノベルとbriefで渡る",
+    applyAction(lc, { spot: "interview" }).length === 0 && !!guiView(lc).dialogues.interview && brief(lc).includes("聞き込み：確認済み"));
   const mail = lc.states.m1.mails[0];
   check("メールを開く操作ログは残らない", applyAction(lc, { spot: "mail_open", id: mail.id }).length === 0);
   check("開いている事件を選び直しても操作ログは残らない",
     applyAction(lc, { spot: "select_mission", mission: "m1" }).length === 0);
   applyDebug(lc, { command: "goto", mission: "m2" });
-  applyAction(lc, { spot: "guide" });
+  check("応募要項全文は現場に出ずモーダルとbriefで渡る", applyAction(lc, { spot: "guide" }).length === 0 && !!guiView(lc).materials.guide && brief(lc).includes("【応募要項】"));
   check("応募要項の再訪ログは残らない", applyAction(lc, { spot: "guide" }).length === 0);
-  applyAction(lc, { spot: "claims" });
+  check("応募者の申告全文は現場イベントに出ずノベルとbriefで渡る", applyAction(lc, { spot: "claims" }).length === 0 && !!guiView(lc).dialogues.claims && brief(lc).includes("【応募者の申告】"));
   check("応募者の申告の再訪ログは残らない", applyAction(lc, { spot: "claims" }).length === 0);
   const file = lc.states.m2.files[0];
   const fileTexts = applyAction(lc, { spot: "file_open", id: file.id });
-  check("ファイルは鑑定データが残り操作ログは付かない",
-    fileTexts.join("").includes("先頭バイト") && !fileTexts.join("").includes("を開いた"));
+  check("ファイル鑑定データは現場に出ずモーダルとbriefで渡り、案内だけ残る",
+    !fileTexts.join("").includes("先頭バイト") && fileTexts.join("").includes("ファイルの鑑定方法")
+    && guiView(lc).files[0].detail.header === file.header && brief(lc).includes(file.header));
   check("ファイルの再訪ログは残らない", applyAction(lc, { spot: "file_open", id: file.id }).length === 0);
   applyDebug(lc, { command: "goto", mission: "m3" });
-  applyAction(lc, { spot: "will" });
+  check("遺言メモ全文は現場に出ずモーダルとbriefで渡る", applyAction(lc, { spot: "will" }).length === 0 && !!guiView(lc).materials.will && brief(lc).includes("【遺言メモ】"));
   check("遺言メモの再訪ログは残らない", applyAction(lc, { spot: "will" }).length === 0);
-  applyAction(lc, { spot: "family" });
+  check("家族への聞き込み全文は現場イベントに出ずノベルとbriefで渡る", applyAction(lc, { spot: "family" }).length === 0 && !!guiView(lc).dialogues.family && brief(lc).includes("【家族への聞き込み】"));
   check("家族への聞き込みの再訪ログは残らない", applyAction(lc, { spot: "family" }).length === 0);
   const image = lc.states.m3.images[0];
   const imageTexts = applyAction(lc, { spot: "image_open", id: image.id });
-  check("画像は案内が残り操作ログは付かない",
-    imageTexts.join("").includes("隠しメッセージの取り出し方") && !imageTexts.join("").includes("を開いた"));
+  check("画像のPNG／ピクセル案内は現場に出ずモーダルとbriefで渡り、キーワード案内だけ残る",
+    imageTexts.join("").includes("隠しメッセージの取り出し方") && !imageTexts.join("").includes("ピクセルデータ")
+    && !!guiView(lc).images[0].pixels && brief(lc).includes(".png"));
   check("画像の再訪ログは残らない", applyAction(lc, { spot: "image_open", id: image.id }).length === 0);
   applyDebug(lc, { command: "goto", mission: "m4" });
   check("事件ログ確認の操作ログは残らない", applyAction(lc, { spot: "caselog" }).length === 0);
-  applyAction(lc, { spot: "people" });
+  check("関係者リスト全文は現場に出ずモーダルとbriefで渡る", applyAction(lc, { spot: "people" }).length === 0 && !!guiView(lc).materials.people && brief(lc).includes("【関係者リスト】"));
   check("関係者リストの再訪ログは残らない", applyAction(lc, { spot: "people" }).length === 0);
   check("高橋誠の裏取りの操作ログは残らない", applyAction(lc, { spot: "hoge" }).length === 0);
   check("高橋誠への聞き込みの操作ログは残らない", applyAction(lc, { spot: "hogeInterview" }).length === 0);
