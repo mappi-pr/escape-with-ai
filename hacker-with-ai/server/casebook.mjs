@@ -189,7 +189,9 @@ export function applyAction(c, action) {
     const idx = ORDER.indexOf(id);
     if (idx < 0) return ["その事件は事件簿に無い。"];
     if (idx + 1 > c.unlocked) return ["その事件はまだ解放されていない。手前の事件を解決すると開く。"];
-    if (id === c.current) return []; // 操作ログは現場・バックログに残さない（#34）
+    // 現在の事件を選び直した場合も、導入が未配信ならここで出す。
+    // デバッグ移動で現在の事件になっただけの状態では、導入がまだ
+    // 一度も現場に出ていないため（選び直しが唯一の配信機会になる）。
     c.current = id;
     if (!c.states[id]) c.states[id] = MODULES[id].createState();
     if (!c.opened[id]) {
@@ -325,7 +327,9 @@ export function missionUnlocked(c, id) {
 // ここではセッション内の状態だけを書き換える（他セッションには触らない）。
 function debugEnsure(c, id) {
   if (!c.states[id]) c.states[id] = MODULES[id].createState();
-  c.opened[id] = true;
+  // opened は「導入を表示済み」の印なので、デバッグ操作では立てない。
+  // 立ててしまうと、即解決で次事件が解放されても導入が未配信のまま
+  // 表示済み扱いになり、事件を開いても場面区切りしか出なくなる。
   return c.states[id];
 }
 function debugGoto(c, id) {
