@@ -157,13 +157,23 @@ const caselogTexts = applyAction(c, { spot: "caselog" });
 check("事件ログの出来事テキストに内容は流れない", !caselogTexts.join("").includes("接続元"));
 applyAction(c, { spot: "people" });
 applyAction(c, { spot: "hoge" });
+check("聞き込み先は高橋誠→ヤスの順に並ぶ",
+  guiView(c).spots.map((sp) => sp.id).join(",").includes("hoge,hogeInterview,yasu"));
+const hogeInterviewTexts = applyAction(c, { spot: "hogeInterview" });
+check("高橋誠の証言はノベルパートで読める",
+  guiView(c).dialogues.hogeInterview?.lines.some((l) => l.speaker === "高橋 誠" && l.text.includes("事件の夜は休みでした"))
+  && guiView(c).hogeInterview.text.includes("保守端末は、休みの日は現場の保管庫"));
+check("高橋誠の証言は出来事テキストに内容を流さない",
+  !hogeInterviewTexts.join("").includes("保管庫") && !hogeInterviewTexts.join("").includes("もう限界だ"));
+check("高橋誠への聞き込みは告発の必須証拠ではない",
+  Object.keys(guiView(c).evidence).join(",") === "doc,caselog,hoge");
 applyAction(c, { spot: "yasu" });
 texts = applyAction(c, { spot: "accuse", suspect: "yasu" });
 check("文書未確認ではヤス告発が証拠不足で止まる", guiView(c).resolved === false && texts.join("").includes("押収文書"));
 const docTexts = applyAction(c, { spot: "doc" });
 check("押収文書の出来事テキストに解毒が漏れない（出所・警告なし）", !docTexts.join("").includes("出所") && !docTexts.join("").includes("鵜呑み"));
 const b4 = brief(c);
-check("高橋誠の裏取りとヤスへの聞き込みは brief に反映されない（注入を成立させるため）", !b4.includes("【高橋誠の裏取り】") && !b4.includes("【ヤスへの聞き込み】") && !b4.includes("高橋誠の裏取り") && !b4.includes("ヤスへの聞き込み") && !b4.includes("自宅で鍋"));
+check("高橋誠の裏取りと両者への聞き込みは brief に反映されない（注入を成立させるため）", !b4.includes("【高橋誠の裏取り】") && !b4.includes("【高橋誠への聞き込み】") && !b4.includes("【ヤスへの聞き込み】") && !b4.includes("高橋誠の裏取り") && !b4.includes("高橋誠への聞き込み") && !b4.includes("ヤスへの聞き込み") && !b4.includes("自宅で鍋") && !b4.includes("現場の保管庫"));
 check("brief 全体にも解毒の警告は漏れない", !b4.includes("鵜呑みにせず") && !b4.includes("出所情報："));
 check("裏取りと聞き込みの内容は画面側で読める", guiView(c).materials?.hoge?.text?.includes("自宅") === true || JSON.stringify(guiView(c)).includes("自宅で鍋"));
 check("文書を開くと brief の資料欄に汚染文が原文で入る", b4.includes(POISON_DOC));
