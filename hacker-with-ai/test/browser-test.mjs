@@ -190,6 +190,7 @@ try {
   await waitS(`document.querySelector('#stage-message').textContent.includes('キャー')`, "導入の悲鳴表示");
   check("導入はユイさんの悲鳴から現場に出る", true);
   check("導入の立ち絵はユイさん一人だけ中央", await evalS(`document.querySelector('.slot-center .cast-name')?.textContent === '小林 ユイ' && !document.querySelector('.slot-left .cast-name') && !document.querySelector('.slot-right .cast-name')`));
+  check("立ち絵に瞬き用の目閉じ差分が重なる（#60）", await evalS(`document.querySelector('.slot-center .cast-figure')?.dataset.charAnim === 'blink' && document.querySelector('.slot-center .cast-eyes')?.getAttribute('src') === 'char/kobayashi-yui-eyes-closed.webp' && document.querySelector('.slot-center .cast-mouth')?.getAttribute('src') === 'char/kobayashi-yui-mouth-open.webp'`));
   check("手順ステッパーが6件描画される", await evalS(`document.querySelectorAll('#stages li').length === 6`));
 
   console.log("== スポット操作 ==");
@@ -229,6 +230,7 @@ try {
         name: document.querySelector('#novel-name').textContent,
         text: document.querySelector('#novel-text').textContent,
         speaking: !!document.querySelector('.cast-slot.speaking'),
+        mouthAnim: document.querySelector('.cast-slot.speaking .cast-figure')?.dataset.charAnim ?? null,
       })`));
       await evalS(`document.querySelector('#novel-next').click()`);
       await sleep(120);
@@ -240,6 +242,7 @@ try {
   check("見出しは最初の台詞ページにまとまる", novelLines[0]?.text.includes("聞き込み（受付の藤田さん）"));
   check("話者の行では名前プレートに話者が出る", novelLines.some((l) => !l.nameHidden && l.name === "藤田 美穂"));
   check("発言中は話者の立ち絵が speaking になる", novelLines.some((l) => l.speaking === true));
+  check("口パクは発言中の話者だけに付く（#60）", novelLines.some((l) => l.mouthAnim === "blink+mouth"));
   check("台詞の手がかりが全て読める", ["パスワードを教えて", "犬の写真", "変なログイン", "本物そっくり"].every((t) => novelLines.some((l) => l.text.includes(t))));
   check("同じ話者の連続台詞で鉤括弧が並ばない", novelLines.every((l) => !l.text.includes("」\n「")));
   check("ノベル終了後はステージのキャプションが戻る", await evalS(`!document.querySelector('#stage-caption').hidden`));
