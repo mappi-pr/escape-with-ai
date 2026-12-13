@@ -1694,3 +1694,42 @@ input[type="text"]:focus, textarea:focus { outline: 2px solid rgba(179, 57, 46, 
   .stage-message, .novel-text { line-height: var(--msg-leading); }
   .stage-next, #novel-next { min-height: 40px; }
 }
+
+/* ---- 解決バナーのレイアウト崩れ修正 ----
+   文言（見出し＋案内）とボタンを左右のブロックに分け、
+   空の案内行が場所を取って文言が散らばるのを防ぐ。
+   高さ上限＋内部スクロールはやめ、内容ぶんの高さで収める。 */
+.recovered-banner, .badend-banner {
+  display: flex; flex-wrap: nowrap; align-items: center;
+  gap: 6px 18px; padding: 10px 16px; margin-bottom: 8px;
+  max-height: none; overflow: visible;
+}
+.banner-text { flex: 1 1 auto; min-width: 0; line-height: 1.55; }
+.banner-text .banner-main { display: inline; font-size: 16px; }
+.banner-text .banner-sub {
+  display: inline; margin: 0 0 0 14px;
+  font-size: 13px; line-height: 1.55;
+}
+.banner-text .banner-sub:empty { display: none; }
+.banner-actions {
+  flex: none; display: flex; flex-wrap: nowrap;
+  align-items: center; gap: 8px; margin-left: auto;
+}
+.banner-actions:empty { display: none; }
+.recovered-banner .banner-actions button,
+.badend-banner .banner-actions button {
+  flex: none; margin: 0; padding: 8px 14px;
+  font-size: 13px; white-space: nowrap;
+}
+.recovered-banner[hidden], .badend-banner[hidden] { display: none !important; }
+@media (max-width: 720px) {
+  .recovered-banner, .badend-banner {
+    flex-wrap: wrap; padding: 10px 12px; gap: 8px 12px;
+  }
+  .banner-text { flex-basis: 100%; }
+  .banner-text .banner-sub { display: block; margin: 2px 0 0; }
+  .banner-text .banner-sub:empty { display: none; }
+  .banner-actions { margin-left: 0; flex-wrap: wrap; }
+  .recovered-banner .banner-actions button,
+  .badend-banner .banner-actions button { min-height: 44px; }
+}
