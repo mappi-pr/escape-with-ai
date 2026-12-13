@@ -16,6 +16,12 @@
   --alert: #e5534b;
   --info: #4c9aff;
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  /* 文言表示の共通様式（かまいたちの夜方式：全面半透明テキストレイヤー） */
+  --msg-font: "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Yu Mincho", "YuMincho", "Noto Serif JP", serif;
+  --msg-size: 16px;
+  --msg-leading: 1.9;
+  --msg-layer: rgba(5, 8, 12, 0.72);
+  --msg-text: #eef3f6;
 }
 
 * { box-sizing: border-box; }
@@ -226,13 +232,16 @@ textarea {
 
 /* ノベル的な読みの体験：ストーリーは明朝系・大きめ・行間広めで、時系列に読ませる */
 .story {
-  font-family: "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Yu Mincho", "YuMincho", "Noto Serif JP", serif;
-  font-size: 15.5px;
-  line-height: 1.9;
+  font-family: var(--msg-font);
+  font-size: var(--msg-size);
+  line-height: var(--msg-leading);
+  color: var(--msg-text);
+  background: var(--msg-layer);
+  padding: 14px 6px;
 }
 .story li {
-  padding: 10px 10px;
-  border-bottom: 1px dashed var(--border);
+  padding: 4px 14px;
+  border-bottom: none;
 }
 .story li.scene-divider {
   text-align: center;
@@ -358,7 +367,7 @@ textarea {
    立ち絵とキャプションの可読性のため、下部が濃くなるオーバーレイを共通でかける。 */
 .stage {
   position: relative; border: 1px solid var(--border); overflow: hidden;
-  min-height: 300px; display: flex; flex-direction: column; justify-content: flex-end;
+  min-height: 440px; display: flex; flex-direction: column; justify-content: flex-end;
   background: linear-gradient(180deg, #232a38 0%, #171c26 70%, #12151d 100%);
   background-size: cover; background-position: center;
 }
@@ -385,27 +394,33 @@ textarea {
 .cast-name { font-weight: 700; font-size: 14px; margin-top: 4px; text-shadow: 0 1px 4px rgba(0,0,0,0.85), 0 0 2px rgba(0,0,0,0.85); }
 .cast-role { font-size: 11px; color: var(--muted); text-align: center; text-shadow: 0 1px 4px rgba(0,0,0,0.85), 0 0 2px rgba(0,0,0,0.85); }
 .stage-caption {
-  font-family: serif; font-size: 15px; line-height: 1.7; text-align: center;
-  padding: 10px 18px 14px; background: rgba(0,0,0,0.35); border-top: 1px solid var(--border);
+  position: absolute; inset: 0; z-index: 2;
+  font-family: var(--msg-font); font-size: var(--msg-size); line-height: var(--msg-leading);
+  color: var(--msg-text); text-align: left; white-space: pre-wrap; word-break: break-word;
+  padding: 22px 26px; background: var(--msg-layer);
 }
+.stage-caption:empty { display: none; }
 
 /* ---- ノベルパート（聞き込み） ---- */
 .novel-window {
-  margin: 0 14px 14px; padding: 12px 14px 10px; min-height: 112px;
-  background: rgba(5, 8, 12, 0.82); border: 1px solid var(--border-strong);
-  cursor: pointer;
+  position: absolute; inset: 0; z-index: 3;
+  margin: 0; padding: 22px 26px 14px;
+  background: var(--msg-layer);
+  cursor: pointer; display: flex; flex-direction: column;
 }
+.novel-window[hidden] { display: none; }
 .novel-name {
-  display: inline-block; font-weight: 700; font-size: 13px;
-  background: var(--panel-2); border: 1px solid var(--warn); color: #ffe1a8;
-  padding: 1px 10px; margin-bottom: 6px;
+  display: block; font-weight: 700; font-size: 15px;
+  font-family: var(--msg-font); color: #ffe1a8;
+  margin-bottom: 4px;
 }
 .novel-name[hidden] { display: none; }
 .novel-text {
-  font-family: "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Yu Mincho", "YuMincho", "Noto Serif JP", serif;
-  font-size: 15.5px; line-height: 1.85; margin: 0; white-space: pre-wrap; word-break: break-word;
+  font-family: var(--msg-font);
+  font-size: var(--msg-size); line-height: var(--msg-leading); color: var(--msg-text);
+  margin: 0; white-space: pre-wrap; word-break: break-word;
 }
-.novel-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+.novel-foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 12px; }
 .novel-progress { font-family: var(--mono); font-size: 11px; color: var(--muted); }
 #novel-next { font-size: 12px; padding: 3px 12px; }
 /* 発言中の話者は明るく、他の話者は落とす */
@@ -429,3 +444,64 @@ textarea {
 
 .image-preview[hidden] { display: none; }
 .image-preview { display: block; width: 100%; max-width: 480px; aspect-ratio: 3 / 2; object-fit: cover; border: 1px solid var(--border, #444); border-radius: 6px; margin-bottom: 10px; background: #111; }
+
+/* ---- スマホ（Issue #10）: 375px前後・縦持ち ---- */
+@media (max-width: 720px) {
+  body { font-size: 15px; }
+  main { padding: 10px; }
+  .panel { padding: 12px; margin-bottom: 10px; }
+  img { max-width: 100%; }
+
+  /* ステータスバー: 重複するメタ表示を落として1段に */
+  .statusbar { padding: 8px 12px; gap: 8px; }
+  .brand-title { font-size: 16px; }
+  .status-meta { gap: 8px; }
+  .status-meta .meta-item { display: none; }
+
+  .mission-title { font-size: 18px; }
+  .join-wrap { margin: 12px auto; }
+  .step { gap: 8px; }
+
+  /* 並び順: ステージ＋バックログ → 調べられる場所 → 事件簿・手順・キーワード */
+  .console-grid { display: flex; flex-direction: column; gap: 10px; }
+  .col-main { order: 1; }
+  .col-log { order: 2; }
+  .col-side { order: 3; }
+  .col { width: 100%; min-width: 0; }
+  .story-panel { max-height: 46vh; }
+  .log-panel { max-height: 46vh; }
+
+  /* ステージ＋立ち絵＋全面テキストレイヤー */
+  .stage { min-height: 400px; }
+  .stage-cast { padding: 14px 6px 0; gap: 2px; }
+  .cast-img { max-height: 150px !important; height: auto !important; }
+  .cast-silhouette svg { width: 62px; height: 86px; }
+  .cast-name { font-size: 13px; }
+  .cast-role { font-size: 10px; }
+  .stage-caption, .novel-window { padding: 16px 16px 10px; }
+  :root { --msg-size: 15.5px; --msg-leading: 1.85; }
+
+  /* タップ領域 */
+  button { min-height: 44px; padding: 10px 14px; }
+  button.big { min-height: 48px; }
+  #novel-next { min-height: 40px; padding: 8px 16px; font-size: 13px; }
+  .case-item, .mail-item, .kw-chip { padding: 12px 10px; }
+  .hint-fold > summary { padding: 8px 0; font-size: 13px; }
+  .accuse-btn { padding: 14px 12px; }
+
+  /* iOSの入力時ズーム防止 */
+  input[type="text"], textarea { font-size: 16px; }
+
+  /* スポットは2列 */
+  .stage-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .spot { min-height: 78px; padding: 10px; }
+  .spot-label { font-size: 14px; }
+
+  /* ダイアログ */
+  .overlay { padding: 10px 8px; }
+  .dialog { padding: 14px; }
+  .mail-body { min-height: 120px; }
+  .doc-sheet { padding: 14px; }
+  .big-mono { font-size: 18px; letter-spacing: 0.12em; }
+  .image-preview { max-width: 100%; }
+}
