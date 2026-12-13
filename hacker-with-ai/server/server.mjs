@@ -19,6 +19,7 @@ import {
   firstIntroEvents,
   currentWord,
   missionImagePng,
+  eventKindForText,
 } from "./casebook.mjs";
 import { buildJoinPrompt, buildRejoinPrompt, isMobileUA } from "./prompt.mjs";
 import { handleMcp } from "./mcp.mjs";
@@ -166,9 +167,9 @@ const server = createServer(async (req, res) => {
         // 次の事件へ切り替わったら、相方が brief を取り直した時点で一度だけ画面に知らせる
         s.pendingBriefNotice = guiView(s.case).mission?.title ?? "";
         pushEvent(s, "scene", sceneLabelOf(s.case));
-        texts.forEach((t, i) => pushEvent(s, i === 0 && texts.length > 1 ? "intro" : "game", t));
+        texts.forEach((t, i) => pushEvent(s, i === 0 && texts.length > 1 ? "intro" : eventKindForText(t), t));
       } else {
-        for (const t of texts) pushEvent(s, "game", t);
+        for (const t of texts) pushEvent(s, eventKindForText(t), t);
         if (after !== before) pushEvent(s, "scene", sceneLabelOf(s.case));
         // ユイさん告発のゲームオーバーでは、相方の怒りをAI発言として最後に出す
         if (!wasGameOver && guiView(s.case).gameOver) pushEvent(s, "ai", guiView(s.case).gameOverPartnerText);

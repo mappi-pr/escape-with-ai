@@ -2006,3 +2006,94 @@ input[type="text"]:focus, textarea:focus { outline: 2px solid rgba(179, 57, 46, 
   .badend-banner { margin-left: 7px; transform: rotate(0.3deg); }
   .recovered-banner::before, .badend-banner::before { width: 68px; height: 16px; top: -8px; }
 }
+
+/* ---- 解決バナー帯の整え（#36） ----
+   メモ幅の中で文言とボタンが競合し、見出しが割れて
+   長い主ボタンだけ右上に浮いていた。帯を少し広げて
+   文言に幅を返し、ボタンは「主導線が上段いっぱい、
+   報告書・Xは下段で等分」の二段に揃える。
+   ゲームオーバー・告発検証も同じ文法。紙の質感は維持。 */
+.recovered-banner, .badend-banner {
+  width: min(980px, calc(100% - 28px));
+  align-items: center;
+  gap: 10px 30px;
+}
+.banner-text { flex: 1 1 420px; min-width: 0; }
+.banner-actions {
+  flex: 0 1 360px;
+  min-width: min(300px, 100%);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.banner-actions button { transform: none; }
+.banner-actions button:hover { transform: translateY(-1px); }
+/* 主導線（次の事件へ）は上段いっぱいで自然に目立たせる */
+.banner-actions button.primary {
+  flex: 1 1 100%;
+  padding: 11px 18px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+/* 報告書・Xなど副ボタンは下段で等分に並べる */
+.banner-actions button:not(.primary) {
+  flex: 1 1 0;
+  padding: 9px 12px;
+  text-align: center;
+}
+@media (max-width: 720px) {
+  .recovered-banner, .badend-banner {
+    width: calc(100% - 14px);
+    gap: 10px 12px;
+  }
+  .banner-actions {
+    flex: 1 1 100%;
+    min-width: 0;
+    margin-left: 0;
+  }
+  .banner-actions button { min-height: 44px; }
+}
+
+/* ---- スマホ解決バナー: ボタン文字のはみ出し修正（#36） ----
+   主ボタンの長い文言が white-space: nowrap のまま残り、
+   スマホ幅で右端からはみ出していた。スマホでは折り返しを
+   許可し、余白と字間を詰めて帯の中に収める。PCは不変。 */
+@media (max-width: 720px) {
+  .recovered-banner, .badend-banner {
+    max-width: calc(100% - 14px);
+    overflow-x: clip;
+  }
+  .banner-actions {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .recovered-banner .banner-actions button,
+  .badend-banner .banner-actions button {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.45;
+  }
+  .banner-actions button.primary {
+    flex: 1 1 100%;
+    padding: 11px 12px;
+    font-size: 13.5px;
+    letter-spacing: 0.01em;
+  }
+  .banner-actions button:not(.primary) {
+    padding: 9px 8px;
+  }
+}
+
+/* ---- PC: バナー帯をエリアごと中央寄せ（#36） ----
+   解決・ゲームオーバー・告発検証の帯は、PCでは左右の
+   余白を均等にして中央に置く。スマホは現状維持。 */
+@media (min-width: 721px) {
+  .recovered-banner, .badend-banner {
+    margin-left: auto;
+    margin-right: auto;
+  }
+}

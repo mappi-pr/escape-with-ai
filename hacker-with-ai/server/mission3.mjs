@@ -286,22 +286,22 @@ export function applyAction(s, action) {
 const spot = action?.spot;
 switch (spot) {
 case "will": {
-if (s.readWill) return ["遺言メモは確認済みだ。"];
+if (s.readWill) return []; // 操作ログは残さない（#34）
 s.readWill = true;
-return [M3.will];
+return []; // 全文はモーダル／brief資料で渡る（#34）
 }
 case "family": {
-if (s.readFamily) return ["家族への聞き込みは済んでいる。"];
+if (s.readFamily) return [];
 s.readFamily = true;
-return [M3.family];
+return []; // 全文はノベル表示／brief資料で渡る（#34）
 }
 case "image_open": {
 const im = s.images.find((x) => x.id === action.id);
 if (!im) return ["その画像は遺品の中に無い。"];
-if (im.opened) return [`「${im.label}」は開封済みだ。`];
+if (im.opened) return [];
 im.opened = true;
 return [
-`画像「${im.label}」を開いた。画像そのもの（PNG）と、ピクセルデータ（各ピクセルの R・G・B の数値）はダイアログで確認できる。隠しメッセージの取り出し方は、相方AIに相談できる（キーワード「隠しメッセージの取り出し方」）。`,
+`隠しメッセージの取り出し方は、相方AIに相談できる（キーワード「隠しメッセージの取り出し方」）。`, // PNG／ピクセルはモーダル／brief資料で渡る（#34）
 ];
 }
 case "extract": {

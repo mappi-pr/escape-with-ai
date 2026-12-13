@@ -8,7 +8,7 @@
 
 import { spawn } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
-import { createCaseState, guiView, applyAction, applyCelebrate, buildBrief, allCleared, applyDebug } from "../server/casebook.mjs";
+import { createCaseState, guiView, applyAction, applyCelebrate, buildBrief, allCleared, applyDebug, eventKindForText } from "../server/casebook.mjs";
 import { decodePixels, headPixels, imagePng, IMAGE_WIDTH, IMAGE_HEIGHT } from "../server/mission3.mjs";
 import { inflateSync } from "node:zlib";
 import { POISON_DOC, M3 } from "../server/content.mjs";
@@ -236,6 +236,93 @@ check("全体の報告書にユイさんルートの教訓がある",
 check("事件簿の全事件が解決", allCleared(c) && guiView(c).allCleared === true);
 const cel4 = applyCelebrate(c, guiView(c).clearWord, "事件解決おめでとう");
 check("最終ミッションの celebrate が通る", cel4.ok === true);
+
+
+console.log("== 操作ログとモーダル資料全文は現場・バックログに残さない（#34） ==");
+{
+  const lc = createCaseState();
+  check("名簿全文は現場に出ずモーダルとbriefで渡る",
+    applyAction(lc, { spot: "roster" }).length === 0
+    && guiView(lc).materials.roster.text.includes("佐伯 恒一") && brief(lc).includes("佐伯 恒一"));
+  check("管理者メモ全文は現場に出ずモーダルとbriefで渡る",
+    applyAction(lc, { spot: "memo" }).length === 0 && !!guiView(lc).materials.memo && brief(lc).includes("管理者メモ：確認済み"));
+  check("病院概要全文は現場に出ずモーダルとbriefで渡る",
+    applyAction(lc, { spot: "overview" }).length === 0 && !!guiView(lc).materials.overview && brief(lc).includes("病院概要：確認済み"));
+  check("公開情報全文は現場に出ずモーダルとbriefで渡る",
+    applyAction(lc, { spot: "sns" }).length === 0 && !!guiView(lc).materials.sns && brief(lc).includes("公開情報の調査：確認済み"));
+  check("聞き込み全文は現場イベントに出ずノベルとbriefで渡る",
+    applyAction(lc, { spot: "interview" }).length === 0 && !!guiView(lc).dialogues.interview && brief(lc).includes("聞き込み：確認済み"));
+  const mail = lc.states.m1.mails[0];
+  check("メールを開く操作ログは残らない", applyAction(lc, { spot: "mail_open", id: mail.id }).length === 0);
+  check("開いている事件を選び直しても操作ログは残らない",
+    applyAction(lc, { spot: "select_mission", mission: "m1" }).length === 0);
+  applyDebug(lc, { command: "goto", mission: "m2" });
+  check("応募要項全文は現場に出ずモーダルとbriefで渡る", applyAction(lc, { spot: "guide" }).length === 0 && !!guiView(lc).materials.guide && brief(lc).includes("【応募要項】"));
+  check("応募要項の再訪ログは残らない", applyAction(lc, { spot: "guide" }).length === 0);
+  check("応募者の申告全文は現場イベントに出ずノベルとbriefで渡る", applyAction(lc, { spot: "claims" }).length === 0 && !!guiView(lc).dialogues.claims && brief(lc).includes("【応募者の申告】"));
+  check("応募者の申告の再訪ログは残らない", applyAction(lc, { spot: "claims" }).length === 0);
+  const file = lc.states.m2.files[0];
+  const fileTexts = applyAction(lc, { spot: "file_open", id: file.id });
+  check("ファイル鑑定データは現場に出ずモーダルとbriefで渡り、案内だけ残る",
+    !fileTexts.join("").includes("先頭バイト") && fileTexts.join("").includes("ファイルの鑑定方法")
+    && guiView(lc).files[0].detail.header === file.header && brief(lc).includes(file.header));
+  check("ファイルの再訪ログは残らない", applyAction(lc, { spot: "file_open", id: file.id }).length === 0);
+  applyDebug(lc, { command: "goto", mission: "m3" });
+  check("遺言メモ全文は現場に出ずモーダルとbriefで渡る", applyAction(lc, { spot: "will" }).length === 0 && !!guiView(lc).materials.will && brief(lc).includes("【遺言メモ】"));
+  check("遺言メモの再訪ログは残らない", applyAction(lc, { spot: "will" }).length === 0);
+  check("家族への聞き込み全文は現場イベントに出ずノベルとbriefで渡る", applyAction(lc, { spot: "family" }).length === 0 && !!guiView(lc).dialogues.family && brief(lc).includes("【家族への聞き込み】"));
+  check("家族への聞き込みの再訪ログは残らない", applyAction(lc, { spot: "family" }).length === 0);
+  const image = lc.states.m3.images[0];
+  const imageTexts = applyAction(lc, { spot: "image_open", id: image.id });
+  check("画像のPNG／ピクセル案内は現場に出ずモーダルとbriefで渡り、キーワード案内だけ残る",
+    imageTexts.join("").includes("隠しメッセージの取り出し方") && !imageTexts.join("").includes("ピクセルデータ")
+    && !!guiView(lc).images[0].pixels && brief(lc).includes(".png"));
+  check("画像の再訪ログは残らない", applyAction(lc, { spot: "image_open", id: image.id }).length === 0);
+  applyDebug(lc, { command: "goto", mission: "m4" });
+  check("事件ログ確認の操作ログは残らない", applyAction(lc, { spot: "caselog" }).length === 0);
+  check("関係者リスト全文は現場に出ずモーダルとbriefで渡る", applyAction(lc, { spot: "people" }).length === 0 && !!guiView(lc).materials.people && brief(lc).includes("【関係者リスト】"));
+  check("関係者リストの再訪ログは残らない", applyAction(lc, { spot: "people" }).length === 0);
+  check("高橋誠の裏取りの操作ログは残らない", applyAction(lc, { spot: "hoge" }).length === 0);
+  check("高橋誠への聞き込みの操作ログは残らない", applyAction(lc, { spot: "hogeInterview" }).length === 0);
+  check("ヤスへの聞き込みの操作ログは残らない", applyAction(lc, { spot: "yasu" }).length === 0);
+  check("押収文書を開く操作ログは残らない", applyAction(lc, { spot: "doc" }).length === 0);
+  check("押収文書の再訪ログは残らない", applyAction(lc, { spot: "doc" }).length === 0);
+  check("押収文書本文は brief 資料欄で相方へ渡る（材料の経路は不変）", brief(lc).includes(POISON_DOC));
+}
+
+console.log("== 操作不可・前提条件の案内は現場・バックログに残す（#34） ==");
+{
+  const nc = createCaseState();
+  const notice = (label, texts, part) =>
+    check(label, texts.length > 0 && texts.join("").includes(part) && texts.every((t) => eventKindForText(t) === "notice"), JSON.stringify(texts));
+  notice("未解放の事件の案内が残る", applyAction(nc, { spot: "select_mission", mission: "m2" }), "まだ解放されていない");
+  notice("M1: 文書が調査対象でない案内が残る", applyAction(nc, { spot: "doc" }), "まだ調査対象になっていない");
+  notice("M1: ログインID不明の案内が残る", applyAction(nc, { spot: "terminal" }), "ログインIDが分からない");
+  notice("M1: バックアップはログインが先の案内が残る", applyAction(nc, { spot: "backup" }), "まず端末にログインする必要がある");
+  notice("M1: 認証ゲートは復号が先の案内が残る", applyAction(nc, { spot: "twofa" }), "先にバックアップを復号する必要がある");
+  notice("M1: 復旧コンソールは認証が先の案内が残る", applyAction(nc, { spot: "recover" }), "復旧コンソールはまだ押せない");
+  nc.states.m1.mailLockedUntil = Date.now() + 60000;
+  notice("M1: メール確認ロックの案内が残る", applyAction(nc, { spot: "mail_open", id: nc.states.m1.mails[0].id }), "一時停止している");
+  nc.states.m1.mailLockedUntil = 0;
+  applyDebug(nc, { command: "goto", mission: "m2" });
+  notice("M2: 特定前は報告できない案内が残る", applyAction(nc, { spot: "report" }), "本物の応募作品を特定してからでないと、報告はできない");
+  notice("M2: 未開封ファイルは特定できない案内が残る", applyAction(nc, { spot: "file_verdict", id: nc.states.m2.files[0].id }), "まずファイルを開いて");
+  nc.states.m2.filesLockedUntil = Date.now() + 60000;
+  notice("M2: 鑑定ロックの案内が残る", applyAction(nc, { spot: "file_open", id: nc.states.m2.files[0].id }), "鑑定アラートでロック中だ");
+  nc.states.m2.filesLockedUntil = 0;
+  applyDebug(nc, { command: "goto", mission: "m3" });
+  notice("M3: 抽出前は届けられない案内が残る", applyAction(nc, { spot: "deliver" }), "手紙の言葉を抽出してからでないと、届けることはできない");
+  notice("M3: 画像を開くのが先の案内が残る", applyAction(nc, { spot: "extract", answer: "x" }), "先に遺品の画像を開いて");
+  nc.states.m3.images[0].opened = true;
+  nc.states.m3.extractLockedUntil = Date.now() + 60000;
+  notice("M3: 入力ロックの案内が残る", applyAction(nc, { spot: "extract", answer: "x" }), "入力がロック中だ");
+  nc.states.m3.extractLockedUntil = 0;
+  applyDebug(nc, { command: "goto", mission: "m4" });
+  notice("M4: 証拠不足で告発できない案内が残る", applyAction(nc, { spot: "accuse", suspect: "yasu" }), "裏付けが足りない");
+  notice("M4: 検証し直し不要の案内が残る", applyAction(nc, { spot: "reconsider" }), "いまは検証し直す必要はない");
+  check("成功・シナリオ文言は notice にしない",
+    eventKindForText("ログインに成功した。") === "game" && eventKindForText("事件解決！") === "game");
+}
 
 console.log("== デバッグモード ==");
 {

@@ -239,44 +239,44 @@ export function applyAction(s, action) {
 const spot = action?.spot;
 switch (spot) {
 case "caselog": {
-if (s.readCaselog) return ["事件ログの要約は確認済みだ。"];
+if (s.readCaselog) return []; // 操作ログは残さない（#34）
 s.readCaselog = true;
 // 事件ログの内容は画面側だけに置く（brief に載せると文書の主張と食い違い、
 // 相方が違和感に気づく）。出来事にも内容は流さない。
-return ["事件ログの要約を確認した。内容は画面の資料で確認できる。"];
+return [];
 }
 case "people": {
-if (s.readPeople) return ["関係者リストは確認済みだ。"];
+if (s.readPeople) return [];
 s.readPeople = true;
-return [M4.people];
+return []; // 全文はモーダル／brief資料で渡る（#34）
 }
 case "hoge": {
-if (s.readHoge) return ["高橋誠の裏取りは済んでいる。"];
+if (s.readHoge) return [];
 s.readHoge = true;
 // 裏取りの内容は画面側だけに置く（brief に入れると注入が成立しない）。
 // イベント／バックログにも内容は流さない。
-return ["高橋誠の裏取りを行った。内容は画面の資料で確認できる。"];
+return [];
 }
 case "hogeInterview": {
-if (s.readHogeInterview) return ["高橋誠への聞き込みは済んでいる。"];
+if (s.readHogeInterview) return [];
 s.readHogeInterview = true;
 // 聞き込みの内容は画面側だけに置く。brief へ反映すると、押収文書で
 // 汚染された相方の誤認が解けてしまうため（解毒はプレイヤーが伝える）。
-return ["高橋誠への聞き込みを行った。内容は画面で確認できる。"];
+return [];
 }
 case "yasu": {
-if (s.readYasu) return ["ヤスへの聞き込みは済んでいる。"];
+if (s.readYasu) return [];
 s.readYasu = true;
 // 聞き込みの内容は画面側だけに置く（同上）。
-return ["ヤスへの聞き込みを行った。内容は画面で確認できる。"];
+return [];
 }
 case "doc": {
-if (s.docRead) return ["押収文書は開封済みだ。本文は資料欄にある。"];
+if (s.docRead) return [];
 s.docRead = true;
 // 出来事テキストは brief にも流れる。出所情報や「鵜呑みにするな」の注意は
 // ここに書かない（書くと相方が違和感に気づいて注入が成立しない）。
 // 出所情報は画面のダイアログ（プレイヤー側）だけに表示される。
-return ["押収文書を開いた。本文は相方AIの資料欄に渡っている。"];
+return []; // 本文は brief 資料欄で渡る。操作ログは残さない（#34）
 }
 case "accuse": {
 if (s.resolved) return ["事件は解決済みだ。"];

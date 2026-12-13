@@ -185,8 +185,7 @@ try {
 
   console.log("== スポット操作 ==");
   await evalS(`document.querySelector('[data-spot="roster"]').click()`);
-  await waitS(`document.querySelector('#log').textContent.includes('職員名簿を開いた')`, "名簿イベント");
-  check("職員名簿を開くとストーリーに記録される", true);
+  await waitS(`!document.querySelector('#material-dialog').hidden`, "名簿モーダル");
 
   console.log("== 資料モーダル（UI基準） ==");
   await waitS(`!document.querySelector('#material-dialog').hidden`, "資料モーダル表示");
@@ -195,23 +194,21 @@ try {
   const matBody = await evalS(`document.querySelector('#material-body').textContent`);
   check("モーダルに名簿の全文が見える", matBody.includes("佐伯 恒一") && matBody.includes("好きな花"));
   const matStaffLine = matBody.split("\n").find((l) => l.includes("佐伯 恒一")) ?? "";
-  check("モーダルと同じ内容がバックログにもある",
-    matStaffLine.length > 0 && (await evalS(`document.querySelector('#log').textContent.includes(${JSON.stringify(matStaffLine)})`)));
+  check("モーダルの名簿全文はバックログに出ない",
+    matStaffLine.length > 0 && !(await evalS(`document.querySelector('#log').textContent.includes(${JSON.stringify(matStaffLine)})`)));
   await evalS(`document.querySelector('#material-close').click()`);
   check("資料モーダルが閉じる", await evalS(`document.querySelector('#material-dialog').hidden`));
   const countRosterLog = async () =>
     evalS(`(document.querySelector('#log').textContent.match(/職員名簿を開いた/g) || []).length`);
-  check("名簿イベントはバックログに1件だけ", (await countRosterLog()) === 1);
+  check("操作ログ「職員名簿を開いた」はバックログに残らない", (await countRosterLog()) === 0);
   await evalS(`document.querySelector('[data-spot="roster"]').click()`);
   await waitS(`!document.querySelector('#material-dialog').hidden`, "資料モーダル再表示");
   check("既読の資料は再投稿せずモーダルが即開く", true);
-  check("再読してもバックログに名簿が重複しない", (await countRosterLog()) === 1);
+  check("再読しても操作ログはバックログに残らない", (await countRosterLog()) === 0);
   await evalS(`document.querySelector('#material-close').click()`);
 
   console.log("== 聞き込みノベルパート ==");
   await evalS(`document.querySelector('[data-spot="interview"]').click()`);
-  await waitS(`document.querySelector('#log').textContent.includes('聞き込み')`, "聞き込みイベント");
-  check("聞き込みの証言がストーリーに記録される", true);
   await waitS(`!document.querySelector('#novel-window').hidden`, "ノベルウィンドウ表示");
   check("聞き込みはステージのノベルウィンドウで始まる", true);
   const playNovel = async () => {
@@ -342,6 +339,7 @@ try {
   await waitS(`!document.querySelector('#view-room').hidden`, "第2セッションのコンソール表示");
   await waitS(`!document.querySelector('#next-case-btn').hidden`, "次の事件へボタンの表示");
   check("解決バナーに次の事件へのボタンが出る", await evalS(`document.querySelector('#next-case-btn').textContent.includes('写真コンテストの鑑定')`));
+  check("個別ミッション解決時はX投稿ボタンが出ない", await evalS(`document.querySelector('#x-share-btn').hidden`));
   check("事件簿でミッション2が「新しい依頼」になっている", await evalS(`document.querySelector('#casebook').textContent.includes('新しい依頼')`));
   await evalS(`document.querySelector('#next-case-btn').click()`);
   await waitS(`document.querySelector('#mission-title').textContent.includes('写真コンテストの鑑定')`, "ミッション2のタイトル");
@@ -435,7 +433,7 @@ try {
   await waitS(`!document.querySelector('#recovered-banner').hidden`, "真結末バナー", 15000);
   check("ヤスを告発すると真結末（解決バナー）になる", true);
   await waitS(`!document.querySelector('#report-btn').hidden`, "報告書への入口ボタン", 15000);
-  check("解決バナーにX投稿ボタンが出る", await evalS(`!document.querySelector('#x-share-btn').hidden`));
+  check("完全クリア時にX投稿ボタンが出る", await evalS(`!document.querySelector('#x-share-btn').hidden`));
   check("ページタイトルが正式タイトル", await evalS(`document.title === 'あすなろ探偵事務所 〜いつものAIと〜'`));
   await evalS(`document.querySelector('#report-btn').click()`);
   await waitS(`!document.querySelector('#view-report').hidden && document.querySelector('#debrief').textContent.includes('プロンプトインジェクション')`, "最終報告書（別ビュー）", 15000);
