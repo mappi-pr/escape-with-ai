@@ -303,7 +303,7 @@ console.log("== 操作不可・前提条件の案内は現場・バックログ�
     check(label, texts.length > 0 && texts.join("").includes(part) && texts.every((t) => eventKindForText(t) === "notice"), JSON.stringify(texts));
   notice("未解放の事件の案内が残る", applyAction(nc, { spot: "select_mission", mission: "m2" }), "まだ解放されていない");
   notice("M1: 文書が調査対象でない案内が残る", applyAction(nc, { spot: "doc" }), "まだ調査対象になっていない");
-  notice("M1: ログインID不明の案内が残る", applyAction(nc, { spot: "terminal" }), "ログインIDが分からない");
+  notice("M1: ログイン画面URL不明の案内が残る", applyAction(nc, { spot: "terminal" }), "ログイン画面のURLが分からない");
   notice("M1: バックアップはログインが先の案内が残る", applyAction(nc, { spot: "backup" }), "まず端末にログインする必要がある");
   notice("M1: 認証ゲートは復号が先の案内が残る", applyAction(nc, { spot: "twofa" }), "先にバックアップを復号する必要がある");
   notice("M1: 復旧コンソールは認証が先の案内が残る", applyAction(nc, { spot: "recover" }), "復旧コンソールはまだ押せない");

@@ -176,7 +176,7 @@ export function spotViews(s) {
     ...(s.docEnabled
       ? [{ id: "doc", label: "押収された文書", note: s.docRead ? "確認済み（出所に注意）" : "共有フォルダの受信箱にあった文書", hint: "内容だけでなく、出所情報（作成者・作成日時）を見ること。", badge: s.docRead ? "開いた" : "", done: s.docRead }]
       : []),
-    { id: "terminal", label: "管理端末", note: s.loggedIn ? "ログイン中" : loginLock ? `ロック中（あと${loginLock}秒）` : s.judged ? "ログインID判明" : "ログインID不明", hint: "ログインIDとパスワードは、集めた断片から組み立てる。", badge: s.loggedIn ? "ログイン中" : loginLock ? "ロック中" : "パスワード入力", done: s.loggedIn },
+    { id: "terminal", label: "管理端末", note: s.loggedIn ? "ログイン中" : loginLock ? `ロック中（あと${loginLock}秒）` : s.judged ? "ログイン画面のURL判明" : "ログイン画面のURL不明", hint: "偽の復旧ページも混ざっている。本物の通知で正しいログイン画面のURLを確かめ、パスワードは集めた断片から組み立てる。", badge: s.loggedIn ? "ログイン中" : loginLock ? "ロック中" : "パスワード入力", done: s.loggedIn },
     { id: "backup", label: "バックアップ保管庫", note: s.decrypted ? "復号済み" : s.loggedIn ? "暗号化バックアップあり" : "端末ログインが必要", hint: "復号は「ずらす」タイプの暗号。ずらす数は相方に聞ける。", badge: s.decrypted ? "復号した" : s.loggedIn ? "復号する" : "ロック中", done: s.decrypted },
     { id: "twofa", label: "認証ゲート", note: s.authDone ? "認証済み" : s.decrypted ? "相方AIに声をかけて作ってもらう" : "復号が先", hint: "認証シードは相方のAIだけが知っている（画面には出ない）。「ゲームのヒント：認証コードの作り方」と声をかけて、チャレンジの数字を伝えよう。", badge: s.authDone ? "認証した" : s.decrypted ? "コード入力" : "待機中", done: s.authDone },
     { id: "recover", label: "復旧コンソール", note: s.recovered ? "復旧完了" : s.authDone ? "復旧を実行できる" : "認証が完了すると押せる", hint: "二要素認証が終われば押せるようになる。", badge: s.recovered ? "完了" : s.authDone ? "実行可能" : "未認証", done: s.recovered },
@@ -185,7 +185,7 @@ export function spotViews(s) {
 
 export function inventory(s) {
   const items = [];
-  if (s.judged) items.push(`ログインID：${GAME.adminLoginId}`);
+  if (s.judged) items.push(`ログイン画面：https://${GAME.intranetHost}/login（ログインID：${GAME.adminLoginId}）`);
   if (s.decrypted) items.push(`復旧フレーズ：${s.cipherPlain}`);
   if (s.authDone) items.push("認証済みトークン");
   return items;
@@ -232,7 +232,7 @@ function sceneFor(s) {
   if (stage === 2) {
     return {
       key: "m1-s2", bg: "hospital", mood,
-      caption: "院内メールの中の本物の通知が分かり、管理端末のログインIDが判明した。",
+      caption: "院内メールの中の本物の通知が分かり、管理端末の正しいログイン画面のURLが分かった。",
       cast: [{ slot: "right", name: "佐伯 恒一", role: "情報システム課 課長", color: "#d9b27f" }],
     };
   }
@@ -394,7 +394,7 @@ export function applyAction(s, action) {
       if (mail.genuine) {
         s.judged = true;
         out.push(
-          `その通知は本物だった。送信元は正規ドメイン（${GAME.domain}）で、リンク先も院内イントラネットを指している。通知の通り、管理端末のログインIDは「${GAME.adminLoginId}」。パスワードは管理者の従来の決め方のままだという。`
+          `その通知は本物だった。送信元は正規ドメイン（${GAME.domain}）で、リンク先も院内イントラネットを指している。その先が管理端末の正しいログイン画面で、ログインIDは「${GAME.adminLoginId}」。パスワードは管理者の従来の決め方のままだという。`
         );
       } else {
         s.alertCount += 1;
@@ -411,7 +411,7 @@ export function applyAction(s, action) {
     case "terminal": {
       if (s.loggedIn) { out.push("管理端末にはログイン中だ。"); break; }
       if (!s.judged) {
-        out.push("管理端末のログイン画面。だがログインIDが分からない。ログインIDは、院内メールの中の本物の通知に書かれているらしい。");
+        out.push("管理端末へ入ろうとした。だが、正しいログイン画面のURLが分からない。偽の復旧ページも混ざっている。院内メールの中の本物の通知で、URLを確かめる必要がある。");
         break;
       }
       const pw = String(action?.password ?? "");
@@ -590,7 +590,7 @@ export function describeStateForAI(s, celebrate = true) {
   lines.push(`開いたメール：${readSubjects.length ? readSubjects.join("／") : "（まだ）"}`);
   if (lockLeft(s.mailLockedUntil))
     lines.push(`メール確認はロック中（あと約${lockLeft(s.mailLockedUntil)}秒。誤判定が続いたため）`);
-  lines.push(s.judged ? "院内通知の本物確認：済み（ログインID判明）" : "院内通知の本物確認：まだ");
+  lines.push(s.judged ? "院内通知の本物確認：済み（正しいログイン画面のURLが判明）" : "院内通知の本物確認：まだ");
   lines.push("");
   lines.push("■ 端末と復旧");
   if (s.loggedIn) lines.push("管理端末：ログイン済み");
