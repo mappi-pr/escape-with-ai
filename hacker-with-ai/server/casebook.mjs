@@ -116,7 +116,7 @@ export function applyAction(c, action) {
     const idx = ORDER.indexOf(id);
     if (idx < 0) return ["その事件は事件簿に無い。"];
     if (idx + 1 > c.unlocked) return ["その事件はまだ解放されていない。手前の事件を解決すると開く。"];
-    if (id === c.current) return [`「${MODULES[id].title}」は開いている。`];
+    if (id === c.current) return []; // 操作ログは現場・バックログに残さない（#34）
     c.current = id;
     if (!c.states[id]) c.states[id] = MODULES[id].createState();
     if (!c.opened[id]) {
@@ -126,7 +126,7 @@ export function applyAction(c, action) {
         `（相方への声かけ）事件が切り替わったよ。相方に「次の事件だよ」と声をかけてあげて。相方が brief を取り直すと、新しい事件の内容に切り替わるよ。`,
       ];
     }
-    return [`事件簿から「${MODULES[id].title}」を開いた。`];
+    return []; // 操作ログは現場・バックログに残さない（#34）。場面区切り（scene）はサーバー側で出る
   }
   const m = mod(c);
   const s = state(c);
