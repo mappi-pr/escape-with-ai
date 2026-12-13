@@ -66,14 +66,6 @@
 
   <!-- 調査画面 -->
   <section id="view-room" hidden>
-    <div class="mission-head">
-      <div>
-        <h1 class="mission-title" id="mission-title">ミッション1：病院からの依頼</h1>
-        <p class="goal" id="mission-goal">乗っ取られた病院のシステムを調べて、取り戻すこと。手がかりは画面の中、組み立て方と照合は相方のAIが知っている。</p>
-      </div>
-      <p id="player-line" class="player-line"></p>
-    </div>
-
     <!-- デバッグパネル（?debug=1 の時だけ表示。通常導線には出さない） -->
     <div id="debug-panel" class="debug-panel" hidden>
       <span class="debug-title">DEBUG</span>
@@ -96,24 +88,34 @@
     </div>
 
     <div id="recovered-banner" class="recovered-banner" hidden>
-      <span class="banner-main" id="banner-main">事件解決！</span>
-      <div id="clear-word-line" class="banner-sub"></div>
-      <div id="celebrated-line" class="banner-sub"></div>
-      <div id="next-case-line" class="banner-sub"></div>
-      <button id="next-case-btn" type="button" class="primary" hidden>次の事件へ進む</button>
-      <button id="report-btn" type="button" hidden>報告書を読む</button>
-      <button id="x-share-btn" type="button" hidden>Xに投稿する</button>
+      <div class="banner-text">
+        <span class="banner-main" id="banner-main">事件解決！</span>
+        <span id="clear-word-line" class="banner-sub"></span>
+        <span id="celebrated-line" class="banner-sub"></span>
+        <span id="next-case-line" class="banner-sub"></span>
+      </div>
+      <div class="banner-actions">
+        <button id="next-case-btn" type="button" class="primary" hidden>次の事件へ進む</button>
+        <button id="report-btn" type="button" hidden>報告書を読む</button>
+        <button id="x-share-btn" type="button" hidden>Xに投稿する</button>
+      </div>
     </div>
 
     <div id="gameover-banner" class="badend-banner" hidden>
-      <span class="banner-main">ゲームオーバー</span>
-      <p class="note">「再挑戦する」から、事件をやり直せます。</p>
-      <button id="report-btn-gameover" type="button" hidden>報告書を読む（ユイさんの件）</button>
+      <div class="banner-text">
+        <span class="banner-main">ゲームオーバー</span>
+        <span class="banner-sub">「再挑戦する」から、事件をやり直せます。</span>
+      </div>
+      <div class="banner-actions">
+        <button id="report-btn-gameover" type="button" hidden>報告書を読む（ユイさんの件）</button>
+      </div>
     </div>
 
     <div id="badend-banner" class="badend-banner" hidden>
-      <span class="banner-main">告発は、本当に正しかったのだろうか。</span>
-      <p class="note">「検証し直す」から、告発を取り下げて確かめ直せます。</p>
+      <div class="banner-text">
+        <span class="banner-main">告発は、本当に正しかったのだろうか。</span>
+        <span class="banner-sub">「検証し直す」から、告発を取り下げて確かめ直せます。</span>
+      </div>
     </div>
 
     <div class="console-grid">
@@ -121,6 +123,7 @@
         <div class="panel">
           <h2 class="panel-title">事件簿</h2>
           <ul id="casebook" class="casebook"></ul>
+          <p class="goal casebook-goal" id="mission-goal"></p>
           <p class="note">解決すると次の依頼が届きます。</p>
         </div>
 

@@ -138,15 +138,39 @@ async function fetchEvents() {
   if (!res.ok) return null;
   const data = await res.json();
   let newest = null;
-  // 初回取得は過去分の一括再生なので、現場には最新だけを出す。
-  // それ以降に届いた文言は、読みかけのページを上書きせず順番待ちにする
-  // （結末シナリオ→相方の発言のように、続けて届く文言を現場で読み切れるように）。
-  const queueIfUnread = stageHistoryLoaded;
+  // 文言の文法は全種類共通：新文言はまず現場ステージに出し、同じ内容を
+  // バックログ（読み直し）にも積む。バックログにだけ載って現場に出ない
+  // 文言を作らない。
+  // - 初回取得は過去分の一括再生なので通常は最新だけを現場に出すが、
+  //   未読の導入文言（kind="intro"、各事件の最初）だけは例外で、
+  //   現場の先頭に出して後続文言を順番待ちにする（読み切ると既読になる）。
+  // - 同一バッチで複数届いた文言（場面区切り・導入・声かけ、解決文・
+  //   次事件案内、ゲームオーバー文・相方の発言など）は、1件目で上書き
+  //   せず順番待ちにして、全部を現場で読み切れるようにする。
+  const initial = !stageHistoryLoaded;
+  const freshIntro = initial
+    ? data.events.find((ev) => ev.kind === "intro" && !introSeen(ev))
+    : null;
+  let stageShownInBatch = false;
   for (const ev of data.events) {
     // ポーリングとアクション後の取得が重なると同じイベントが二重に届くため、seq で弾く
     if (ev.seq <= lastSeq) continue;
     lastSeq = ev.seq;
-    appendLog(ev, ev === data.events[data.events.length - 1], queueIfUnread);
+    const isNewest = ev === data.events[data.events.length - 1];
+    if (freshIntro && ev.seq < freshIntro.seq) {
+      // 導入より前の過去分（場面区切り等）はバックログにだけ積む
+      appendLog(ev, isNewest, false, { stage: false });
+    } else if (freshIntro) {
+      stageBatchQueue = ev.seq > freshIntro.seq;
+      appendLog(ev, isNewest, ev.seq > freshIntro.seq);
+      stageBatchQueue = false;
+      stageShownInBatch = true;
+    } else {
+      stageBatchQueue = stageShownInBatch;
+      appendLog(ev, isNewest, stageHistoryLoaded || stageShownInBatch);
+      stageBatchQueue = false;
+      stageShownInBatch = true;
+    }
     newest = ev;
   }
   stageHistoryLoaded = true;
@@ -162,7 +186,18 @@ let stagePages = [];
 let stagePageIdx = 0;
 let stageMessageKind = "";
 let stageQueue = [];
+let stageBatchQueue = false;
 let stageHistoryLoaded = false;
+let stageCurrentEvent = null;
+// 導入文言の既読はセッション＋seq単位で覚える。読み切る前に再読み込み
+// したら現場の先頭に再び出し、読み切った後は最新文言の表示に戻る。
+function introSeen(ev) {
+  try { return localStorage.getItem(`intro-seen:${sessionId}:${ev.seq}`) === "1"; }
+  catch { return false; }
+}
+function markIntroSeen(ev) {
+  try { localStorage.setItem(`intro-seen:${sessionId}:${ev.seq}`, "1"); } catch { /* 保存できなくても表示は続く */ }
+}
 function splitStagePages(text) {
   const sentences = String(text).match(/[^。！？\n]+[。！？]?|\n+/g) ?? [String(text)];
   const pages = [];
@@ -185,6 +220,10 @@ function renderStageMessage() {
   box.className = "stage-message" + (stageMessageKind ? ` ${stageMessageKind}` : "");
   box.textContent = stagePages[stagePageIdx] ?? "";
   $("stage-next").hidden = stagePageIdx >= stagePages.length - 1 && stageQueue.length === 0;
+  // 導入文言を最後のページまで読んだら既読にする
+  if (stageCurrentEvent?.kind === "intro" && stagePageIdx >= stagePages.length - 1) {
+    markIntroSeen(stageCurrentEvent);
+  }
 }
 function setMsgHidden(hidden) {
   $("stage").classList.toggle("msg-hidden", hidden);
@@ -199,7 +238,8 @@ $("stage").addEventListener("click", () => {
 });
 function loadStageMessage(ev) {
   setMsgHidden(false); // 新しい文言が来たら自動で再表示
-  stageMessageKind = ev.kind === "ai" ? "ai" : ev.kind === "celebration" ? "celebration" : ev.kind === "scene" ? "scene-divider" : "";
+  stageCurrentEvent = ev;
+  stageMessageKind = ev.kind === "ai" ? "ai" : ev.kind === "celebration" ? "celebration" : ev.kind === "scene" ? "scene-divider" : ev.kind === "intro" ? "intro" : "";
   const text = ev.kind === "scene" ? `―― ${ev.text} ――` : ev.text;
   stagePages = splitStagePages(text);
   stagePageIdx = 0;
@@ -209,7 +249,7 @@ function showStageMessage(ev, queueIfUnread = false) {
   // 読みかけ（未読ページあり／順番待ちあり）の文言は上書きせず、後ろに並べる。
   // バッドエンドシナリオを現場でページ送りして読み切ってから、
   // 相方の怒りの発言へ進めるようにするため。
-  if (queueIfUnread && stagePages.length > 0 && (stagePageIdx < stagePages.length - 1 || stageQueue.length > 0)) {
+  if (queueIfUnread && stagePages.length > 0 && (stagePageIdx < stagePages.length - 1 || stageQueue.length > 0 || stageBatchQueue)) {
     stageQueue.push(ev);
     renderStageMessage();
     return;
@@ -228,8 +268,8 @@ function advanceStageMessage() {
 $("stage-next").addEventListener("click", (e) => { e.stopPropagation(); advanceStageMessage(); });
 $("stage-caption").addEventListener("click", advanceStageMessage);
 
-function appendLog(ev, isNewest, queueIfUnread = false) {
-  showStageMessage(ev, queueIfUnread);
+function appendLog(ev, isNewest, queueIfUnread = false, opts = {}) {
+  if (opts.stage !== false) showStageMessage(ev, queueIfUnread);
   const li = document.createElement("li");
   if (ev.kind === "ai") li.className = "ai";
   if (ev.kind === "celebration") li.className = "celebration";
@@ -308,22 +348,24 @@ function render(state) {
   latestState = state;
   $("debug-panel").hidden = !(debugRequested && state.debugEnabled);
   if (state.mission) {
-    $("mission-title").textContent = `ミッション${state.mission.no}：${state.mission.title}`;
+    // 事件名・状態は事件簿で読めるため、見出し帯は出さない。目標文だけ事件簿内に残す。
     $("mission-goal").textContent = `${state.mission.goal} 手がかりは画面の中、組み立て方と照合は相方のAIが知っている。`;
   }
-  $("player-line").textContent = `${state.name} と相方AI`;
 
   // 結末シナリオの全文はバナーではなく「現場」の文言レイヤーで読む。
   // バナーは見出しと再挑戦／検証し直しの導線だけに留める。
-  $("gameover-banner").hidden = !state.gameOver;
-  $("badend-banner").hidden = !state.badEnd;
+  // バナーは同時に1枚だけ。デバッグ操作等で状態が重なっても積み重ならないよう、
+  // 現在の結末として重い順（ゲームオーバー＞告発の検証＞解決）を優先する。
+  const banner = state.gameOver ? "gameover" : state.badEnd ? "badend" : state.recovered ? "recovered" : null;
+  $("gameover-banner").hidden = banner !== "gameover";
+  $("badend-banner").hidden = banner !== "badend";
+  $("recovered-banner").hidden = banner !== "recovered";
 
   renderCasebook(state);
   renderStage(state);
 
-  $("recovered-banner").hidden = !state.recovered;
-  if (state.recovered && state.clearMessage) $("banner-main").textContent = state.clearMessage;
-  if (state.recovered && state.clearWord) {
+  if (banner === "recovered" && state.clearMessage) $("banner-main").textContent = state.clearMessage;
+  if (banner === "recovered" && state.clearWord) {
     $("clear-word-line").textContent = state.celebrated
       ? ""
       : `達成キーワードは「${state.clearWord}」。AIに「ゲームのお祝い：${state.clearWord}」と話しかけてみよう。`;
@@ -333,7 +375,7 @@ function render(state) {
   // 次の事件への導線（解決バナーの中に明示する）
   const nextBtn = $("next-case-btn");
   const nextLine = $("next-case-line");
-  if (state.recovered && state.casebook) {
+  if (banner === "recovered" && state.casebook) {
     const next = state.casebook.find((c) => c.status === "open" && !c.started) ?? state.casebook.find((c) => c.status === "open");
     if (next) {
       nextLine.textContent = "事件簿に、新しい依頼が届いています。";
@@ -407,7 +449,7 @@ function render(state) {
   // 報告書（クリア後のみ）は別ビュー #report で読む。本編には入口ボタンだけ出す。
   // ミッションごとに内容が違うので、署名は内容で作る
   $("report-btn").hidden = !state.debrief;
-  $("x-share-btn").hidden = !state.recovered;
+  $("x-share-btn").hidden = banner !== "recovered";
   $("report-btn-gameover").hidden = !state.debrief;
   $("report-empty").hidden = !!state.debrief;
   if (state.mission) $("report-mission").textContent = `ミッション${state.mission.no}：${state.mission.title}`;

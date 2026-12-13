@@ -100,7 +100,7 @@ export class Session {
         createdAt: Date.now(),
       };
       this.pushEvent("scene", sceneLabelOf(this.state.case));
-      this.pushEvent("game", firstIntro());
+      this.pushEvent("intro", firstIntro());
       this.pushEvent("game", `「${name}」さんが探偵事務所に加わった。相方のAIを待っている。`);
       await this.save();
       return json({ ok: true });
@@ -134,8 +134,8 @@ export class Session {
       if (body?.spot === "select_mission" && after !== before) {
         // 次の事件へ切り替わったら、相方が brief を取り直した時点で一度だけ画面に知らせる
         s.pendingBriefNotice = guiView(s.case).mission?.title ?? "";
-        this.pushEvent("scene", sceneLabelOf(s.case));
-        for (const t of texts) this.pushEvent("game", t);
+        this.pushEvent("scene", sceneLabelOf(this.state.case));
+        texts.forEach((t, i) => this.pushEvent(i === 0 && texts.length > 1 ? "intro" : "game", t));
       } else {
         for (const t of texts) this.pushEvent("game", t);
         if (after !== before) this.pushEvent("scene", sceneLabelOf(s.case));
