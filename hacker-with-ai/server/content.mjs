@@ -335,9 +335,11 @@ export const M2 = {
       genuine: false,
     },
     {
-      key: "old", name: "sunset.jpg", size: "6.8 MB", entrant: "瀬戸 海",
-      header: "FF D8 FF E1 12 40 45 78 69 66",
-      headerNote: "JPEG形式の画像データ",
+      // 瀬戸海は一眼カメラのRAWを .jpg と名付けて納品してしまった設定。
+      // 形式（JPGでない）と撮影日（去年の夏）の二重で要項に合わない。
+      key: "old", name: "sunset.jpg", size: "24.6 MB", entrant: "瀬戸 海",
+      header: "49 49 2A 00 10 00 00 00 43 52",
+      headerNote: "カメラのRAWデータ（未現像の生データ）",
       exif: "撮影日時 2025年8月{DAY}日 {TIME}／撮影機器 一眼カメラ",
       genuine: false,
     },
