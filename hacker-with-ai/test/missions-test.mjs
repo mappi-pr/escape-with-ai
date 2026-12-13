@@ -9,7 +9,8 @@
 import { spawn } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
 import { createCaseState, guiView, applyAction, applyCelebrate, buildBrief, allCleared } from "../server/casebook.mjs";
-import { decodePixels } from "../server/mission3.mjs";
+import { decodePixels, headPixels, imagePng, IMAGE_WIDTH, IMAGE_HEIGHT } from "../server/mission3.mjs";
+import { inflateSync } from "node:zlib";
 import { POISON_DOC, M3 } from "../server/content.mjs";
 
 let failures = 0;
@@ -100,12 +101,40 @@ applyAction(c, { spot: "will" });
 applyAction(c, { spot: "family" });
 const s3 = c.states.m3;
 for (const im of s3.images) applyAction(c, { spot: "image_open", id: im.id });
-const decoded = s3.images.map((im) => ({ id: im.id, text: decodePixels(im.pixels) }));
+const decoded = s3.images.map((im) => ({ id: im.id, text: decodePixels(headPixels(s3, im)) }));
 const holder = decoded.find((d) => d.text === s3.message);
 check("保持画像からメッセージが復号できる", !!holder, JSON.stringify(decoded));
 check("メッセージは候補プールの中の言葉", M3.messages.includes(s3.message));
 check("もう一方は別の文字列（手紙ではない）", decoded.every((d) => d.id === holder.id || d.text !== s3.message));
 check("brief に抽出手順のヒントが出る", brief(c).includes("隠しメッセージの取り出し方"));
+check("brief に PNG の URL が出る", brief(c).includes("/images/shop.png") && brief(c).includes("/images/family.png"));
+// 実際の PNG バイナリを読み戻し、LSB からメッセージが取り出せること。
+function decodePngLsb(png) {
+  const buf = Buffer.from(png);
+  if (!buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return null;
+  let off = 8, width = 0, height = 0;
+  const idat = [];
+  while (off < buf.length) {
+    const len = buf.readUInt32BE(off);
+    const type = buf.toString("ascii", off + 4, off + 8);
+    const data = buf.subarray(off + 8, off + 8 + len);
+    if (type === "IHDR") { width = data.readUInt32BE(0); height = data.readUInt32BE(4); }
+    if (type === "IDAT") idat.push(data);
+    off += 12 + len;
+  }
+  const raw = inflateSync(Buffer.concat(idat));
+  const pixels = [];
+  let o = 0;
+  for (let y = 0; y < height; y++) {
+    o += 1; // フィルタ種別
+    for (let x = 0; x < width; x++) { pixels.push([raw[o], raw[o + 1], raw[o + 2]]); o += 3; }
+  }
+  return { width, height, text: decodePixels(pixels.slice(0, 30)) };
+}
+const pngResults = s3.images.map((im) => ({ id: im.id, ...decodePngLsb(imagePng(s3, im.id)) }));
+check("PNG は 60x40 で生成される", pngResults.every((r) => r.width === IMAGE_WIDTH && r.height === IMAGE_HEIGHT), JSON.stringify(pngResults));
+check("PNG バイナリの LSB からメッセージが読み戻せる", pngResults.some((r) => r.text === s3.message), JSON.stringify(pngResults));
+check("もう一方の PNG からは手紙が読めない", pngResults.every((r) => r.text !== s3.message || r.id === holder.id));
 check("brief にピクセルデータが届く", brief(c).includes("R="));
 const lsbGroups = [...brief(c).matchAll(/最下位ビット列を先頭から8つずつ区切ったもの：((?:[01]{8} )+)/g)].map((m) =>
   m[1].trim().split(" ").map((g) => parseInt(g, 2)));

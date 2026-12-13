@@ -630,7 +630,7 @@ function renderImagesDialog(state) {
     nm.textContent = im.label;
     const meta = document.createElement("span");
     meta.className = "m-subject";
-    meta.textContent = im.opened ? "開封済み（ピクセルデータ表示中）" : "未開封";
+    meta.textContent = im.opened ? "開封済み（画像とピクセルデータ表示中）" : "未開封";
     b.append(nm, meta);
     b.addEventListener("click", () => selectImage(im.id));
     li.appendChild(b);
@@ -641,12 +641,23 @@ function renderImagesDialog(state) {
 
 function showSelectedImage(state) {
   const im = (state.images ?? []).find((x) => x.id === selectedImageId);
+  const preview = $("image-preview");
   if (!im) {
     $("image-meta").textContent = "左の一覧から画像を選んでください。";
     $("image-body").textContent = "";
+    preview.hidden = true;
+    preview.removeAttribute("src");
     return;
   }
   $("image-meta").textContent = im.label;
+  if (im.opened && im.png && state.sessionId) {
+    preview.src = `/api/sessions/${state.sessionId}/images/${im.id}.png`;
+    preview.alt = im.label;
+    preview.hidden = false;
+  } else {
+    preview.hidden = true;
+    preview.removeAttribute("src");
+  }
   $("image-body").textContent = im.pixels ?? "（未開封です。選ぶと開封します）";
 }
 
