@@ -340,6 +340,15 @@ try {
   await waitS(`!document.querySelector('#view-room').hidden`, "第2セッションのコンソール表示");
   await waitS(`!document.querySelector('#next-case-btn').hidden`, "次の事件へボタンの表示");
   check("解決バナーに次の事件へのボタンが出る", await evalS(`document.querySelector('#next-case-btn').textContent.includes('写真コンテストの鑑定')`));
+  // URL復帰時の一括再生で過去分全件が現場の順番待ちに入らない（#41）。
+  // 現場は最新文言から始まり、数回のページ送りで読み切れる。
+  check("復帰時の現場が導入文から始まらない",
+    await evalS(`!document.querySelector('#stage-message').textContent.includes('最初の依頼は')`));
+  check("復帰時もバックログには導入文が残っている",
+    await evalS(`document.querySelector('#log').textContent.includes('あおぞら記念病院')`));
+  await evalS(`for (let i = 0; i < 10 && !document.querySelector('#stage-next').hidden; i++) document.querySelector('#stage-next').click()`);
+  check("復帰時の現場文言は数回のページ送りで読み切れる",
+    await evalS(`document.querySelector('#stage-next').hidden`));
   check("個別ミッション解決時はX投稿ボタンが出ない", await evalS(`document.querySelector('#x-share-btn').hidden`));
   check("事件簿でミッション2が「新しい依頼」になっている", await evalS(`document.querySelector('#casebook').textContent.includes('新しい依頼')`));
   await evalS(`document.querySelector('#next-case-btn').click()`);
