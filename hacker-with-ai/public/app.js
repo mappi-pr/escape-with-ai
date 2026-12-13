@@ -1436,14 +1436,17 @@ $("mail-judge-btn").addEventListener("click", async () => {
 $("file-verdict-btn").addEventListener("click", async () => {
   if (!selectedFileId) return;
   const { state, newest } = await postAction({ spot: "file_verdict", id: selectedFileId });
+  if (state && state.gameOver) {
+    // MZドボン（#64）：モーダル側にコメントを出さず、まずモーダルを消す。
+    // ゲームオーバーシナリオは「現場」の文言レイヤーで読ませる（告発と同じ形）。
+    $("file-message").textContent = "";
+    closeDialog("files-dialog");
+    return;
+  }
   $("file-message").textContent = newest ? newest.text : "";
   if (state && state.identified) {
     window.GameSound?.play("correct");
     setTimeout(() => closeDialog("files-dialog"), 1200);
-  }
-  if (state && state.gameOver) {
-    // MZドボン（#64）：モーダルを閉じて、現場のゲームオーバーシナリオを読ませる。
-    setTimeout(() => closeDialog("files-dialog"), 600);
   }
 });
 
