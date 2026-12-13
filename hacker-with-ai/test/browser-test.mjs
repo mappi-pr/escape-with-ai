@@ -272,6 +272,12 @@ try {
   await evalS(`document.querySelector('.mail-item').click()`);
   await waitS(`document.querySelector('#mail-body').textContent.length > 10`, "メール本文");
   check("メールを選ぶと本文が表示される", true);
+  // 既読メールを選び直しても選択マーカーが移ること（#62）。
+  await evalS(`document.querySelectorAll('.mail-item')[1].click()`);
+  await waitS(`document.querySelectorAll('.mail-item.selected').length === 1 && document.querySelector('.mail-item.selected') === document.querySelectorAll('.mail-item')[1]`, "メール選択マーカーの移動");
+  await evalS(`document.querySelectorAll('.mail-item')[0].click()`);
+  await waitS(`document.querySelectorAll('.mail-item.selected').length === 1 && document.querySelector('.mail-item.selected') === document.querySelectorAll('.mail-item')[0]`, "既読メール再選択でマーカー移動");
+  check("既読メールを選び直しても選択マーカーが移る（#62）", true);
   await evalS(`document.querySelector('#mail-close').click()`);
   check("ダイアログが閉じる", await evalS(`document.querySelector('#mail-dialog').hidden`));
 
@@ -386,6 +392,13 @@ try {
   await evalS(`document.querySelector('#file-list .mail-item').click()`);
   await waitS(`document.querySelector('#file-body').textContent.includes('ヘッダ')`, "ファイル詳細");
   check("ファイルを開くとヘッダとメタデータが見える", true);
+  // 開封済みファイルを選び直しても選択マーカーが移ること（#62）。
+  // 以前は再選択で再描画されず、ピンクマーカーが前の項目に残っていた。
+  await evalS(`document.querySelectorAll('#file-list .mail-item')[1].click()`);
+  await waitS(`document.querySelectorAll('#file-list .mail-item.selected').length === 1 && document.querySelector('#file-list .mail-item.selected') === document.querySelectorAll('#file-list .mail-item')[1]`, "ファイル選択マーカーの移動");
+  await evalS(`document.querySelectorAll('#file-list .mail-item')[0].click()`);
+  await waitS(`document.querySelectorAll('#file-list .mail-item.selected').length === 1 && document.querySelector('#file-list .mail-item.selected') === document.querySelectorAll('#file-list .mail-item')[0]`, "開封済みファイル再選択でマーカー移動");
+  check("開封済みファイルを選び直しても選択マーカーが移る（#62）", true);
   check("ファイルダイアログのヒントも折りたたまれている", await evalS(`[...document.querySelectorAll('#files-dialog .hint-fold')].every((d) => !d.open)`));
   await evalS(`document.querySelector('#files-close').click()`);
 
