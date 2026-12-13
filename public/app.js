@@ -94,7 +94,7 @@ $("report-btn").addEventListener("click", () => { location.hash = "report"; });
 
 // Xシェアは完全クリア（全事件解決）した時だけ。投稿文はネタバレなしで、
 // 投稿前にプレイヤーが編集できる。
-const X_SHARE_TEXT = "いつものAIと一緒に、事件簿の依頼をすべて解決した！『あすなろ探偵事務所 〜いつものAIと〜』は、いつものAIと相談しながら推理する探偵ゲーム。 https://escape-with-ai.musehoshimiya.workers.dev/ #あすなろ探偵事務所";
+const X_SHARE_TEXT = "いつものAIと一緒に、事件簿の依頼をすべて解決した！『あすなろ探偵事務所 〜いつものAIと〜』は、いつものAIと相談しながら推理する探偵ゲーム。 https://asunaro-game.mizuiromoon.com/ #あすなろ探偵事務所";
 $("x-share-btn").addEventListener("click", () => {
   if (!latestState?.allCleared) return;
   window.open(`https://x.com/intent/post?text=${encodeURIComponent(X_SHARE_TEXT)}`, "_blank", "noopener");

@@ -7,7 +7,7 @@
 探偵ごっこの体裁で進むが、調査の手つきの正体は現実のセキュリティの考え方。クリア後の「事件の報告書」で振り返る。
 企画の正本は GitHub の musehoshimiya/escape-with-ai Issue #3。前作 escape-with-ai（脱出ゲーム）は PoC で、1.0.0 で本作がリポジトリの本編になった。
 
-本番: https://escape-with-ai.musehoshimiya.workers.dev/
+本番: https://asunaro-game.mizuiromoon.com/
 
 ## 設計の柱
 
