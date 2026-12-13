@@ -53,7 +53,7 @@ function claimsDialogue() {
     title: "応募者の申告",
     cast: [
       { slot: "left", name: "田村 さくら", role: "応募者", color: "#d98fb2" },
-      { slot: "center", name: "岡本 健", role: "応募者", color: "#8fb2d9" },
+      { slot: "center", name: "岡本 悠太", role: "応募者", color: "#8fb2d9" },
       { slot: "right", name: "瀬戸 海", role: "応募者", color: "#a0d98f" },
     ],
     lines,

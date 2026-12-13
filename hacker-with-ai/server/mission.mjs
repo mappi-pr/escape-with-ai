@@ -224,7 +224,7 @@ function sceneFor(s) {
       key: "m1-s1", bg: "hospital-alert", mood,
       caption: "病院のシステムが止まってしまった。職員に届いたメールの中に、偽物が混ざっているらしい。",
       cast: [
-        { slot: "left", name: "山田 美穂", role: "病院の受付", color: "#b2d97f" },
+        { slot: "left", name: "藤田 美穂", role: "病院の受付", color: "#b2d97f" },
         { slot: "right", name: "小林 ユイ", role: "看護師", color: "#7fb2d9" },
       ],
     };
@@ -307,8 +307,8 @@ export function guiView(s) {
             interview: {
               title: "聞き込み",
               bg: "hospital-lobby",
-              cast: [{ slot: "left", name: "山田 美穂", role: "病院の受付", color: "#b2d97f" }],
-              lines: toDialogueLines(INTERVIEW_TEXT, "山田 美穂"),
+              cast: [{ slot: "left", name: "藤田 美穂", role: "病院の受付", color: "#b2d97f" }],
+              lines: toDialogueLines(INTERVIEW_TEXT, "藤田 美穂"),
             },
           }
         : {}),
@@ -677,7 +677,7 @@ export const mission1 = {
   title: "病院からの依頼",
   goal: "乗っ取られた病院のシステムを調べて、取り戻すこと。",
   introText:
-    "最初の依頼は、あおぞら記念病院から。病院のシステムが乗っ取られ、電子カルテも予約も止まっている。受付の山田さんと看護師の小林さん、情報システム課の佐伯課長の話を聞きながら、手がかりを集めてシステムを取り戻してほしい。相方AIと相談しながら進めよう。",
+    "最初の依頼は、あおぞら記念病院から。病院のシステムが乗っ取られ、電子カルテも予約も止まっている。受付の藤田さんと看護師の小林さん、情報システム課の佐伯課長の話を聞きながら、手がかりを集めてシステムを取り戻してほしい。相方AIと相談しながら進めよう。",
   createState: createMissionState,
   guiView,
   applyAction,
