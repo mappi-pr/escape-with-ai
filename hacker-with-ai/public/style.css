@@ -612,3 +612,10 @@ textarea {
   .stage-head { margin-bottom: 6px; }
   .backlog-open, #backlog-close { min-height: 40px; padding: 8px 16px; }
 }
+
+/* 読み直し表示中は背景のメインウィンドウ文言を完全に消す（文字の重なり防止） */
+.stage:has(.backlog:not([hidden])) .stage-caption,
+.stage:has(.backlog:not([hidden])) .novel-window {
+  visibility: hidden;
+}
+.backlog { background: rgba(5, 8, 12, 0.92); }
