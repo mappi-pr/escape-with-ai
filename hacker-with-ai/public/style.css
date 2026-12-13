@@ -751,3 +751,11 @@ button { border-radius: 10px; }
   }
   .stage-cast { padding: 6px 4px 0; }
 }
+
+/* 院内メール一覧の選択表示: 黄色い左枠をやめ、背景と文字の濃さで示す */
+.mail-item.selected {
+  background: rgba(201, 168, 106, 0.14);
+  box-shadow: none;
+}
+.mail-item.selected .m-subject { font-weight: 700; color: #f2e7cf; }
+.mail-item.selected .m-from { color: var(--text); }
