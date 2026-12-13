@@ -17,6 +17,7 @@ import {
   sceneLabelOf,
   firstIntro,
   currentWord,
+  missionImagePng,
 } from "./casebook.mjs";
 import { buildJoinPrompt, buildRejoinPrompt, isMobileUA } from "./prompt.mjs";
 import { handleMcp } from "./mcp.mjs";
@@ -121,6 +122,14 @@ const server = createServer(async (req, res) => {
     const sub = m[2] ?? "";
 
     if (sub === "/state" && req.method === "GET") return sendJson(res, 200, guiState(s));
+
+    const imgMatch = sub.match(/^\/images\/([a-z]+)\.png$/);
+    if (imgMatch && req.method === "GET") {
+      const png = missionImagePng(s.case, imgMatch[1]);
+      if (!png) return sendJson(res, 404, { error: "image not found or not opened" });
+      res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "no-store" });
+      return res.end(Buffer.from(png));
+    }
 
     if (sub === "/rejoin-prompt" && req.method === "GET") {
       const baseUrl = publicBase(req);

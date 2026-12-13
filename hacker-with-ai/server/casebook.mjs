@@ -8,7 +8,7 @@ import { CASEBOOK, GAME } from "./content.mjs";
 import { PARTNER_GUIDE } from "./prompt.mjs";
 import { mission1 } from "./mission.mjs";
 import { mission2 } from "./mission2.mjs";
-import { mission3 } from "./mission3.mjs";
+import { mission3, imagePng } from "./mission3.mjs";
 import { mission4 } from "./mission4.mjs";
 
 export const MODULES = { m1: mission1, m2: mission2, m3: mission3, m4: mission4 };
@@ -245,3 +245,10 @@ export function missionUnlocked(c, id) {
   return idx >= 0 && idx + 1 <= c.unlocked;
 }
 
+
+// ミッション3の遺品画像（開封済みのみ）を PNG バイナリで返す。
+export function missionImagePng(c, imageId) {
+  const st = c.states?.m3;
+  if (!st) return null;
+  return imagePng(st, imageId);
+}
