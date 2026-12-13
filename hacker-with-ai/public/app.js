@@ -228,8 +228,28 @@ function stageReadingDone() {
   if (blocking(stageCurrentEvent)) return stagePageIdx >= stagePages.length - 1;
   return true;
 }
-function maybeRevealBanner(animate = true) {
-  if (!bannerHoldType || !stageHistoryLoaded || !stageReadingDone()) return;
+function maybeRevealBanner(animate = true, force = false) {
+  // force はデバッグの即解決用（#58）。通常プレイはシナリオを読み終わるまで
+  // 帯を伏せるが、デバッグ操作は状態確認が目的なので、未読文言が順番待ちに
+  // 残っていてもクリアの帯をすぐ出す。既に表示済みの帯でもスタンプ演出を
+  // 再生し直して、押した結果が分かるようにする。
+  if (!stageHistoryLoaded) return;
+  if (!bannerHoldType) {
+    if (force && bannerRevealedType) {
+      const el = $(`${bannerRevealedType}-banner`);
+      el.hidden = false;
+      if (animate) {
+        window.GameSound?.play(
+          bannerRevealedType === "recovered" ? "resolve" :
+          bannerRevealedType === "gameover" ? "gameover" : "badend");
+        el.classList.remove("stamp-in");
+        void el.offsetWidth;
+        el.classList.add("stamp-in");
+      }
+    }
+    return;
+  }
+  if (!force && !stageReadingDone()) return;
   bannerRevealedType = bannerHoldType;
   bannerHoldType = null;
   const el = $(`${bannerRevealedType}-banner`);
@@ -1434,6 +1454,8 @@ for (const b of document.querySelectorAll("[data-debug]")) {
     });
     const state = res.ok ? await res.json() : null;
     await refresh(state);
+    // 即解決・全事件解決は、読み終わり待ちを待たずにクリアの帯を出す（#58）
+    if (command === "clear" || command === "clear-all") maybeRevealBanner(true, true);
     if (command === "report" && state?.debrief) location.hash = "report";
     else if (location.hash === "#report") { history.pushState(null, "", location.pathname + location.search); showRoom(); }
   });
