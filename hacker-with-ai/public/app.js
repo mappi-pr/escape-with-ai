@@ -173,6 +173,9 @@ async function fetchEvents() {
   }
   stageHistoryLoaded = true;
   if (data.lastSeq > lastSeq) lastSeq = data.lastSeq;
+  // 解決シナリオ等の文言を取り込んだ後で、帯を出してよいか判定する。
+  // 初回の一括再生（リロード・セッション復帰）では演出なしで出す。
+  maybeRevealBanner(!initial);
   return newest;
 }
 
@@ -187,6 +190,25 @@ let stageQueue = [];
 let stageBatchQueue = false;
 let stageHistoryLoaded = false;
 let stageCurrentEvent = null;
+// 結末の帯（解決／ゲームオーバー／告発検証）は、現場のシナリオを
+// 読み終わるまで出さない。読み切ったらスタンプ演出と共に出す（#42）。
+let bannerHoldType = null; // 読み終わり待ちの帯
+let bannerRevealedType = null; // 表示済みの帯
+function stageReadingDone() {
+  return stageQueue.length === 0 && stagePageIdx >= stagePages.length - 1;
+}
+function maybeRevealBanner(animate = true) {
+  if (!bannerHoldType || !stageHistoryLoaded || !stageReadingDone()) return;
+  bannerRevealedType = bannerHoldType;
+  bannerHoldType = null;
+  const el = $(`${bannerRevealedType}-banner`);
+  el.hidden = false;
+  if (animate) {
+    el.classList.remove("stamp-in");
+    void el.offsetWidth; // アニメーションを最初から再生させる
+    el.classList.add("stamp-in");
+  }
+}
 // 導入文言の既読はセッション＋seq単位で覚える。読み切る前に再読み込み
 // したら現場の先頭に再び出し、読み切った後は最新文言の表示に戻る。
 function introSeen(ev) {
@@ -268,10 +290,12 @@ function advanceStageMessage() {
   if (stagePageIdx < stagePages.length - 1) {
     stagePageIdx += 1;
     renderStageMessage();
+    maybeRevealBanner();
     return;
   }
   const next = stageQueue.shift();
   if (next) loadStageMessage(next);
+  maybeRevealBanner();
 }
 $("stage-next").addEventListener("click", (e) => { e.stopPropagation(); advanceStageMessage(); });
 $("stage-caption").addEventListener("click", advanceStageMessage);
@@ -366,9 +390,18 @@ function render(state) {
   // バナーは同時に1枚だけ。デバッグ操作等で状態が重なっても積み重ならないよう、
   // 現在の結末として重い順（ゲームオーバー＞告発の検証＞解決）を優先する。
   const banner = state.gameOver ? "gameover" : state.badEnd ? "badend" : state.recovered ? "recovered" : null;
-  $("gameover-banner").hidden = banner !== "gameover";
-  $("badend-banner").hidden = banner !== "badend";
-  $("recovered-banner").hidden = banner !== "recovered";
+  // 新しい結末が出たら、シナリオを読み終わるまで帯を伏せる（#42）。
+  // 表示判定は fetchEvents 後とページ送り時の maybeRevealBanner が行う。
+  if (!banner) {
+    bannerHoldType = null;
+    bannerRevealedType = null;
+  } else if (banner !== bannerRevealedType && banner !== bannerHoldType) {
+    bannerHoldType = banner;
+    bannerRevealedType = null;
+  }
+  $("gameover-banner").hidden = bannerRevealedType !== "gameover";
+  $("badend-banner").hidden = bannerRevealedType !== "badend";
+  $("recovered-banner").hidden = bannerRevealedType !== "recovered";
 
   renderCasebook(state);
   renderStage(state);
