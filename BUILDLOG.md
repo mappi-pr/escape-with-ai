@@ -1,3 +1,17 @@
+# BUILDLOG
+
+## 1.0.0（2026-12-13）
+
+- 正式タイトル『あすなろ探偵事務所 〜いつものAIと〜』として1.0.0化。
+- 旧escape game（ルートの脱出ゲーム）を削除し、`hacker-with-ai/` 配下だった本編をリポジトリルートへ繰り上げ。
+- デバッグモードの既定をOFFに変更（`DEBUG_MODE=on` を明示した時だけ有効）。
+- 立ち絵14名（瞬き・口パク差分つき）、背景、紙の事件簿デザイン、合成音（BGM・効果音）、全4事件を収録。
+- 本番: https://escape-with-ai.musehoshimiya.workers.dev/ （Cloudflare Workers + Durable Objects、mainへのマージでデプロイ）
+
+---
+
+以下は開発初期の記録（旧称 hacker-with-ai 時代）。
+
 # BUILDLOG — hacker-with-ai 基盤＋ミッション1
 
 記録日：2026-11-27。ローカル検証まで。本番デプロイなし／GitHub push なし／リポジトリ作成なし。

@@ -221,7 +221,7 @@ try {
 
   console.log("== MCP ==");
   const init = await post("/mcp", { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26" } });
-  check("MCP initialize", init.json?.result?.serverInfo?.name === "hacker-with-ai");
+  check("MCP initialize", init.json?.result?.serverInfo?.name === "asunaro-detective");
   const list = await post("/mcp", { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} });
   check("MCP tools/list は4ツール", list.json?.result?.tools?.length === 4);
   const call = await post("/mcp", {
