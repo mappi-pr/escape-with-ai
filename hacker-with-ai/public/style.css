@@ -534,3 +534,37 @@ textarea {
   .backlog-open, #backlog-close { min-height: 40px; padding: 8px 16px; }
   .backlog-head { padding: 10px 12px 4px; }
 }
+
+/* ---- スマホ: ステージ固定＋下だけスクロール（Issue #10） ---- */
+@media (max-width: 720px) {
+  /* ヘッダー・ミッション見出しを圧縮して固定領域を圧迫しない */
+  .statusbar { padding: 6px 10px; }
+  .brand-sub { display: none; }
+  .mission-head { margin-bottom: 8px; gap: 4px; }
+  .mission-title { font-size: 16px; margin: 0; }
+  .goal {
+    font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .player-line { display: none; }
+
+  /* ステージ列を上部に固定。下の操作エリアだけがページスクロールで流れる */
+  .col-main {
+    position: sticky; top: 0; z-index: 6;
+    background: var(--bg);
+    padding-top: 6px;
+    box-shadow: 0 10px 18px rgba(0, 0, 0, 0.45);
+  }
+  .stage-panel { padding: 8px; margin-bottom: 8px; }
+  .stage-panel .panel-title { display: none; }
+  .stage {
+    height: min(46dvh, 400px);
+    min-height: 300px;
+  }
+  .stage-cast { padding-top: 8px; }
+  .cast-img { max-height: 120px !important; }
+  .cast-silhouette svg { width: 52px; height: 72px; }
+
+  /* ダイアログは固定ステージ（z-index:6）より上 */
+  .overlay { z-index: 20; }
+}
