@@ -2213,3 +2213,25 @@ input[type="text"]:focus, textarea:focus { outline: 2px solid rgba(179, 57, 46, 
    「――ゲームオーバー。」だけを全部赤太字にする。現場・読み直し・
    ノベルはいずれも暗い文言レイヤーの上なので、明るい赤で読めるようにする。 */
 .gameover-text { color: #ff5a4e; font-weight: 700; }
+
+/* ---- PC: 画面下部の横スクロールバーと余白の修正（#71） ----
+   PC版は100dvh固定で各所が overflow-y:auto の内部スクロール。
+   overflow-x:visible は仕様上 auto に計算されるため、傾けた紙
+   （join-panel の rotate(-0.2deg) 等）の角が数pxはみ出すだけで
+   横スクロール可能になり、画面下部に横バーが出ていた。
+   横方向は clip で止め、傾きの角が切れないよう内側に余白を持たせる。
+   スマホ（720px以下）は従来どおり。 */
+@media (min-width: 721px) {
+  #view-join, #view-report, .col-side, .col-log,
+  .recovered-banner, .badend-banner, .overlay, .dialog {
+    overflow-x: clip;
+  }
+  /* 参加画面: 紙の傾き分の逃げ場を作り、下の余白を詰める */
+  #view-join { padding: 6px 8px 10px; }
+  .join-panel { margin-bottom: 0; }
+  /* 報告書: 同じく傾き・影の逃げ場と下余白の詰め */
+  #view-report { padding: 4px 8px 10px; }
+  .report-wrap { margin-bottom: 8px; }
+  /* 左右カラム: 付箋の傾きとテープが切れない内側余白 */
+  .col-side, .col-log { padding: 6px 6px 8px 4px; }
+}

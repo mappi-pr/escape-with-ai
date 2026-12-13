@@ -173,6 +173,7 @@ try {
   await waitS(`!!document.querySelector('#name-input')`, "参加画面の表示");
   check("参加画面が表示される", true);
   check("タイトルが探偵事務所になっている", await evalS(`document.title.includes('探偵事務所')`));
+  check("PC参加画面に横スクロールが出ない（#71）", await evalS(`window.innerWidth <= 720 || (getComputedStyle(document.querySelector('#view-join')).overflowX === 'clip' && document.querySelector('#view-join').scrollWidth <= document.querySelector('#view-join').clientWidth)`));
   await evalS(`document.querySelector('#name-input').value = '検証探偵'`);
   await evalS(`document.querySelector('#join-form').requestSubmit()`);
   await waitS(`document.querySelector('#prompt-text').value.length > 100`, "プロンプト生成");
