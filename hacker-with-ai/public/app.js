@@ -213,7 +213,16 @@ let stageCurrentEvent = null;
 let bannerHoldType = null; // 読み終わり待ちの帯
 let bannerRevealedType = null; // 表示済みの帯
 function stageReadingDone() {
-  return stageQueue.length === 0 && stagePageIdx >= stagePages.length - 1;
+  // 結末シナリオ（game / intro）を読み終わったかで判定する。
+  // 相方発言（ai）・操作不可案内（notice）・場面区切り（scene）・
+  // お祝い（celebration）はシナリオではないため、順番待ちに残っていても
+  // 帯の表示を止めない。ゲームオーバー時はシナリオの後ろに相方の怒りが
+  // 順番待ちに入り、さらに相方発言や案内が積み重なると、シナリオを
+  // 読み切っても帯がいつまでも出なくなっていた（#47）。
+  const blocking = (ev) => ev && !["ai", "notice", "scene", "celebration"].includes(ev.kind);
+  if (stageQueue.some(blocking)) return false;
+  if (blocking(stageCurrentEvent)) return stagePageIdx >= stagePages.length - 1;
+  return true;
 }
 function maybeRevealBanner(animate = true) {
   if (!bannerHoldType || !stageHistoryLoaded || !stageReadingDone()) return;

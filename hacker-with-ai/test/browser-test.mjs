@@ -439,6 +439,22 @@ try {
   await waitS(`!document.querySelector('#doc-dialog').hidden`, "文書ダイアログ表示");
   check("出所情報は画面のダイアログでのみ見える", await evalS(`document.querySelector('#doc-source').textContent.includes('院外の不明なアカウント')`));
   await evalS(`document.querySelector('#doc-close').click()`);
+  // ユイさん告発→ゲームオーバー。シナリオの後ろに相方の怒り（ai）が
+  // 順番待ちに入っても、シナリオを読み切れば帯が出ること（#47）。
+  await evalS(`document.querySelector('[data-spot="accuse"]').click()`);
+  await waitS(`!document.querySelector('#accuse-dialog').hidden`, "告発ダイアログ表示（ユイさん）");
+  await waitS(`document.querySelectorAll('.accuse-btn').length === 3`, "容疑者3人（ユイさん）");
+  await evalS(`document.querySelectorAll('.accuse-btn')[2].click()`);
+  await waitS(`!document.querySelector('#accuse-confirm').hidden`, "告発の確認ステップ（ユイさん）");
+  await evalS(`document.querySelector('#accuse-confirm-yes').click()`);
+  await waitS(`document.querySelector('#stage-message').textContent.includes('小林ユイが犯人として')`, "ゲームオーバーシナリオ表示", 15000);
+  check("シナリオを読み終わるまでゲームオーバーバナーは出ない", await evalS(`document.querySelector('#gameover-banner').hidden`));
+  await readThroughToBanner("gameover-banner", "ゲームオーバーバナー");
+  check("ユイさんを告発するとゲームオーバーバナーが出る", true);
+  check("ゲームオーバーバナーにスタンプ演出が付く", await evalS(`document.querySelector('#gameover-banner').classList.contains('stamp-in')`));
+  await evalS(`document.querySelector('[data-spot="reconsider"]').click()`);
+  await waitS(`document.querySelector('#gameover-banner').hidden`, "再挑戦でゲームオーバーバナー消去", 15000);
+  check("再挑戦するとゲームオーバーから回復できる（詰みなし）", true);
   await evalS(`document.querySelector('[data-spot="accuse"]').click()`);
   await waitS(`!document.querySelector('#accuse-dialog').hidden`, "告発ダイアログ表示");
   await waitS(`document.querySelectorAll('.accuse-btn').length === 3`, "容疑者3人");
