@@ -205,8 +205,9 @@ document.addEventListener("keydown", (e) => {
 });
 // ステージ上でホイール上／上スワイプでも読み直しを開く（エロゲーのバックログ操作）
 $("stage").addEventListener("wheel", (e) => {
-  if (e.deltaY < 0 && $("backlog").hidden) openBacklog();
-}, { passive: true });
+  // 読み直しを開く時はページ/カラムのスクロールへ伝播させない
+  if (e.deltaY < 0 && $("backlog").hidden) { e.preventDefault(); openBacklog(); }
+}, { passive: false });
 let touchStartY = null;
 $("stage").addEventListener("touchstart", (e) => { touchStartY = e.touches[0].clientY; }, { passive: true });
 $("stage").addEventListener("touchend", (e) => {

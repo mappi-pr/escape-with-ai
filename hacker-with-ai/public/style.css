@@ -777,3 +777,59 @@ button { border-radius: 10px; }
 @media (min-width: 721px) and (max-width: 1100px) {
   .console-grid { grid-template-columns: 200px minmax(0, 1fr); }
 }
+
+/* ---- A案: デスクトップは画面全体スクロールなし（100dvhに収める） ----
+   現場のホイール上＝読み直しがページスクロールと競合しないよう、
+   ページ自体をスクロールさせず、はみ出すカラム内部だけスクロールさせる。
+   スマホ（720px以下）は従来の「現場固定＋下だけスクロール」のまま。 */
+@media (min-width: 721px) {
+  html, body { height: 100dvh; overflow: hidden; }
+  body { display: flex; flex-direction: column; }
+  .statusbar { flex: none; padding: 6px 18px; }
+  main {
+    flex: 1 1 auto; min-height: 0; width: 100%;
+    padding: 10px 14px 12px;
+    display: flex; flex-direction: column;
+  }
+  /* 参加画面は内部スクロール（ページは動かさない） */
+  #view-join { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin-top: 8px; margin-bottom: 8px; }
+  #view-room { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  #view-room[hidden], #view-join[hidden] { display: none; }
+  .mission-head { flex: none; margin-bottom: 8px; }
+  .mission-title { font-size: 19px; }
+  /* 解決バナー等が出ても画面を押し出さない */
+  .recovered-banner, .badend-banner {
+    flex: none; max-height: 24dvh; overflow-y: auto; margin-bottom: 8px; padding: 10px 14px;
+  }
+  .console-grid {
+    flex: 1 1 auto; min-height: 0; align-items: stretch;
+    grid-template-columns: 220px minmax(0, 1fr) 252px;
+  }
+  .col { min-height: 0; min-width: 0; }
+  /* 事件簿・調べるはカラム内部だけスクロール */
+  .col-side, .col-log { overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
+  .col-side .panel:last-child, .col-log .panel:last-child { margin-bottom: 0; }
+  /* 現場は残り高さいっぱい。立ち絵はステージ高さ連動のまま */
+  .col-main { display: flex; flex-direction: column; overflow: hidden; }
+  .stage-panel {
+    flex: 1 1 auto; min-height: 0; margin-bottom: 0;
+    display: flex; flex-direction: column;
+  }
+  .stage-head { flex: none; }
+  .stage {
+    flex: 1 1 auto; min-height: 0; height: auto;
+    /* 実ステージ高さ ≒ 100dvh − ヘッダー・見出し・現場見出し・余白（約205px） */
+    --stage-h: calc(100dvh - 205px);
+    --cast-h: calc(var(--stage-h) * 0.84);
+  }
+  /* 報告書は現場の下で内部スクロール */
+  #debrief-panel { flex: none; max-height: 30dvh; overflow-y: auto; margin-top: 8px; margin-bottom: 0; }
+  /* ダイアログは従来どおり固定オーバーレイ＋内部スクロール */
+  .overlay { overscroll-behavior: contain; }
+  .dialog { max-height: calc(100dvh - 64px); overflow-y: auto; }
+}
+@media (min-width: 721px) and (max-width: 1100px) {
+  /* 狭いデスクトップでも3カラムのまま収める（調べるを下に落とさない） */
+  .console-grid { grid-template-columns: 184px minmax(0, 1fr) 216px; gap: 10px; }
+  .col-log { grid-column: auto; }
+}
