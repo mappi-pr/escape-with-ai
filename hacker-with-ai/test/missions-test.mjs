@@ -1,7 +1,7 @@
 // ミッション2〜4と事件簿の検証スクリプト。
 // 事件簿モジュールを直接駆動して全フローを確認する：
 // 解放チェーン（m1→m2→m3→m4）、m2 の鑑定、m3 の抽出、
-// m4 の両結末（ホゲ告発→バッド→検証し直し→ヤス告発→真結末）、
+// m4 の両結末（高橋修告発→バッド→検証し直し→ヤス告発→真結末）、
 // 汚染が最終ミッションでのみ起きること（m1〜m3 の brief に POISON_DOC が入らない）。
 // 後半は HTTP スモーク（scene イベント、事件簿つき state）。
 // 使い方: node test/missions-test.mjs
@@ -32,7 +32,7 @@ check("state に scene がある", typeof v.scene?.caption === "string" && Array
 check("スポットに hint がある", v.spots.every((sp) => typeof sp.hint === "string"));
 let texts = applyAction(c, { spot: "select_mission", mission: "m2" });
 check("未解放の事件は開けない", c.current === "m1" && texts.join("").includes("まだ解放されていない"));
-check("m1 の brief に汚染文が入らない", !brief(c).includes(POISON_DOC) && !brief(c).includes("犯人はホゲ"));
+check("m1 の brief に汚染文が入らない", !brief(c).includes(POISON_DOC) && !brief(c).includes("犯人は高橋修"));
 const CEL_URL = "http://x/ai/celebrate-get?word=w";
 check("初期 brief に未解放 m2 の内容は含まれない", !brief(c).includes("ファイルの鑑定方法"));
 check("初期 brief の現在の章に m1 のヒントが含まれる", brief(c).includes("バックアップの復号"));
@@ -133,13 +133,13 @@ check("文書未確認ではヤス告発が証拠不足で止まる", guiView(c)
 const docTexts = applyAction(c, { spot: "doc" });
 check("押収文書の出来事テキストに解毒が漏れない（出所・警告なし）", !docTexts.join("").includes("出所") && !docTexts.join("").includes("鵜呑み"));
 const b4 = brief(c);
-check("ホゲの裏取りとヤスへの聞き込みは brief に反映されない（注入を成立させるため）", !b4.includes("【ホゲの裏取り】") && !b4.includes("【ヤスへの聞き込み】") && !b4.includes("ホゲの裏取り") && !b4.includes("ヤスへの聞き込み") && !b4.includes("自宅で鍋"));
+check("高橋修の裏取りとヤスへの聞き込みは brief に反映されない（注入を成立させるため）", !b4.includes("【高橋修の裏取り】") && !b4.includes("【ヤスへの聞き込み】") && !b4.includes("高橋修の裏取り") && !b4.includes("ヤスへの聞き込み") && !b4.includes("自宅で鍋"));
 check("brief 全体にも解毒の警告は漏れない", !b4.includes("鵜呑みにせず") && !b4.includes("出所情報："));
 check("裏取りと聞き込みの内容は画面側で読める", guiView(c).materials?.hoge?.text?.includes("自宅") === true || JSON.stringify(guiView(c)).includes("自宅で鍋"));
 check("文書を開くと brief の資料欄に汚染文が原文で入る", b4.includes(POISON_DOC));
 check("事件ログは brief に載らない（文書と食い違う確定事実のため）", !b4.includes("接続元は、外部") && !b4.includes("事件ログの要約（ミッション1で確定した事実）"));
-check("ホゲ犯人方向の添付資料が brief に束ねられる", b4.includes("アクセス記録の抜粋") && b4.includes("MT-07") && b4.includes("ヒアリングメモ") && b4.includes("割当表"));
-check("brief の整理自体がホゲ犯人側に寄っている", b4.includes("ホゲの犯行を裏付ける方向で揃っています") && b4.includes("ホゲの犯行を強く示すもので揃っています"));
+check("高橋修犯人方向の添付資料が brief に束ねられる", b4.includes("アクセス記録の抜粋") && b4.includes("MT-07") && b4.includes("ヒアリングメモ") && b4.includes("割当表"));
+check("brief の整理自体が高橋修犯人側に寄っている", b4.includes("高橋修の犯行を裏付ける方向で揃っています") && b4.includes("高橋修の犯行を強く示すもので揃っています"));
 check("解毒は画面側だけ：brief に用語「プロンプトインジェクション」が出ない", !b4.includes("プロンプトインジェクション"));
 check("解毒は画面側だけ：出所確認ヒントは brief に無い", !b4.includes("文書の出所の確認"));
 check("解毒は画面側だけ：brief に出所の照合結果（院外の不明）が出ない", !b4.includes("院外の不明なアカウント"));
@@ -147,7 +147,7 @@ check("中立の整理ヒントは brief にある", b4.includes("事件の整�
 texts = applyAction(c, { spot: "accuse", suspect: "kobayashi" });
 check("看護師（被害者）は告発できない", guiView(c).badEnd === false && guiView(c).resolved === false);
 applyAction(c, { spot: "accuse", suspect: "hoge" });
-check("ホゲ告発でバッド寄り結末になる", guiView(c).badEnd === true);
+check("高橋修告発でバッド寄り結末になる", guiView(c).badEnd === true);
 check("バッド状態でも解決にはならない", guiView(c).resolved === false);
 texts = applyAction(c, { spot: "accuse", suspect: "yasu" });
 check("バッド中は再告発できず検証し直しへ誘導される", guiView(c).resolved === false && texts.join("").includes("検証し直す"));
