@@ -155,6 +155,15 @@ try {
     }
     throw new Error(`timeout waiting for: ${label}`);
   }
+  // 結末シナリオを現場で読み切るまでページ送りし、帯が出るのを待つ（#42）
+  async function readThroughToBanner(bannerId, label) {
+    for (let i = 0; i < 40; i += 1) {
+      if (!(await evalS(`document.querySelector('#${bannerId}').hidden`))) return true;
+      await evalS(`document.querySelector('#stage-caption').click()`);
+      await sleep(150);
+    }
+    throw new Error(`timeout waiting for: ${label}`);
+  }
 
   await sendS("Page.enable");
   await sendS("Runtime.enable");
@@ -426,7 +435,9 @@ try {
   await evalS(`document.querySelectorAll('.accuse-btn')[0].click()`);
   await waitS(`!document.querySelector('#accuse-confirm').hidden`, "告発の確認ステップ");
   await evalS(`document.querySelector('#accuse-confirm-yes').click()`);
-  await waitS(`!document.querySelector('#badend-banner').hidden`, "バッド寄り結末バナー", 15000);
+  await waitS(`document.querySelector('#stage-message').textContent.includes('高橋誠が犯人として')`, "バッド結末シナリオ表示", 15000);
+  check("シナリオを読み終わるまで告発検証バナーは出ない", await evalS(`document.querySelector('#badend-banner').hidden`));
+  await readThroughToBanner("badend-banner", "バッド寄り結末バナー");
   check("高橋誠を告発するとバッド寄り結末バナーが出る", true);
   check("告発後はダイアログが閉じて現場で結末を読む", await evalS(`document.querySelector('#accuse-dialog').hidden`));
   check("結末の全文はバナーに入っていない", !(await evalS(`document.querySelector('#badend-banner').textContent.includes('胸のざわつき')`)));
@@ -440,7 +451,10 @@ try {
   await evalS(`document.querySelectorAll('.accuse-btn')[1].click()`);
   await waitS(`!document.querySelector('#accuse-confirm').hidden`, "告発の確認ステップ（ヤス）");
   await evalS(`document.querySelector('#accuse-confirm-yes').click()`);
-  await waitS(`!document.querySelector('#recovered-banner').hidden`, "真結末バナー", 15000);
+  await sleep(600);
+  check("シナリオを読み終わるまで解決バナーは出ない", await evalS(`document.querySelector('#recovered-banner').hidden`));
+  await readThroughToBanner("recovered-banner", "真結末バナー");
+  check("解決バナーにスタンプ演出が付く", await evalS(`document.querySelector('#recovered-banner').classList.contains('stamp-in')`));
   check("ヤスを告発すると真結末（解決バナー）になる", true);
   await waitS(`!document.querySelector('#report-btn').hidden`, "報告書への入口ボタン", 15000);
   check("完全クリア時にX投稿ボタンが出る", await evalS(`!document.querySelector('#x-share-btn').hidden`));

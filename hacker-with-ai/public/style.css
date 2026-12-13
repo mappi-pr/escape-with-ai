@@ -2097,3 +2097,60 @@ input[type="text"]:focus, textarea:focus { outline: 2px solid rgba(179, 57, 46, 
     margin-right: auto;
   }
 }
+
+/* ---- 結末バナーのスタンプ演出（#42） ----
+   シナリオを読み終わってから帯が出る。帯は少し大きめ・傾いた
+   状態から定位置へ落ち着き、朱色のスタンプ印影が押される。
+   transform 中心でレイアウトを跳ねさせない。スマホも同じ。 */
+.banner-stamp {
+  position: absolute;
+  top: -12px;
+  right: 26px;
+  background: rgba(255, 250, 240, 0.65);
+  z-index: 1;
+  padding: 2px 8px;
+  border: 2px solid rgba(178, 44, 36, 0.75);
+  border-radius: 4px;
+  color: rgba(178, 44, 36, 0.85);
+  font-family: var(--msg-font, serif);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.18em;
+  transform: rotate(6deg);
+  opacity: 0.9;
+  pointer-events: none;
+}
+.recovered-banner.stamp-in, .badend-banner.stamp-in {
+  animation: banner-stamp-drop 0.55s ease-out;
+}
+.recovered-banner.stamp-in .banner-stamp,
+.badend-banner.stamp-in .banner-stamp {
+  animation: banner-stamp-press 0.55s ease-out;
+}
+@keyframes banner-stamp-drop {
+  0% { transform: rotate(-2.4deg) scale(1.06) translateY(-10px); opacity: 0; }
+  55% { transform: rotate(-0.4deg) scale(0.995) translateY(1px); opacity: 1; }
+  75% { transform: rotate(-0.8deg) scale(1.004) translateY(0); }
+  100% { transform: rotate(-0.65deg) scale(1) translateY(0); opacity: 1; }
+}
+.badend-banner.stamp-in { animation-name: banner-stamp-drop-bad; }
+@keyframes banner-stamp-drop-bad {
+  0% { transform: rotate(2.2deg) scale(1.06) translateY(-10px); opacity: 0; }
+  55% { transform: rotate(0.35deg) scale(0.995) translateY(1px); opacity: 1; }
+  75% { transform: rotate(0.7deg) scale(1.004) translateY(0); }
+  100% { transform: rotate(0.55deg) scale(1) translateY(0); opacity: 1; }
+}
+@keyframes banner-stamp-press {
+  0%, 45% { transform: rotate(14deg) scale(1.9); opacity: 0; }
+  62% { transform: rotate(6deg) scale(0.96); opacity: 0.95; }
+  78% { transform: rotate(6deg) scale(1.04); }
+  100% { transform: rotate(6deg) scale(1); opacity: 0.9; }
+}
+@media (max-width: 720px) {
+  .banner-stamp { top: 6px; right: 10px; font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .recovered-banner.stamp-in, .badend-banner.stamp-in,
+  .recovered-banner.stamp-in .banner-stamp,
+  .badend-banner.stamp-in .banner-stamp { animation: none; }
+}
