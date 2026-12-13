@@ -295,13 +295,14 @@
     </div>
     <details class="hint-fold">
       <summary>ヒント（見たい人だけ）</summary>
-      <p class="note">画像を選ぶと、ピクセルデータ（各ピクセルの R・G・B の数値）が見られます。隠しメッセージは見た目では分かりません。取り出し方は相方AIに相談できます。</p>
+      <p class="note">画像を選ぶと、画像そのもの（PNG）とピクセルデータ（各ピクセルの R・G・B の数値）が見られます。隠しメッセージは見た目では分かりません。取り出し方は相方AIに相談できます。</p>
     </details>
     <div class="mail-wrap">
       <ul id="image-list" class="mail-list"></ul>
       <div class="mail-body-pane">
         <div id="image-meta" class="mail-meta">左の一覧から画像を選んでください。</div>
-        <pre id="image-body" class="mail-body"></pre>
+        <img id="image-preview" class="image-preview" alt="遺品の画像" hidden>
+        <details class="image-pixels"><summary>ピクセルデータ（相方が画像を読めない時用）</summary><pre id="image-body" class="mail-body"></pre></details>
         <p id="image-message" class="dialog-message"></p>
       </div>
     </div>

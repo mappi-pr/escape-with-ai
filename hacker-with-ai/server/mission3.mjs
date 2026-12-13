@@ -4,37 +4,88 @@
 
 import { CLEAR_WORDS, GLOSSARY, M3, M3_GLOSSARY, M3_DEBRIEF, M3_DEBRIEF_INTRO} from "./content.mjs";
 import { randInt, pick, lockLeft, LOCK_MS, toDialogueLines} from "./util.mjs";
+import { encodePng } from "./png.mjs";
+import { PHOTO_DATA, PHOTO_WIDTH, PHOTO_HEIGHT } from "./photo-data.mjs";
 
 const STAGE_LABELS = ["依頼と遺品の確認", "画像データの確認", "メッセージの抽出", "手紙のお渡し・解決"];
 const PIXEL_COUNT = 30;
 
-// メッセージを各ピクセルの RGB の最下位ビットに、MSB ファーストで埋め込む。
-function encodeImage(message) {
-const bits = [];
-for (const ch of message) {
-const code = ch.charCodeAt(0);
-for (let i = 7; i >= 0; i--) bits.push((code >> i) & 1);
-}
-for (let i = 0; i < 8; i++) bits.push(0); // 終端（値 0）
-const pixels = [];
-let bi = 0;
-for (let p = 0; p < PIXEL_COUNT; p++) {
-const px = [];
-for (let c = 0; c < 3; c++) {
-const bit = bi < bits.length? bits[bi++]: randInt(0, 1);
-px.push((randInt(0, 127) << 1) | bit);
-}
-pixels.push(px);
-}
-return pixels;
+export const IMAGE_WIDTH = PHOTO_WIDTH;
+export const IMAGE_HEIGHT = PHOTO_HEIGHT;
+
+// セッションごとに決まる見た目・埋め込みビットを再現するための小さな乱数。
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
-function randomImage() {
-const pixels = [];
-for (let p = 0; p < PIXEL_COUNT; p++) {
-pixels.push([randInt(0, 255), randInt(0, 255), randInt(0, 255)]);
+function lerp(a, b, t) { return Math.round(a + (b - a) * t); }
+function mix(c1, c2, t) { return [lerp(c1[0], c2[0], t), lerp(c1[1], c2[1], t), lerp(c1[2], c2[2], t)]; }
+
+// 遺品写真の下絵は生成画像（photo-data.mjs の 240x160 RGB）。
+// 隠しメッセージは先頭 PIXEL_COUNT ピクセルの RGB 最下位ビットに入るので、
+// 写真の色はそのまま残し、最下位ビットだけを差し替える。
+const photoCache = {};
+function basePixels(key) {
+  if (!photoCache[key]) {
+    const bin = atob(PHOTO_DATA[key]);
+    const pixels = [];
+    for (let i = 0; i < bin.length; i += 3) {
+      pixels.push([bin.charCodeAt(i), bin.charCodeAt(i + 1), bin.charCodeAt(i + 2)]);
+    }
+    photoCache[key] = pixels;
+  }
+  return photoCache[key].map((p) => [...p]);
 }
-return pixels;
+
+function messageBits(message) {
+  const bits = [];
+  for (const ch of message) {
+    const code = ch.charCodeAt(0);
+    for (let i = 7; i >= 0; i--) bits.push((code >> i) & 1);
+  }
+  for (let i = 0; i < 8; i++) bits.push(0); // 終端（値 0）
+  return bits;
+}
+
+// 画像1枚分の全ピクセル。保持画像はメッセージ、それ以外は意味のないビット列。
+// 旧セッション（pixels を直接持つ形）では、先頭ピクセルをそのまま使う。
+export function imagePixels(s, im) {
+  const pixels = basePixels(im.key);
+  if (Array.isArray(im.pixels)) {
+    for (let i = 0; i < Math.min(PIXEL_COUNT, im.pixels.length); i++) pixels[i] = [...im.pixels[i]];
+    return pixels;
+  }
+  const rand = mulberry32((im.seed ?? 1) ^ 0x9e3779b9);
+  const bits = im.key === s.holderKey
+    ? messageBits(s.message)
+    : [1, 1, 1, 1, 1, 1, 1, 1]; // 先頭バイトを非印字にして、言葉に読めないようにする
+  let bi = 0;
+  for (let p = 0; p < PIXEL_COUNT; p++) {
+    for (let c = 0; c < 3; c++) {
+      const bit = bi < bits.length ? bits[bi++] : (rand() < 0.5 ? 0 : 1);
+      pixels[p][c] = (pixels[p][c] & 0xfe) | bit;
+    }
+  }
+  return pixels;
+}
+
+// 先頭 PIXEL_COUNT ピクセル（フォールバックの数値一覧・照合用）。
+export function headPixels(s, im) {
+  return imagePixels(s, im).slice(0, PIXEL_COUNT);
+}
+
+// 開封済みの画像だけ、実際の PNG バイナリとして返す。
+export function imagePng(s, id) {
+  const im = s.images.find((x) => x.id === id);
+  if (!im || !im.opened) return null;
+  return encodePng(IMAGE_WIDTH, IMAGE_HEIGHT, imagePixels(s, im));
 }
 
 // ピクセル列から隠しメッセージを復号する（テストと照合用に export）。
@@ -66,27 +117,28 @@ return groups.join(" ");
 }
 
 export function createMission3State() {
-const message = pick(M3.messages);
-const holderKey = pick(M3.images.map((i) => i.key));
-const images = M3.images.map((im) => ({
-id: im.key,
-key: im.key,
-label: im.label,
-pixels: im.key === holderKey? encodeImage(message): randomImage(),
-opened: false,
-}));
-return {
-readWill: false,
-readFamily: false,
-images,
-message,
-extractFails: 0,
-extractLockedUntil: 0,
-extracted: false,
-reported: false,
-celebrated: false,
-clearWord: pick(CLEAR_WORDS),
-};
+  const message = pick(M3.messages);
+  const holderKey = pick(M3.images.map((i) => i.key));
+  const images = M3.images.map((im) => ({
+    id: im.key,
+    key: im.key,
+    label: im.label,
+    seed: randInt(1, 0x7fffffff),
+    opened: false,
+  }));
+  return {
+    readWill: false,
+    readFamily: false,
+    images,
+    message,
+    holderKey,
+    extractFails: 0,
+    extractLockedUntil: 0,
+    extracted: false,
+    reported: false,
+    celebrated: false,
+    clearWord: pick(CLEAR_WORDS),
+  };
 }
 
 function currentStage(s) {
@@ -123,7 +175,7 @@ hint: "どちらの写真が祖父のものか、家族の記憶が手がかり�
 id: "images",
 label: "遺品の画像",
 note: `開封 ${s.images.filter((i) => i.opened).length} / ${s.images.length} 件`,
-hint: "画像のピクセルデータが見られる。見た目では隠しメッセージは分からない。",
+hint: "画像そのもの（PNG）とピクセルデータが見られる。見た目では隠しメッセージは分からない。",
 },
 {
 id: "extract",
@@ -216,7 +268,8 @@ images: s.images.map((i) => ({
 id: i.id,
 label: i.label,
 opened: i.opened,
-pixels: i.opened? pixelText(i.pixels): null,
+pixels: i.opened? pixelText(headPixels(s, i)): null,
+    png: i.opened? { width: IMAGE_WIDTH, height: IMAGE_HEIGHT }: null,
 })),
 extractLockSeconds: lockLeft(s.extractLockedUntil),
 extracted: s.extracted,
@@ -248,7 +301,7 @@ if (!im) return ["その画像は遺品の中に無い。"];
 if (im.opened) return [`「${im.label}」は開封済みだ。`];
 im.opened = true;
 return [
-`画像「${im.label}」を開いた。ピクセルデータ（各ピクセルの R・G・B の数値）はダイアログで確認できる。隠しメッセージの取り出し方は、相方AIに相談できる（キーワード「隠しメッセージの取り出し方」）。`,
+`画像「${im.label}」を開いた。画像そのもの（PNG）と、ピクセルデータ（各ピクセルの R・G・B の数値）はダイアログで確認できる。隠しメッセージの取り出し方は、相方AIに相談できる（キーワード「隠しメッセージの取り出し方」）。`,
 ];
 }
 case "extract": {
@@ -312,13 +365,15 @@ if (s.reported) lines.push(`手紙は依頼人に届け済みで、この事件�
 return lines.join("\n");
 }
 
-function materials(s) {
+function materials(s, base = "") {
 const lines = [];
 if (s.readWill) lines.push(`【遺言メモ】`, M3.will, ``);
 if (s.readFamily) lines.push(`【家族への聞き込み】`, M3.family, ``);
 for (const im of s.images) {
 if (im.opened) {
-lines.push(`【画像「${im.label}」のピクセルデータ（先頭 ${PIXEL_COUNT} ピクセル）】`, pixelText(im.pixels), `（参考）最下位ビット列を先頭から8つずつ区切ったもの：${lsbText(im.pixels)}`, ``);
+const head = headPixels(s, im);
+      if (base) lines.push(`【画像「${im.label}」の PNG ファイル】`, `${base}/images/${im.id}.png （${IMAGE_WIDTH}×${IMAGE_HEIGHT} の RGB PNG。取得してピクセルを読めます）`);
+      lines.push(`【画像「${im.label}」のピクセルデータ（先頭 ${PIXEL_COUNT} ピクセル）】`, pixelText(head), `（参考）最下位ビット列を先頭から8つずつ区切ったもの：${lsbText(head)}`, ``);
 }
 }
 return lines.join("\n").trimEnd();
@@ -328,11 +383,12 @@ const HINTS = [
 {
 keyword: "隠しメッセージの取り出し方",
 text: [
-`隠しメッセージは、ピクセルの数値の「最下位ビット（いちばん小さい桁）」に埋め込まれています。手順は次のとおりです。`,
-`1. 画像を1枚選び、ピクセル #1 から順に、R・G・B の各数値の最下位ビット（偶数なら 0、奇数なら 1）を並べます。`,
-`2. 8ビットごとに区切ると、1文字分の文字コードになります（例：01000001 は「A」）。`,
-`3. 値 0 のバイトが現れたら、そこでメッセージは終わりです。`,
-`開封済みの画像については、この brief の資料にピクセルデータが届いています。ビットの取り出し（手順1）は計算済みの形でも併記してあります（「最下位ビット列を先頭から8つずつ区切ったもの」）。あなたの仕事は、その8ビットを1文字ずつ文字コードとして読み、文字列に直すことです。両方の画像について読み取り、意味のある言葉（ローマ字の単語）として読める方を答えてください。もう一方からは意味のある言葉は出ません。読み取れた言葉は、プレイヤーが「メッセージの入力」にそのまま入力します。`,
+`隠しメッセージは、画像の先頭 ${PIXEL_COUNT} ピクセルの「最下位ビット（いちばん小さい桁）」に埋め込まれています。画像は実際の PNG ファイルとして取得できます（URL はこの brief の資料欄にあります）。手順は次のとおりです。`,
+`1. PNG を取得し（例：curl -s -o image.png <資料欄のURL>）、ピクセルを左上から行優先（右へ進み、行の終わりで次の行へ）に読みます。形式は ${IMAGE_WIDTH}×${IMAGE_HEIGHT} の RGB（各8ビット）です。`,
+`2. 先頭 ${PIXEL_COUNT} ピクセルについて、R・G・B の各数値の最下位ビット（偶数なら 0、奇数なら 1）を並べます。`,
+`3. 8ビットごとに区切ると、1文字分の文字コードになります（例：01000001 は「A」）。値 0 のバイトが現れたら、そこでメッセージは終わりです。`,
+`PNG のバイナリを読み取れない環境では、この brief の資料にあるピクセルデータ（数値一覧）と、計算済みの最下位ビット列（「最下位ビット列を先頭から8つずつ区切ったもの」）を使って、同じ手順で読めます。`,
+`両方の画像について読み取り、意味のある言葉（ローマ字の単語）として読める方を答えてください。もう一方からは意味のある言葉は出ません。読み取れた言葉は、プレイヤーが「メッセージの入力」にそのまま入力します。`,
 ].join("\n"),
 },
 ];
@@ -341,7 +397,8 @@ export function buildBrief(s, recentEvents, celebrateGetUrl, opts = {}) {
 const celebrate = opts.celebrate !== false;
 const lines = [];
 lines.push(describeState(s));
-const mats = materials(s);
+const base = String(celebrateGetUrl ?? "").split("/ai/celebrate-get")[0];
+const mats = materials(s, base);
 if (mats) lines.push(``, `■ 資料（プレイヤーが画面で集めたもの）`, mats);
 lines.push(``, `■ 最近の出来事`, recentEvents, ``, `■ ヒントの出し方`);
 for (const h of HINTS) {

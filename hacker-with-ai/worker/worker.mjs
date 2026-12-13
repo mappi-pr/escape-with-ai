@@ -13,6 +13,7 @@ import {
   sceneLabelOf,
   firstIntro,
   currentWord,
+  missionImagePng,
 } from "../server/casebook.mjs";
 import { buildJoinPrompt, buildRejoinPrompt, isMobileUA } from "../server/prompt.mjs";
 import { handleMcp } from "../server/mcp.mjs";
@@ -98,6 +99,15 @@ export class Session {
     if (!s) return json({ error: "session not found" }, 404);
 
     if (sub === "/state" && req.method === "GET") return json(this.guiState());
+
+    const imgMatch = sub.match(/^\/images\/([a-z]+)\.png$/);
+    if (imgMatch && req.method === "GET") {
+      const png = missionImagePng(s.case, imgMatch[1]);
+      if (!png) return json({ error: "image not found or not opened" }, 404);
+      return new Response(png, {
+        headers: { "Content-Type": "image/png", "Cache-Control": "no-store" },
+      });
+    }
 
     if (sub === "/events" && req.method === "GET") {
       const since = Number(url.searchParams.get("since") ?? 0);
