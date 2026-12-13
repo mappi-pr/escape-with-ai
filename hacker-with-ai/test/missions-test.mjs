@@ -68,7 +68,9 @@ check("解決後の brief に次の章の案内が入る（章が増える方式
 console.log("== ミッション2（拡張子改ざん＋EXIF） ==");
 texts = applyAction(c, { spot: "select_mission", mission: "m2" });
 check("m2 の intro が返る", texts.join("").includes("あおぞら写真会"));
-check("m2 はプロローグから始まり固定表示は無い", texts[0].startsWith("「私の応募した写真が") && guiView(c).scene.caption === "");
+check("m2 はプロローグから始まり固定表示は無い", texts[0].startsWith("「私の写真まで") && guiView(c).scene.caption === "");
+check("m2 導入で精査する理由（審査が始められない）と手順が伝わる", texts.join("").includes("このままでは審査を始められない") && texts.join("").includes("応募フォルダを1件ずつ精査し"));
+check("m2 初期場面に導入の話者2人（大場・田村）が出る", guiView(c).scene.cast.map((x) => x.name).join(",") === "大場 恒夫,田村 さくら");
 check("事件切り替え時の現場文言に brief 表記が出ない", !texts.join("").includes("brief"));
 check("m2 の brief に汚染文が入らない", !brief(c).includes(POISON_DOC));
 applyAction(c, { spot: "guide" });
