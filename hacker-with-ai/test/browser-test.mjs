@@ -182,8 +182,8 @@ try {
 
   console.log("== スポット操作 ==");
   await evalS(`document.querySelector('[data-spot="roster"]').click()`);
-  await waitS(`document.querySelector('#log').textContent.includes('職員名簿を開いた')`, "名簿イベント");
-  check("職員名簿を開くとストーリーに記録される", true);
+  await waitS(`document.querySelector('#log').textContent.includes('佐伯 恒一')`, "名簿イベント");
+  check("職員名簿の全文がストーリーに記録される（操作ログは残らない）", true);
 
   console.log("== 資料モーダル（UI基準） ==");
   await waitS(`!document.querySelector('#material-dialog').hidden`, "資料モーダル表示");
@@ -198,11 +198,11 @@ try {
   check("資料モーダルが閉じる", await evalS(`document.querySelector('#material-dialog').hidden`));
   const countRosterLog = async () =>
     evalS(`(document.querySelector('#log').textContent.match(/職員名簿を開いた/g) || []).length`);
-  check("名簿イベントはバックログに1件だけ", (await countRosterLog()) === 1);
+  check("操作ログ「職員名簿を開いた」はバックログに残らない", (await countRosterLog()) === 0);
   await evalS(`document.querySelector('[data-spot="roster"]').click()`);
   await waitS(`!document.querySelector('#material-dialog').hidden`, "資料モーダル再表示");
   check("既読の資料は再投稿せずモーダルが即開く", true);
-  check("再読してもバックログに名簿が重複しない", (await countRosterLog()) === 1);
+  check("再読しても操作ログはバックログに残らない", (await countRosterLog()) === 0);
   await evalS(`document.querySelector('#material-close').click()`);
 
   console.log("== 聞き込みノベルパート ==");
