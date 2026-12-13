@@ -430,18 +430,43 @@ function renderCasebook(state) {
 }
 
 // ---- ステージ（ノベルUI） ----
-// 立ち絵はプレースホルダのシルエット。cast に img があれば実素材の <img> に差し替わる。
+// 立ち絵は public/char/ の実素材（名前で対応付け）。cast に img があればそちらを優先し、
+// 画像が無い・読めない場合はプレースホルダのシルエットに落とす。
+
+const CHAR_IMG = {
+  "佐伯 恒一": "char/saeki-koichi.webp",
+  "山田": "char/yamada.webp",
+  "小林 ユイ": "char/kobayashi-yui.webp",
+  "高田 美咲": "char/takada-misaki.webp",
+  "大野 隆": "char/ono-takashi.webp",
+  "中村 健": "char/nakamura-ken.webp",
+  "伊藤 葵": "char/ito-aoi.webp",
+  "大場 恒夫": "char/oba-tsuneo.webp",
+  "岡本 健": "char/okamoto-ken.webp",
+  "瀬戸 海": "char/seto-kai.webp",
+  "田村 さくら": "char/tamura-sakura.webp",
+  "森川 葵": "char/morikawa-aoi.webp",
+  "安田 修（ヤス）": "char/yasuda-osamu.webp",
+  "高橋誠": "char/takahashi-makoto.webp",
+};
 
 function silhouetteSVG(color) {
   return `<svg viewBox="0 0 100 140" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="50" cy="34" r="20" fill="${color}"/><path d="M14 140c2-34 16-52 36-52s34 18 36 52z" fill="${color}"/></svg>`;
 }
 
 function fillCastSlot(div, member) {
-  if (member.img) {
+  const src = member.img ?? CHAR_IMG[member.name];
+  if (src) {
     const img = document.createElement("img");
-    img.src = member.img;
+    img.src = src;
     img.alt = member.name;
     img.className = "cast-img";
+    img.addEventListener("error", () => {
+      const ph = document.createElement("div");
+      ph.className = "cast-silhouette";
+      ph.innerHTML = silhouetteSVG(member.color ?? "#8a93a6");
+      img.replaceWith(ph);
+    }, { once: true });
     div.appendChild(img);
   } else {
     const ph = document.createElement("div");
