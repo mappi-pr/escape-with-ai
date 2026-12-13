@@ -791,9 +791,33 @@ function renderStage(state) {
 
 let novel = null; // { spotId, title, cast, lines, idx }
 
+// 聞き込みのページ送りがくどくならないよう、同じ話者の連続行は
+// ステージ内でスクロールなしに収まる量（プロローグと同じ上限）まで
+// 1ページにまとめる。冒頭の見出し（地の文）は最初の台詞ページに含める。
+// 話者が変わる行と、台詞の後の注記（地の文）はまとめない。
+// 文言そのものは変えない（改行でつなぐだけ）ので、手がかりは不変。
+function packNovelLines(lines) {
+  const limit = stagePageChars("intro");
+  const pages = [];
+  for (const line of lines) {
+    const cur = pages[pages.length - 1];
+    const mergeable =
+      cur &&
+      (cur.speaker === line.speaker || (cur.speaker === null && line.speaker)) &&
+      cur.text.length + 1 + line.text.length <= limit;
+    if (mergeable) {
+      cur.text += `\n${line.text}`;
+      if (!cur.speaker) cur.speaker = line.speaker;
+    } else {
+      pages.push({ speaker: line.speaker ?? null, text: line.text });
+    }
+  }
+  return pages;
+}
+
 function startNovel(spotId, dlg) {
   if (!dlg || !Array.isArray(dlg.lines) || dlg.lines.length === 0) return;
-  novel = { spotId, title: dlg.title ?? "", cast: dlg.cast ?? [], lines: dlg.lines, idx: 0 };
+  novel = { spotId, title: dlg.title ?? "", cast: dlg.cast ?? [], lines: packNovelLines(dlg.lines), idx: 0 };
   // ダイアログに bg があれば、再生中だけステージ背景をその場所に切り替える。
   // 終了時は endNovel → renderStage が場面の背景に戻す。
   if (dlg.bg) $("stage").className = `stage bg-${dlg.bg}`;

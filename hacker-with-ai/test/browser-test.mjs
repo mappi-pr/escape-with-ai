@@ -227,11 +227,11 @@ try {
     return seen;
   };
   const novelLines = await playNovel();
-  check("ノベルは全6行を送り終えると閉じる", novelLines.length === 6 && (await evalS(`document.querySelector('#novel-window').hidden`)));
-  check("地の文（見出し）では名前プレートが出ない", novelLines[0]?.nameHidden === true);
+  check("ノベルはまとめたページを送り終えると閉じる", novelLines.length >= 1 && novelLines.length <= 3 && (await evalS(`document.querySelector('#novel-window').hidden`)), `pages=${novelLines.length}`);
+  check("見出しは最初の台詞ページにまとまる", novelLines[0]?.text.includes("聞き込み（受付の藤田さん）"));
   check("話者の行では名前プレートに話者が出る", novelLines.some((l) => !l.nameHidden && l.name === "藤田 美穂"));
   check("発言中は話者の立ち絵が speaking になる", novelLines.some((l) => l.speaking === true));
-  check("台詞が1行ずつ送られる", novelLines.some((l) => l.text.includes("パスワードを教えて")));
+  check("台詞の手がかりが全て読める", ["パスワードを教えて", "犬の写真", "変なログイン", "本物そっくり"].every((t) => novelLines.some((l) => l.text.includes(t))));
   check("ノベル終了後はステージのキャプションが戻る", await evalS(`!document.querySelector('#stage-caption').hidden`));
   const countInterviewLog = async () =>
     evalS(`(document.querySelector('#log').textContent.match(/情報システム課を名乗る人から電話/g) || []).length`);
