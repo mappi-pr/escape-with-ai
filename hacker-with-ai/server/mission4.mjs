@@ -117,7 +117,7 @@ const mood = s.resolved? "clear": (s.badEnd || s.gameOver)? "alert": "normal";
 if (stage === 1) {
 return {
 key: "m4-s1", bg: "office", mood,
-caption: "病院事件の続報依頼。確定した事実と関係者を、まず洗い直す。",
+caption: "", // 固定表示は出さない。プロローグは導入シナリオ文で読む。目標文は事件簿側
 cast: [{ slot: "left", name: "佐伯 恒一", role: "情報システム課 課長", color: "#d9b27f"}],
 };
 }

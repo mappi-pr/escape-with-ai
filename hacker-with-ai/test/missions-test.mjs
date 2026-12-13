@@ -65,6 +65,7 @@ check("解決後の brief に次の章の案内が入る（章が増える方式
 console.log("== ミッション2（拡張子改ざん＋EXIF） ==");
 texts = applyAction(c, { spot: "select_mission", mission: "m2" });
 check("m2 の intro が返る", texts.join("").includes("あおぞら写真会"));
+check("m2 はプロローグから始まり固定表示は無い", texts[0].startsWith("「私の応募した写真が") && guiView(c).scene.caption === "");
 check("m2 の brief に汚染文が入らない", !brief(c).includes(POISON_DOC));
 applyAction(c, { spot: "guide" });
 applyAction(c, { spot: "claims" });

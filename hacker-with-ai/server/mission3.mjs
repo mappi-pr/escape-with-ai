@@ -205,7 +205,7 @@ const mood = s.reported? "clear": lockLeft(s.extractLockedUntil) > 0? "alert": "
 if (stage === 1) {
 return {
 key: "m3-s1", bg: "home", mood,
-caption: "写真館を営んだ祖父の遺品整理。遺言メモには「写真の中に手紙を隠した」とある。",
+caption: "", // 固定表示は出さない。プロローグは導入シナリオ文で読む。目標文は事件簿側
 cast: [{ slot: "right", name: "森川 楓", role: "依頼人・孫", color: "#a0c8e8"}],
 };
 }
