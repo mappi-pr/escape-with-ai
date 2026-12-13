@@ -164,6 +164,10 @@ async function fetchEvents() {
       appendLog(ev, isNewest, false, { stage: false });
       initialEvents.push(ev);
     } else {
+      // 相方発言の到着・操作不可案内・お祝いの効果音（初回一括再生では鳴らさない）
+      if (ev.kind === "ai") window.GameSound?.play("partner");
+      else if (ev.kind === "notice") window.GameSound?.play("wrong");
+      else if (ev.kind === "celebration") window.GameSound?.play("evidence");
       stageBatchQueue = stageShownInBatch;
       appendLog(ev, isNewest, stageHistoryLoaded || stageShownInBatch);
       stageBatchQueue = false;
@@ -231,6 +235,10 @@ function maybeRevealBanner(animate = true) {
   const el = $(`${bannerRevealedType}-banner`);
   el.hidden = false;
   if (animate) {
+    // スタンプ演出の音（#12）: 解決はファンファーレ、終・検証は沈む音
+    window.GameSound?.play(
+      bannerRevealedType === "recovered" ? "resolve" :
+      bannerRevealedType === "gameover" ? "gameover" : "badend");
     el.classList.remove("stamp-in");
     void el.offsetWidth; // アニメーションを最初から再生させる
     el.classList.add("stamp-in");
@@ -315,6 +323,16 @@ function setMsgHidden(hidden) {
   $("msg-toggle").title = hidden ? "文言ウィンドウを表示" : "文言ウィンドウを隠す";
 }
 $("msg-toggle").addEventListener("click", () => setMsgHidden(!$("stage").classList.contains("msg-hidden")));
+// 音声オン/オフ（#12）。初期状態は音なしで、状態は sound.js が保存する。
+$("sound-toggle").addEventListener("click", () => window.GameSound?.toggle());
+// ボタン操作の効果音。文言送り・聞き込み・音声切替は専用の音があるので除く。
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest?.("button");
+  if (!btn || btn.disabled) return;
+  if (["stage-next", "novel-next", "sound-toggle"].includes(btn.id)) return;
+  const cancel = /close|cancel|back/.test(btn.id) || btn.classList.contains("report-back");
+  window.GameSound?.play(cancel ? "cancel" : "decide");
+});
 // 消している間はステージのタップ/クリックで戻す
 $("stage").addEventListener("click", () => {
   if ($("stage").classList.contains("msg-hidden")) setMsgHidden(false);
@@ -383,6 +401,7 @@ function showStageMessage(ev, queueIfUnread = false) {
   loadStageMessage(ev);
 }
 function advanceStageMessage() {
+  window.GameSound?.play("page");
   if (stagePageIdx < stagePages.length - 1) {
     stagePageIdx += 1;
     renderStageMessage();
@@ -486,6 +505,13 @@ function render(state) {
   // バナーは同時に1枚だけ。デバッグ操作等で状態が重なっても積み重ならないよう、
   // 現在の結末として重い順（ゲームオーバー＞告発の検証＞解決）を優先する。
   const banner = state.gameOver ? "gameover" : state.badEnd ? "badend" : state.recovered ? "recovered" : null;
+  // BGMは場面で切り替える（#12）: 解決=解決、ゲームオーバー/検証・警告/夜=緊張、
+  // 事務所=日常、それ以外の現場=現場
+  const bg = state.scene?.bg ?? "";
+  window.GameSound?.setScene(
+    banner === "recovered" ? "clear" :
+    banner || state.scene?.mood === "alert" || /alert|night/.test(bg) ? "tension" :
+    bg.startsWith("office") || !bg ? "office" : "field");
   // 新しい結末が出たら、シナリオを読み終わるまで帯を伏せる（#42）。
   // 表示判定は fetchEvents 後とページ送り時の maybeRevealBanner が行う。
   if (!banner) {
@@ -929,6 +955,7 @@ function packNovelLines(lines) {
 
 function startNovel(spotId, dlg) {
   if (!dlg || !Array.isArray(dlg.lines) || dlg.lines.length === 0) return;
+  window.GameSound?.play("interview");
   novel = { spotId, title: dlg.title ?? "", cast: dlg.cast ?? [], lines: packNovelLines(dlg.lines), idx: 0 };
   // ダイアログに bg があれば、再生中だけステージ背景をその場所に切り替える。
   // 終了時は endNovel → renderStage が場面の背景に戻す。
@@ -973,6 +1000,7 @@ function showNovelLine() {
 
 function advanceNovel() {
   if (!novel) return;
+  window.GameSound?.play("page");
   if (novel.idx >= novel.lines.length - 1) {
     endNovel();
     return;
@@ -1159,6 +1187,7 @@ function renderAccuseDialog(state) {
         `本当に${su.name}さんを告発しますか？ 告発は取り返しがつきません。根拠のない決めつけは、ゲームオーバーになることがあります。`;
       $("accuse-confirm").hidden = false;
       $("accuse-confirm-yes").onclick = async () => {
+        window.GameSound?.play("accuse");
         $("accuse-confirm").hidden = true;
         const { state: st2, newest } = await postAction({ spot: "accuse", suspect: su.id });
         if (st2 && (st2.resolved || st2.gameOver || st2.badEnd)) {
@@ -1307,6 +1336,7 @@ $("mail-judge-btn").addEventListener("click", async () => {
   const { state, newest } = await postAction({ spot: "mail_judge", id: selectedMailId });
   $("mail-message").textContent = newest ? newest.text : "";
   if (state && state.judged) {
+    window.GameSound?.play("correct");
     setTimeout(() => closeDialog("mail-dialog"), 1200);
   }
 });
@@ -1316,6 +1346,7 @@ $("file-verdict-btn").addEventListener("click", async () => {
   const { state, newest } = await postAction({ spot: "file_verdict", id: selectedFileId });
   $("file-message").textContent = newest ? newest.text : "";
   if (state && state.identified) {
+    window.GameSound?.play("correct");
     setTimeout(() => closeDialog("files-dialog"), 1200);
   }
 });
@@ -1329,6 +1360,7 @@ $("extract-form").addEventListener("submit", async (e) => {
   }
   const { state, newest } = await postAction({ spot: "extract", answer });
   if (state && state.extracted) {
+    window.GameSound?.play("evidence");
     closeDialog("extract-dialog");
   } else {
     $("extract-message").textContent = newest ? newest.text : "照合できなかった。";
@@ -1345,6 +1377,7 @@ $("terminal-form").addEventListener("submit", async (e) => {
   }
   const { state, newest } = await postAction({ spot: "terminal", password });
   if (state && state.loggedIn) {
+    window.GameSound?.play("correct");
     closeDialog("terminal-dialog");
   } else {
     $("terminal-message").textContent = newest ? newest.text : "ログインできなかった。";
@@ -1361,6 +1394,7 @@ $("backup-form").addEventListener("submit", async (e) => {
   }
   const { state, newest } = await postAction({ spot: "backup", answer });
   if (state && state.backup?.decrypted) {
+    window.GameSound?.play("evidence");
     closeDialog("backup-dialog");
   } else {
     $("backup-message").textContent = newest ? newest.text : "復号できなかった。";
@@ -1377,6 +1411,7 @@ $("twofa-form").addEventListener("submit", async (e) => {
   }
   const { state, newest } = await postAction({ spot: "twofa", code });
   if (state && state.authDone) {
+    window.GameSound?.play("correct");
     closeDialog("twofa-dialog");
   } else {
     $("twofa-message").textContent = newest ? newest.text : "認証できなかった。";
