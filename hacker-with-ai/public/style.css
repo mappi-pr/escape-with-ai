@@ -979,3 +979,33 @@ input[type="text"]:focus, textarea:focus { outline: 1px solid var(--accent); bor
   .backlog .log { padding-bottom: 96px; }
   .cast-role { line-height: 1.35; }
 }
+
+/* ---- 解決バナー表示時に立ち絵の頭が切れる問題の修正 ----
+   原因: デスクトップの --stage-h は「100dvh-205px」の想定値で、解決バナーが
+   出ると実際のステージはそれより低くなるのに、立ち絵高さは想定値のまま
+   だったため、下揃え＋overflow:hidden で頭が切れていた。
+   対策: ステージをコンテナにして、立ち絵高さを実ステージ高さ（cqh）連動に。
+   バナー有無・画面高さに関わらず、名前ラベル分を残して必ず収まる。 */
+.stage { container-type: size; }
+.stage-cast { min-height: 0; }
+.cast-slot { min-height: 0; height: 100%; justify-content: flex-end; }
+.cast-img {
+  height: min(calc(84cqh * var(--cast-scale, 1)), calc(100cqh - 76px)) !important;
+  object-position: bottom center;
+}
+.cast-silhouette svg { height: min(84cqh, calc(100cqh - 76px)); }
+@media (max-width: 720px) {
+  /* スマホは役割ラベルが折り返す分、ラベル分の控除を多めに */
+  .cast-img {
+    height: min(calc(76cqh * var(--cast-scale, 1)), calc(100cqh - 96px)) !important;
+  }
+  .cast-silhouette svg { height: min(76cqh, calc(100cqh - 96px)); }
+}
+/* 解決バナー自体も圧縮してステージを圧迫しない */
+.recovered-banner, .badend-banner { padding: 8px 12px; margin-bottom: 8px; }
+.banner-main { font-size: 15px; }
+.banner-sub { font-size: 13px; line-height: 1.55; margin-top: 2px; }
+.recovered-banner button, .badend-banner button { padding: 6px 12px; margin-top: 6px; font-size: 13px; }
+@media (min-width: 721px) {
+  .recovered-banner, .badend-banner { max-height: 20dvh; }
+}
