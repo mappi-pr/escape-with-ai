@@ -276,6 +276,8 @@ function render(state) {
   }
   $("player-line").textContent = `${state.name} と相方AI`;
 
+  $("gameover-banner").hidden = !state.gameOver;
+  if (state.gameOver) $("gameover-line").textContent = state.gameOverText ?? "";
   $("badend-banner").hidden = !state.badEnd;
   if (state.badEnd) $("badend-line").textContent = state.badEndText ?? "";
 
@@ -862,12 +864,20 @@ function renderAccuseDialog(state) {
     role.className = "spot-note";
     role.textContent = su.role;
     b.append(nm, role);
-    b.addEventListener("click", async () => {
-      const { state: st2, newest } = await postAction({ spot: "accuse", suspect: su.id });
-      $("accuse-message").textContent = newest ? newest.text : "";
-      if (st2 && (st2.resolved || st2.badEnd)) {
-        setTimeout(() => closeDialog("accuse-dialog"), 1500);
-      }
+    b.addEventListener("click", () => {
+      // 告発は取り返しがつかないため、確定前に必ず確認を挟む（誤タップ防止）
+      $("accuse-confirm-text").textContent =
+        `本当に${su.name}さんを告発しますか？ 告発は取り返しがつきません。根拠のない決めつけは、ゲームオーバーになることがあります。`;
+      $("accuse-confirm").hidden = false;
+      $("accuse-confirm-yes").onclick = async () => {
+        $("accuse-confirm").hidden = true;
+        const { state: st2, newest } = await postAction({ spot: "accuse", suspect: su.id });
+        $("accuse-message").textContent = newest ? newest.text : "";
+        if (st2 && (st2.resolved || st2.badEnd || st2.gameOver)) {
+          setTimeout(() => closeDialog("accuse-dialog"), 1500);
+        }
+      };
+      $("accuse-confirm-no").onclick = () => { $("accuse-confirm").hidden = true; };
     });
     list.appendChild(b);
   }

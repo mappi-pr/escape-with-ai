@@ -83,6 +83,12 @@
       <button id="report-btn" type="button" hidden>報告書を読む</button>
     </div>
 
+    <div id="gameover-banner" class="badend-banner" hidden>
+      <span class="banner-main">ゲームオーバー</span>
+      <div id="gameover-line" class="banner-sub"></div>
+      <p class="note">「再挑戦する」スポットから、事件をやり直せます。</p>
+    </div>
+
     <div id="badend-banner" class="badend-banner" hidden>
       <span class="banner-main">告発は、本当に正しかったのだろうか。</span>
       <div id="badend-line" class="banner-sub"></div>
@@ -371,6 +377,11 @@
     </div>
     <p class="note">告発は取り返しがつきません。証拠の裏付けがある相手だけを選んでください。</p>
     <div id="accuse-list" class="accuse-list"></div>
+    <div id="accuse-confirm" hidden>
+      <p id="accuse-confirm-text" class="dialog-message"></p>
+      <button id="accuse-confirm-yes" type="button" class="primary">告発を確定する</button>
+      <button id="accuse-confirm-no" type="button" class="ghost">やめておく</button>
+    </div>
     <p id="accuse-message" class="dialog-message"></p>
   </div>
 </div>

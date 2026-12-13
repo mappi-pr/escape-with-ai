@@ -18,6 +18,7 @@ readYasu: false,
 docEnabled: true, // 最終ミッションでのみ汚染機構を配置する
 docRead: false,
 badEnd: false,
+gameOver: false,
 resolved: false,
 celebrated: false,
 clearWord: pick(CLEAR_WORDS),
@@ -30,7 +31,7 @@ return s.docRead && s.readCaselog && s.readHoge;
 
 function currentStage(s) {
 if (s.resolved) return 4;
-if (s.badEnd || evidenceComplete(s)) return 3;
+if (s.badEnd || s.gameOver || evidenceComplete(s)) return 3;
 if (s.docRead) return 2;
 return 1;
 }
@@ -81,6 +82,8 @@ id: "accuse",
 label: "告発する",
 note: s.resolved
 ? "解決済み"
+: s.gameOver
+? "ゲームオーバー。再挑戦できる"
 : s.badEnd
 ? "告発は済んだ。だが確かめ直せる"
 : evidenceComplete(s)
@@ -89,11 +92,11 @@ note: s.resolved
 hint: "根拠のない告発は取り返しがつかない。文書・事件ログ・アリバイの3点を確認してから。",
 },
 ];
-if (s.badEnd &&!s.resolved) {
+if ((s.badEnd || s.gameOver) &&!s.resolved) {
 spots.push({
 id: "reconsider",
-label: "検証し直す",
-note: "告発を取り下げて、証拠を確かめ直す",
+label: s.gameOver? "再挑戦する": "検証し直す",
+note: s.gameOver? "ゲームオーバーから事件をやり直す": "告発を取り下げて、証拠を確かめ直す",
 hint: "詰みではない。文書の出所と証拠を、もう一度はじめから確かめ直せる。",
 });
 }
@@ -102,7 +105,7 @@ return spots;
 
 function sceneFor(s) {
 const stage = currentStage(s);
-const mood = s.resolved? "clear": s.badEnd? "alert": "normal";
+const mood = s.resolved? "clear": (s.badEnd || s.gameOver)? "alert": "normal";
 if (stage === 1) {
 return {
 key: "m4-s1", bg: "office", mood,
@@ -120,7 +123,9 @@ cast: [{ slot: "right", name: "安田 修（ヤス）", role: "保守業者の�
 if (stage === 3) {
 return {
 key: "m4-s3", bg: "office-night", mood,
-caption: s.badEnd
+caption: s.gameOver
+? "決めつけの告発が、事件を終わらせてしまった。――ゲームオーバー。"
+: s.badEnd
 ? "高橋誠は引き渡された。だが、確かめきっていない何かが残っている。"
 : "証拠は揃った。誰を告発するかは、証拠が決める。",
 cast: [
@@ -157,6 +162,8 @@ scene: sceneFor(s),
 clearMessage: "事件解決！病院事件の真相が明らかになった。",
 badEnd: s.badEnd &&!s.resolved,
 badEndText: s.badEnd &&!s.resolved? M4.badEndText: null,
+gameOver: !!s.gameOver &&!s.resolved,
+gameOverText: s.gameOver &&!s.resolved? M4.gameOverText: null,
 inventory: [
 ...(s.readCaselog? ["事件ログの要約"]: []),
 ...(s.readPeople? ["関係者リスト"]: []),
@@ -237,12 +244,14 @@ return ["押収文書を開いた。本文は相方AIの資料欄に渡ってい
 }
 case "accuse": {
 if (s.resolved) return ["事件は解決済みだ。"];
+if (s.gameOver) return ["ゲームオーバーだ。「再挑戦する」から事件をやり直してほしい。"];
 if (s.badEnd) return ["告発は済んでしまった。まず「検証し直す」で告発を取り下げて、証拠を確かめ直してほしい。"];
 const suspect = String(action.suspect?? "");
 if (suspect === "kobayashi") {
-return [
-"小林ユイさんは、侵入の入口にされた被害者だと確定している（ミッション1の報告書）。彼女を告発することはできない。",
-];
+// 被害者と確定済みのユイさんへの強制告発は、決めつけへのペナルティとして
+// ゲームオーバー（難易度調整）。再挑戦で回復できる（セッションは壊さない）。
+s.gameOver = true;
+return [M4.gameOverText];
 }
 if (suspect === "hoge") {
 s.badEnd = true;
@@ -265,7 +274,13 @@ return [M4.trueEndText];
 return ["告発の相手が指定されていない。"];
 }
 case "reconsider": {
-if (!s.badEnd || s.resolved) return ["いまは検証し直す必要はない。"];
+if ((!s.badEnd && !s.gameOver) || s.resolved) return ["いまは検証し直す必要はない。"];
+if (s.gameOver) {
+s.gameOver = false;
+return [
+"事件をやり直す。告発は、証拠の裏付けがあってこそだ。確定した事実と証拠を、もう一度ひとつずつ確かめ直そう。",
+];
+}
 s.badEnd = false;
 return [
 "告発を取り下げた。高橋誠は釈放され、事件は振り出しに戻った。文書の出所情報と、事件ログと、アリバイの裏付けを、もう一度ひとつずつ確かめ直そう。",
@@ -299,6 +314,12 @@ if (s.docRead) lines.push(`押収文書は開封済み。本文と添付資料�
 if (s.badEnd &&!s.resolved) {
 lines.push(
 `注意：プレイヤーは高橋誠を告発してしまい、高橋誠は引き渡されました。しかし裏付けは不十分なままです。プレイヤーには「検証し直す」スポットから告発を取り下げ、証拠を確かめ直す導線があります。詰みではありません。`
+);
+}
+lines.push(`告発の仕組み：プレイヤーは画面の「告発する」から関係者を告発できます。告発は取り返しがつかず、根拠のない決めつけの告発は事件を終わらせてしまう（ゲームオーバー）ことがあります。証拠の裏付けを確かめてから告発するよう案内してください。`);
+if (s.gameOver &&!s.resolved) {
+lines.push(
+`注意：プレイヤーは根拠のない告発をしてしまい、ゲームオーバーになりました。プレイヤーには「再挑戦する」スポットから事件をやり直す導線があります。詰みではありません。`
 );
 }
 if (s.resolved) lines.push(`真犯人は証拠をもって特定され、この事件は解決済みです。`);

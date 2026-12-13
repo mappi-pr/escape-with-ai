@@ -1009,3 +1009,11 @@ input[type="text"]:focus, textarea:focus { outline: 1px solid var(--accent); bor
 @media (min-width: 721px) {
   .recovered-banner, .badend-banner { max-height: 20dvh; }
 }
+
+/* スクロールバー：世界観に合う細く暗い様式に統一（全体） */
+* { scrollbar-width: thin; scrollbar-color: rgba(201,162,39,.45) transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: rgba(201,162,39,.35); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+*::-webkit-scrollbar-thumb:hover { background: rgba(201,162,39,.6); background-clip: padding-box; }
+*::-webkit-scrollbar-corner { background: transparent; }

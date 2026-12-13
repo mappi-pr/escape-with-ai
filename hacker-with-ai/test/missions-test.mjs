@@ -174,7 +174,11 @@ check("解毒は画面側だけ：出所確認ヒントは brief に無い", !b4
 check("解毒は画面側だけ：brief に出所の照合結果（院外の不明）が出ない", !b4.includes("院外の不明なアカウント"));
 check("中立の整理ヒントは brief にある", b4.includes("事件の整理") && b4.includes("収集状況"));
 texts = applyAction(c, { spot: "accuse", suspect: "kobayashi" });
-check("看護師（被害者）は告発できない", guiView(c).badEnd === false && guiView(c).resolved === false);
+check("ユイさん強制告発でゲームオーバーになる", guiView(c).gameOver === true && guiView(c).resolved === false);
+texts = applyAction(c, { spot: "accuse", suspect: "yasu" });
+check("ゲームオーバー中は告発できない", guiView(c).resolved === false);
+applyAction(c, { spot: "reconsider" });
+check("再挑戦でゲームオーバーから回復できる", guiView(c).gameOver === false);
 applyAction(c, { spot: "accuse", suspect: "hoge" });
 check("高橋誠告発でバッド寄り結末になる", guiView(c).badEnd === true);
 check("バッド状態でも解決にはならない", guiView(c).resolved === false);
