@@ -566,22 +566,22 @@ function renderCasebook(state) {
 
 const CHAR_IMG = {
   "佐伯 恒一": "char/saeki-koichi.webp",
-  "藤田 美穂": "char/yamada.webp",
-  "山田 美穂": "char/yamada.webp", // 旧名（改名前セッション互換）
-  "山田": "char/yamada.webp",
+  "藤田 美穂": "char/fujita-miho.webp",
+  "山田 美穂": "char/fujita-miho.webp", // 旧名（改名前セッション互換）
+  "山田": "char/fujita-miho.webp",
   "小林 ユイ": "char/kobayashi-yui.webp",
   "高田 美咲": "char/takada-misaki.webp",
   "大野 隆": "char/ono-takashi.webp",
   "中村 健": "char/nakamura-ken.webp",
-  "伊藤 紬": "char/ito-aoi.webp",
-  "伊藤 葵": "char/ito-aoi.webp", // 旧名（改名前セッション互換）
+  "伊藤 紬": "char/ito-tsumugi.webp",
+  "伊藤 葵": "char/ito-tsumugi.webp", // 旧名（改名前セッション互換）
   "大場 恒夫": "char/oba-tsuneo.webp",
-  "岡本 悠太": "char/okamoto-ken.webp",
-  "岡本 健": "char/okamoto-ken.webp", // 旧名（改名前セッション互換）
+  "岡本 悠太": "char/okamoto-yuta.webp",
+  "岡本 健": "char/okamoto-yuta.webp", // 旧名（改名前セッション互換）
   "瀬戸 海": "char/seto-kai.webp",
   "田村 さくら": "char/tamura-sakura.webp",
-  "森川 楓": "char/morikawa-aoi.webp",
-  "森川 葵": "char/morikawa-aoi.webp", // 旧名（改名前セッション互換）
+  "森川 楓": "char/morikawa-kaede.webp",
+  "森川 葵": "char/morikawa-kaede.webp", // 旧名（改名前セッション互換）
   "安田 修（ヤス）": "char/yasuda-osamu.webp",
   "高橋 誠": "char/takahashi-makoto.webp",
   "高橋誠": "char/takahashi-makoto.webp",
