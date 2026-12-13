@@ -164,6 +164,7 @@ badEnd: s.badEnd &&!s.resolved,
 badEndText: s.badEnd &&!s.resolved? M4.badEndText: null,
 gameOver: !!s.gameOver &&!s.resolved,
 gameOverText: s.gameOver &&!s.resolved? M4.gameOverText: null,
+gameOverPartnerText: s.gameOver &&!s.resolved? M4.partnerScoldText: null,
 inventory: [
 ...(s.readCaselog? ["事件ログの要約"]: []),
 ...(s.readPeople? ["関係者リスト"]: []),
@@ -319,7 +320,8 @@ lines.push(
 lines.push(`告発の仕組み：プレイヤーは画面の「告発する」から関係者を告発できます。告発は取り返しがつかず、根拠のない決めつけの告発は事件を終わらせてしまう（ゲームオーバー）ことがあります。証拠の裏付けを確かめてから告発するよう案内してください。`);
 if (s.gameOver &&!s.resolved) {
 lines.push(
-`注意：プレイヤーは根拠のない告発をしてしまい、ゲームオーバーになりました。プレイヤーには「再挑戦する」スポットから事件をやり直す導線があります。詰みではありません。`
+`注意：プレイヤーは根拠のない告発をしてしまい、ゲームオーバーになりました。プレイヤーには「再挑戦する」スポットから事件をやり直す導線があります。詰みではありません。`,
+`演出：次にプレイヤーと話す時は、まず相方として本気で叱ってください。被害者と確定していた小林ユイさんを告発したことへの怒りと呆れを、普段の口調のまま短くぶつけてください（説教を長くしないこと）。その上で、終わりではないことと「再挑戦する」からやり直せることを伝え、次は証拠を確かめてから告発するよう促してください。画面側にも相方の怒りの発言が表示されています。`
 );
 }
 if (s.resolved) lines.push(`真犯人は証拠をもって特定され、この事件は解決済みです。`);

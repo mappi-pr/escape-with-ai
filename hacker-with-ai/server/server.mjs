@@ -153,6 +153,7 @@ const server = createServer(async (req, res) => {
     if (sub === "/action" && req.method === "POST") {
       const body = await readJson(req);
       const before = sceneKeyOf(s.case);
+      const wasGameOver = !!guiView(s.case).gameOver;
       const texts = applyAction(s.case, body);
       const after = sceneKeyOf(s.case);
       if (body?.spot === "select_mission" && after !== before) {
@@ -163,6 +164,8 @@ const server = createServer(async (req, res) => {
       } else {
         for (const t of texts) pushEvent(s, "game", t);
         if (after !== before) pushEvent(s, "scene", sceneLabelOf(s.case));
+        // ユイさん告発のゲームオーバーでは、相方の怒りをAI発言として最後に出す
+        if (!wasGameOver && guiView(s.case).gameOver) pushEvent(s, "ai", guiView(s.case).gameOverPartnerText);
       }
       return sendJson(res, 200, guiState(s));
     }

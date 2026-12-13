@@ -143,7 +143,7 @@ textarea {
   padding: 14px 16px; margin-bottom: 14px;
 }
 .banner-main { font-weight: 700; }
-.banner-sub { font-size: 14px; margin-top: 4px; }
+.banner-sub { font-size: 14px; margin-top: 4px; white-space: pre-line; line-height: 1.7; }
 
 /* ---- コンソールの3カラム ---- */
 .console-grid {
@@ -275,7 +275,7 @@ textarea {
 .dialog-wide { max-width: 880px; }
 .dialog-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
 .dialog-head h2 { font-size: 17px; margin: 0; }
-.dialog-message { color: var(--warn); font-size: 14px; min-height: 1.2em; }
+.dialog-message { color: var(--warn); font-size: 14px; min-height: 1.2em; white-space: pre-line; line-height: 1.7; }
 .cipher-box {
   font-size: 16px; background: var(--bg); border: 1px solid var(--border);
   padding: 10px 12px; word-break: break-all;

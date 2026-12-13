@@ -117,6 +117,7 @@ export class Session {
     if (sub === "/action" && req.method === "POST") {
       const body = await req.json().catch(() => ({}));
       const before = sceneKeyOf(s.case);
+      const wasGameOver = !!guiView(s.case).gameOver;
       const texts = applyAction(s.case, body);
       const after = sceneKeyOf(s.case);
       if (body?.spot === "select_mission" && after !== before) {
@@ -127,6 +128,8 @@ export class Session {
       } else {
         for (const t of texts) this.pushEvent("game", t);
         if (after !== before) this.pushEvent("scene", sceneLabelOf(s.case));
+        // ユイさん告発のゲームオーバーでは、相方の怒りをAI発言として最後に出す
+        if (!wasGameOver && guiView(s.case).gameOver) this.pushEvent("ai", guiView(s.case).gameOverPartnerText);
       }
       await this.save();
       return json(this.guiState());

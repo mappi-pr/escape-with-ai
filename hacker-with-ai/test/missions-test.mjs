@@ -175,6 +175,14 @@ check("解毒は画面側だけ：brief に出所の照合結果（院外の不�
 check("中立の整理ヒントは brief にある", b4.includes("事件の整理") && b4.includes("収集状況"));
 texts = applyAction(c, { spot: "accuse", suspect: "kobayashi" });
 check("ユイさん強制告発でゲームオーバーになる", guiView(c).gameOver === true && guiView(c).resolved === false);
+check("ユイさん告発でバッドエンドシナリオが表示される",
+  texts.join("").includes("被害者を疑うことは") && texts.join("").includes("真犯人を助けてしまう")
+  && guiView(c).gameOverText === texts[0] && guiView(c).gameOverText.split("\n\n").length >= 3);
+check("バッドエンドシナリオは真犯人の名を漏らさない", !texts.join("").includes("安田") && !texts.join("").includes("ヤス"));
+check("シナリオ内に相方の怒りの発言がある", texts.join("").includes("なんで告発しちゃったの"));
+check("相方の怒りがAI発言用テキストとして用意される",
+  typeof guiView(c).gameOverPartnerText === "string" && guiView(c).gameOverPartnerText.includes("再挑戦する"));
+check("briefに相方が叱る演出の指示がある", brief(c).includes("相方として本気で叱って"));
 texts = applyAction(c, { spot: "accuse", suspect: "yasu" });
 check("ゲームオーバー中は告発できない", guiView(c).resolved === false);
 applyAction(c, { spot: "reconsider" });

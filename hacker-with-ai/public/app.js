@@ -872,10 +872,12 @@ function renderAccuseDialog(state) {
       $("accuse-confirm-yes").onclick = async () => {
         $("accuse-confirm").hidden = true;
         const { state: st2, newest } = await postAction({ spot: "accuse", suspect: su.id });
-        $("accuse-message").textContent = newest ? newest.text : "";
-        if (st2 && (st2.resolved || st2.badEnd || st2.gameOver)) {
+        $("accuse-message").textContent = st2?.gameOverText ?? st2?.badEndText ?? (newest ? newest.text : "");
+        if (st2 && st2.resolved) {
           setTimeout(() => closeDialog("accuse-dialog"), 1500);
         }
+        // バッドエンド／ゲームオーバーは結末文を読み切れるよう自動で閉じない。
+        // 閉じればステージとバナーにも同じ文が残り、読み直しにも記録されている。
       };
       $("accuse-confirm-no").onclick = () => { $("accuse-confirm").hidden = true; };
     });
