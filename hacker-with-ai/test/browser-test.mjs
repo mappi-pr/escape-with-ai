@@ -271,7 +271,7 @@ try {
   check("ステージに場面キャプションがある", await evalS(`document.querySelector('#stage-caption').textContent.length > 5`));
   check("事件簿に4件の事件が並ぶ", await evalS(`document.querySelectorAll('.case-item').length === 4`));
   check("バックログに intro が残っている", await evalS(`document.querySelector('#log').textContent.includes('あおぞら記念病院')`));
-  check("intro が現場ステージに出ている", await evalS(`document.querySelector('#stage-message').textContent.includes('あおぞら記念病院')`));
+  check("導入の悲鳴がバックログに残っている", await evalS(`document.querySelector('#log').textContent.includes('キャー')`));
   check("スポットのヒントは全て折りたたまれている（デフォルト閉）",
     await evalS(`[...document.querySelectorAll('.spot-hint')].length >= 5 && [...document.querySelectorAll('.spot-hint')].every((d) => !d.open)`));
   check("キーワードのヒントも折りたたまれている（デフォルト閉）",
