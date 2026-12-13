@@ -70,6 +70,14 @@ applyAction(c, { spot: "guide" });
 applyAction(c, { spot: "claims" });
 check("申告はモーダル資料ではなくノベルパート（dialogues）に出る", !!guiView(c).dialogues.claims && !guiView(c).materials.claims);
 check("申告の会話は話者ごとに分かれる", guiView(c).dialogues.claims.lines.filter((l) => l.speaker).length === 4 && guiView(c).dialogues.claims.lines.some((l) => l.speaker === "田村 さくら"));
+{
+  const anon = guiView(c).dialogues.claims.lines.find((l) => l.speaker === "匿名の応募");
+  check("匿名の申告は既存キャラの立ち絵を出さずシルエット1人になる",
+    !!anon && Array.isArray(anon.cast) && anon.cast.length === 1 && anon.cast[0].name === "匿名の応募");
+  check("名前のある申告は従来どおり3人の立ち絵で出る",
+    guiView(c).dialogues.claims.cast.length === 3 &&
+    guiView(c).dialogues.claims.lines.filter((l) => l.speaker && l.speaker !== "匿名の応募").every((l) => !l.cast));
+}
 const s2 = c.states.m2;
 for (const f of s2.files) applyAction(c, { spot: "file_open", id: f.id });
 check("全ファイル開封", guiView(c).files.every((f) => f.opened && f.detail));

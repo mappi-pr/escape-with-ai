@@ -685,7 +685,9 @@ function renderNovelCast() {
   const line = novel.lines[novel.idx];
   const cast = $("stage-cast");
   cast.innerHTML = "";
-  const bySlot = castBySlot(novel.cast);
+  // 行ごとに cast の差し替えがあればそちらを使う
+  // （例：匿名の申告では既存キャラを出さずシルエットだけにする）。
+  const bySlot = castBySlot(line.cast ?? novel.cast);
   for (const slot of ["left", "center", "right"]) {
     const member = bySlot[slot];
     const div = document.createElement("div");
