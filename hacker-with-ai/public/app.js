@@ -88,6 +88,7 @@ function showRoom() {
   window.scrollTo(0, 0);
 }
 $("report-btn").addEventListener("click", () => { location.hash = "report"; });
+$("report-btn-gameover").addEventListener("click", () => { location.hash = "report"; });
 for (const b of document.querySelectorAll(".report-back")) {
   b.addEventListener("click", () => {
     history.pushState(null, "", location.pathname + location.search);
@@ -392,6 +393,7 @@ function render(state) {
   // 報告書（クリア後のみ）は別ビュー #report で読む。本編には入口ボタンだけ出す。
   // ミッションごとに内容が違うので、署名は内容で作る
   $("report-btn").hidden = !state.debrief;
+  $("report-btn-gameover").hidden = !state.debrief;
   $("report-empty").hidden = !!state.debrief;
   if (state.mission) $("report-mission").textContent = `ミッション${state.mission.no}：${state.mission.title}`;
   if (state.debrief) {

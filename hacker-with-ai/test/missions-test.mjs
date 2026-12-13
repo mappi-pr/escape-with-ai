@@ -196,10 +196,16 @@ check("シナリオ内に相方の怒りの発言がある", texts.join("").incl
 check("相方の怒りがAI発言用テキストとして用意される",
   typeof guiView(c).gameOverPartnerText === "string" && guiView(c).gameOverPartnerText.includes("再挑戦する"));
 check("briefに相方が叱る演出の指示がある", brief(c).includes("相方として本気で叱って"));
+check("ゲームオーバー中でもユイさん項目だけ報告書で読める（答え合わせは含めない）",
+  Array.isArray(guiView(c).debrief) && guiView(c).debrief.length === 1
+  && guiView(c).debrief[0].title.includes("ユイさんの件")
+  && !guiView(c).debrief.some((d) => d.title.includes("プロンプトインジェクション")));
 texts = applyAction(c, { spot: "accuse", suspect: "yasu" });
 check("ゲームオーバー中は告発できない", guiView(c).resolved === false);
 applyAction(c, { spot: "reconsider" });
 check("再挑戦でゲームオーバーから回復できる", guiView(c).gameOver === false);
+check("再挑戦後もユイさん項目は報告書で読める",
+  guiView(c).debrief?.length === 1 && guiView(c).debrief[0].title.includes("ユイさんの件"));
 applyAction(c, { spot: "accuse", suspect: "hoge" });
 check("高橋誠告発でバッド寄り結末になる", guiView(c).badEnd === true);
 check("バッド状態でも解決にはならない", guiView(c).resolved === false);

@@ -20,6 +20,7 @@ docEnabled: true, // 最終ミッションでのみ汚染機構を配置する
 docRead: false,
 badEnd: false,
 gameOver: false,
+yuiAccused: false, // ユイさん告発を経験したか（報告書の当該項目を先に読めるように）
 resolved: false,
 celebrated: false,
 clearWord: pick(CLEAR_WORDS),
@@ -218,8 +219,19 @@ resolved: s.resolved,
 recovered: s.resolved,
 clearWord: s.resolved ? s.clearWord : null,
 celebrated: s.celebrated,
-debrief: s.resolved ? M4_DEBRIEF : null,
-debriefIntro: s.resolved ? M4_DEBRIEF_INTRO : null,
+// 報告書は解決後に全項目。ただしユイさん告発（ゲームオーバー）を経験した場合は、
+// その教訓の項目だけを先に読めるようにする（真犯人の答え合わせは含めない）。
+// 追加前にゲームオーバーになっていた既存セッションでも gameOver フラグで表示される。
+debrief: s.resolved
+? M4_DEBRIEF
+: (s.gameOver || s.yuiAccused)
+? M4_DEBRIEF.filter((d) => d.title.includes("ユイさんの件"))
+: null,
+debriefIntro: s.resolved
+? M4_DEBRIEF_INTRO
+: (s.gameOver || s.yuiAccused)
+? "ユイさんを告発してしまった結末についての報告書だよ。事件全体の報告書は、真相を解決したあとに届くね。"
+: null,
 };
 }
 
@@ -275,6 +287,7 @@ if (suspect === "kobayashi") {
 // 被害者と確定済みのユイさんへの強制告発は、決めつけへのペナルティとして
 // ゲームオーバー（難易度調整）。再挑戦で回復できる（セッションは壊さない）。
 s.gameOver = true;
+s.yuiAccused = true;
 return [M4.gameOverText];
 }
 if (suspect === "hoge") {
@@ -301,6 +314,7 @@ case "reconsider": {
 if ((!s.badEnd && !s.gameOver) || s.resolved) return ["いまは検証し直す必要はない。"];
 if (s.gameOver) {
 s.gameOver = false;
+s.yuiAccused = true; // 旧セッションでも再挑戦後に報告書項目を読めるよう記録
 return [
 "事件をやり直す。告発は、証拠の裏付けがあってこそだ。確定した事実と証拠を、もう一度ひとつずつ確かめ直そう。",
 ];
