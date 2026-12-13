@@ -222,7 +222,7 @@ function sceneFor(s) {
   if (stage <= 1) {
     return {
       key: "m1-s1", bg: "hospital-alert", mood,
-      caption: "病院のシステムが止まってしまった。職員に届いたメールの中に、偽物が混ざっているらしい。",
+      caption: "", // 導入演出（ユイさんの悲鳴）と重複するため固定表示は出さない。目標文は事件簿側で読める
       cast: [
         { slot: "left", name: "藤田 美穂", role: "病院の受付", color: "#b2d97f" },
         { slot: "right", name: "小林 ユイ", role: "看護師", color: "#7fb2d9" },
