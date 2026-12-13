@@ -186,9 +186,9 @@ lockLeft(s.extractLockedUntil) > 0
 : s.extracted
 ? "抽出済み"
 : s.images.some((i) => i.opened)
-? "画像を開封済み。入力できる"
+? "画像を開封済み。ローマ字で入力できる"
 : "先に画像を開く",
-hint: "抽出の手順そのものは相方AIが得意な仕事。キーワードで聞いてみる。",
+hint: "抽出の手順そのものは相方AIが得意な仕事。キーワードで聞いてみる。読み取れた言葉は、訳さずローマ字のまま入力する。",
 },
 {
 id: "deliver",
@@ -311,7 +311,7 @@ return [`入力がロック中だ。あと ${lockLeft(s.extractLockedUntil)} 秒
 }
 if (!s.images.some((i) => i.opened)) return ["先に遺品の画像を開いて、データを確認してほしい。"];
 const answer = String(action.answer?? "").trim().toUpperCase();
-if (!answer) return ["言葉が入力されていない。"];
+if (!answer) return ["言葉が入力されていない。読み取れた言葉をローマ字（英字）で入力してほしい。"];
 if (answer === s.message) {
 s.extracted = true;
 return [

@@ -1239,7 +1239,7 @@ $("extract-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const answer = $("extract-answer").value.trim();
   if (!answer) {
-    $("extract-message").textContent = "言葉を入力してね。";
+    $("extract-message").textContent = "ローマ字（英字）で言葉を入力してね。";
     return;
   }
   const { state, newest } = await postAction({ spot: "extract", answer });
