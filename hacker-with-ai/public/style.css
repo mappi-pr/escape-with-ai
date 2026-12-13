@@ -1733,3 +1733,47 @@ input[type="text"]:focus, textarea:focus { outline: 2px solid rgba(179, 57, 46, 
   .recovered-banner .banner-actions button,
   .badend-banner .banner-actions button { min-height: 44px; }
 }
+
+/* ---- PC版バナーの整え（スマホは変更しない） ----
+   見出しと案内が横一列に流れ、案内だけが中央へ寄って
+   文言が散らばっていた。PCでは左ブロックに
+   「1行目=見出し／2行目=案内」と縦に積み、文言幅を
+   読みやすい範囲に抑え、ボタンは右で縦中央に置く。
+   紙の付箋の質感（背景・傾き・影）はそのまま。 */
+@media (min-width: 721px) {
+  .recovered-banner, .badend-banner {
+    align-items: center;
+    gap: 8px 28px;
+    padding: 14px 20px;
+  }
+  .banner-text {
+    flex: 1 1 560px;
+    max-width: 820px;
+    min-width: 0;
+  }
+  .banner-text .banner-main {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 17px;
+    line-height: 1.45;
+  }
+  .banner-text .banner-sub {
+    display: inline;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  /* 案内が2つある時は、2行目の中で間隔を空けて続ける */
+  .banner-text .banner-sub:not(:empty) ~ .banner-sub:not(:empty) {
+    margin-left: 12px;
+  }
+  .banner-text .banner-sub:empty { display: none; }
+  .banner-actions {
+    flex: 0 1 auto;
+    min-width: 0;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-self: center;
+    margin-left: auto;
+  }
+}
