@@ -493,6 +493,15 @@ try {
   await waitS(`document.querySelector('#view-report').hidden && !document.querySelector('#view-room').hidden`, "報告書から事件現場へ戻る", 15000);
   check("報告書ページから事件現場へ戻れる", true);
 
+  console.log("== 音（#12） ==");
+  check("音声ボタンがある", await evalS(`!!document.querySelector('#sound-toggle')`));
+  check("初期状態は音なし（aria-pressed=false）", await evalS(`document.querySelector('#sound-toggle').getAttribute('aria-pressed') === 'false' && window.GameSound.enabled === false`));
+  await evalS(`document.querySelector('#sound-toggle').click()`);
+  check("音声ボタンでオンになり状態が保存される", await evalS(`window.GameSound.enabled === true && localStorage.getItem('sound-enabled') === '1' && document.querySelector('#sound-toggle').getAttribute('aria-pressed') === 'true'`));
+  await evalS(`document.querySelector('#sound-toggle').click()`);
+  check("音声ボタンでオフに戻り状態が保存される", await evalS(`window.GameSound.enabled === false && localStorage.getItem('sound-enabled') === '0'`));
+  check("BGMの場面が設定されている", await evalS(`['office','field','tension','clear'].includes(window.GameSound.scene)`));
+
   console.log("== 例外チェック ==");
   check("ページ内で未捕捉例外が出ていない", exceptions.length === 0, exceptions.join(" | ").slice(0, 400));
 
