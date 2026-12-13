@@ -108,7 +108,26 @@ async function fetchEvents() {
   return newest;
 }
 
+// 新しい文言はまずステージ（メインウィンドウ）に出し、同じ内容をバックログにも積む。
+// ステージ側は直近の文言だけを残してスクロールで読めるようにする。
+function appendStageMessage(ev) {
+  const li = document.createElement("li");
+  if (ev.kind === "ai") li.className = "ai";
+  if (ev.kind === "celebration") li.className = "celebration";
+  if (ev.kind === "scene") {
+    li.className = "scene-divider";
+    li.textContent = `―― ${ev.text} ――`;
+  } else {
+    li.textContent = ev.text;
+  }
+  const box = $("stage-message");
+  box.appendChild(li);
+  while (box.children.length > 8) box.removeChild(box.firstChild);
+  box.scrollTop = box.scrollHeight;
+}
+
 function appendLog(ev, isNewest) {
+  appendStageMessage(ev);
   const li = document.createElement("li");
   if (ev.kind === "ai") li.className = "ai";
   if (ev.kind === "celebration") li.className = "celebration";
@@ -540,7 +559,7 @@ function renderStage(state) {
     if (member) fillCastSlot(div, member);
     cast.appendChild(div);
   }
-  $("stage-caption").textContent = sc.caption ?? "";
+  $("stage-caption-text").textContent = sc.caption ?? "";
 }
 
 // ---- ノベルパート（聞き込み） ----

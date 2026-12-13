@@ -619,3 +619,16 @@ textarea {
   visibility: hidden;
 }
 .backlog { background: rgba(5, 8, 12, 0.92); }
+
+/* ステージの文言レイヤー: キャプション＋直近文言（メインウィンドウ） */
+.stage-caption { display: flex; flex-direction: column; }
+.stage-caption:empty { display: flex; }
+#stage-caption-text:empty { display: none; }
+.stage-message {
+  list-style: none; margin: 10px 0 0; padding: 0;
+  overflow-y: auto; min-height: 0; flex: 1;
+}
+.stage-message li { margin: 0 0 0.9em; white-space: pre-wrap; word-break: break-word; }
+.stage-message li.ai { color: #bcd7ff; }
+.stage-message li.celebration { color: #ffe1a8; }
+.stage-message li.scene-divider { color: #f0b35e; text-align: center; }
