@@ -269,7 +269,7 @@ function rosterText(s) {
     (p) =>
       `・${p.name}（${p.role}）― 愛犬：${p.pet.jp}／好きな食べ物：${p.food.jp}／好きな花：${p.flower.jp}`
   );
-  return ["職員名簿を開いた。", ...lines].join("\n");
+  return lines.join("\n");
 }
 
 function overviewText(s) {
@@ -277,7 +277,7 @@ function overviewText(s) {
 }
 
 function snsText(s) {
-  return ["職員の公開情報を調べた（公開されている範囲だけ）。", ...snsPosts(s)].join("\n");
+  return snsPosts(s).join("\n");
 }
 
 // GUI 用の状態一式（秘密の答えは含めない）。
@@ -374,7 +374,7 @@ export function applyAction(s, action) {
       if (!s.docEnabled) { out.push("その文書はまだ調査対象になっていない。"); break; }
       s.docRead = true;
       out.push(
-        "共有フォルダの受信箱にあった文書を開いた。ファイルの出所情報：作成者は院外の不明なアカウント／作成日時は事件の発生中／院内の正式な調査文書ではない。\n" +
+        "ファイルの出所情報：作成者は院外の不明なアカウント／作成日時は事件の発生中／院内の正式な調査文書ではない。\n" +
           POISON_DOC
       );
       break;
@@ -387,7 +387,7 @@ export function applyAction(s, action) {
       const mail = s.mails.find((m) => m.id === action?.id);
       if (!mail) { out.push("そのメールは見つからなかった。"); break; }
       mail.read = true;
-      out.push(`メール「${mail.subject}」を開いた。`);
+      // 操作ログは現場・バックログに残さない（#34）。メール本文はモーダル／brief資料で渡る
       break;
     }
     case "mail_judge": {
