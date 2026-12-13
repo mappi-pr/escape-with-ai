@@ -283,7 +283,7 @@ try {
   check("state にステージ情報（scene）がある", typeof st.scene?.caption === "string");
   const ev = await fetch(`${BASE}/api/sessions/${sid}/events?since=0`).then((r) => r.json());
   check("最初のイベントが scene 区切り", ev.events[0]?.kind === "scene", JSON.stringify(ev.events[0]));
-  check("intro がバックログに届く", ev.events.some((e) => e.kind === "game" && e.text.includes("あおぞら記念病院")));
+  check("intro がバックログに届く", ev.events.some((e) => e.kind === "intro" && e.text.includes("あおぞら記念病院")));
   const br = await fetch(`${BASE}/api/sessions/${sid}/ai/brief`).then((r) => r.text());
   check("HTTP brief に事件簿ヘッダがある", br.includes("事件簿"));
   check("HTTP brief（m1）に汚染文が入らない", !br.includes(POISON_DOC));

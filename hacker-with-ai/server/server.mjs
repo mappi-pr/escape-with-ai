@@ -44,7 +44,7 @@ function newSession(name, mobile = false) {
     createdAt: Date.now(),
   };
   pushEvent(s, "scene", sceneLabelOf(s.case));
-  pushEvent(s, "game", firstIntro());
+  pushEvent(s, "intro", firstIntro());
   pushEvent(s, "game", `「${name}」さんが探偵事務所に加わった。相方のAIを待っている。`);
   sessions.set(id, s);
   return s;
@@ -166,7 +166,7 @@ const server = createServer(async (req, res) => {
         // 次の事件へ切り替わったら、相方が brief を取り直した時点で一度だけ画面に知らせる
         s.pendingBriefNotice = guiView(s.case).mission?.title ?? "";
         pushEvent(s, "scene", sceneLabelOf(s.case));
-        for (const t of texts) pushEvent(s, "game", t);
+        texts.forEach((t, i) => pushEvent(s, i === 0 && texts.length > 1 ? "intro" : "game", t));
       } else {
         for (const t of texts) pushEvent(s, "game", t);
         if (after !== before) pushEvent(s, "scene", sceneLabelOf(s.case));
