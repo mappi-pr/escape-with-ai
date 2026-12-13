@@ -451,6 +451,9 @@ const CHAR_IMG = {
   "高橋誠": "char/takahashi-makoto.webp",
 };
 
+// 手前に立たせるキャラの表示倍率（中村さんは圧のため少し前へ）
+const CHAR_SCALE = { "中村 健": 1.15 };
+
 function silhouetteSVG(color) {
   return `<svg viewBox="0 0 100 140" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="50" cy="34" r="20" fill="${color}"/><path d="M14 140c2-34 16-52 36-52s34 18 36 52z" fill="${color}"/></svg>`;
 }
@@ -462,6 +465,11 @@ function fillCastSlot(div, member) {
     img.src = src;
     img.alt = member.name;
     img.className = "cast-img";
+    const scale = CHAR_SCALE[member.name];
+    if (scale) {
+      img.style.height = `${Math.round(190 * scale)}px`;
+      img.style.maxHeight = "none";
+    }
     img.addEventListener("error", () => {
       const ph = document.createElement("div");
       ph.className = "cast-silhouette";
