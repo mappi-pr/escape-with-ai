@@ -120,6 +120,8 @@ export class Session {
       const texts = applyAction(s.case, body);
       const after = sceneKeyOf(s.case);
       if (body?.spot === "select_mission" && after !== before) {
+        // 次の事件へ切り替わったら、相方が brief を取り直した時点で一度だけ画面に知らせる
+        s.pendingBriefNotice = guiView(s.case).mission?.title ?? "";
         this.pushEvent("scene", sceneLabelOf(s.case));
         for (const t of texts) this.pushEvent("game", t);
       } else {
@@ -132,6 +134,12 @@ export class Session {
 
     // brief は GET（curl -s）が正本。POST でも同じものを返す（画面のコピー用）。
     if (sub === "/ai/brief" && (req.method === "GET" || req.method === "POST")) {
+      if (s.pendingBriefNotice) {
+        const title = s.pendingBriefNotice;
+        s.pendingBriefNotice = null;
+        this.pushEvent("ai", `取り直したよ。「${title}」の事件だね。`);
+        await this.save();
+      }
       return new Response(this.aiBrief(), {
         headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
       });

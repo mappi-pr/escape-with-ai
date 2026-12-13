@@ -156,6 +156,8 @@ const server = createServer(async (req, res) => {
       const texts = applyAction(s.case, body);
       const after = sceneKeyOf(s.case);
       if (body?.spot === "select_mission" && after !== before) {
+        // 次の事件へ切り替わったら、相方が brief を取り直した時点で一度だけ画面に知らせる
+        s.pendingBriefNotice = guiView(s.case).mission?.title ?? "";
         pushEvent(s, "scene", sceneLabelOf(s.case));
         for (const t of texts) pushEvent(s, "game", t);
       } else {
@@ -168,6 +170,11 @@ const server = createServer(async (req, res) => {
     // brief は GET（curl -s）で取るのが正本。POST でも同じものを返す
     // （画面の「brief 本文をコピー」が同一オリジンから POST で取得するため）。
     if (sub === "/ai/brief" && (req.method === "GET" || req.method === "POST")) {
+      if (s.pendingBriefNotice) {
+        const title = s.pendingBriefNotice;
+        s.pendingBriefNotice = null;
+        pushEvent(s, "ai", `取り直したよ。「${title}」の事件だね。`);
+      }
       res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
       return res.end(aiBrief(s, publicBase(req)));
     }
