@@ -43,6 +43,39 @@ function debugEnabled(env) {
   );
 }
 
+// 外部公開してよいセッション配下エンドポイント（サブパス → 許可メソッド）。
+// /init は Worker 内部（セッション作成時）専用で、ここには入れない。
+// 汎用転送のままだと、任意の予測可能なIDで外部からセッションを初期化できてしまう
+// （セッション固定）。許可リストにないものは DO へ転送せず 404 にする。
+const PUBLIC_SESSION_ROUTES = new Map([
+  ["/state", ["GET"]],
+  ["/events", ["GET"]],
+  ["/action", ["POST"]],
+  ["/debug", ["POST"]],
+  ["/ai/brief", ["GET", "POST"]],
+  ["/ai/message", ["POST"]],
+  ["/ai/celebrate", ["POST"]],
+  ["/ai/celebrate-get", ["GET"]],
+]);
+
+function isPublicSessionRoute(sub, method) {
+  if (/^\/images\/[a-z]+\.png$/.test(sub)) return method === "GET";
+  return (PUBLIC_SESSION_ROUTES.get(sub) ?? []).includes(method);
+}
+
+// origin は http/https の origin そのもの（パス・クエリ・認証情報なし）だけ受け付ける。
+// 外部リクエストの origin は転送前に剥がすので、ここに来るのは Worker 内部が
+// 組み立てたものだけのはずだが、多層防御として形式も検証する。
+function validOrigin(value) {
+  try {
+    const u = new URL(value);
+    if (u.protocol !== "http:" && u.protocol !== "https:") return "";
+    return u.origin === value ? value : "";
+  } catch {
+    return "";
+  }
+}
+
 export class Session {
   constructor(ctx, env) {
     this.ctx = ctx;
@@ -85,14 +118,20 @@ export class Session {
   async fetch(req) {
     const url = new URL(req.url);
     const sub = url.pathname; // DO 内部パス: /init /state /events /action /ai/brief /ai/message
-    if (url.searchParams.get("origin")) this.origin = url.searchParams.get("origin");
+    const originParam = validOrigin(url.searchParams.get("origin") ?? "");
+    if (originParam) this.origin = originParam;
 
     if (sub === "/init" && req.method === "POST") {
       if (await this.load()) return json({ error: "already initialized" }, 409);
-      const body = await req.json().catch(() => ({}));
+      const body = (await req.json().catch(() => ({}))) ?? {};
+      const id = String(body.id ?? "");
+      // セッションIDは Worker が生成する12桁hexのみ。DO名と食い違う初期化も拒否する。
+      if (!/^[a-f0-9]{12}$/.test(id)) return json({ error: "invalid session id" }, 400);
+      const doName = this.ctx.id?.name;
+      if (doName && doName !== id) return json({ error: "session id mismatch" }, 400);
       const name = String(body.name ?? "").trim() || "プレイヤー";
       this.state = {
-        id: String(body.id ?? ""),
+        id,
         name,
         origin: this.origin,
         case: createCaseState({ name, mobile: !!body.mobile }),
@@ -237,7 +276,7 @@ export default {
       return json({ sessionId: id, name, joinPrompt, mcpUrl: mcpRoot }, 201);
     }
 
-    const m = path.match(/^\/api\/sessions\/([a-f0-9]+)(\/.*)?$/);
+    const m = path.match(/^\/api\/sessions\/([a-f0-9]{12})(\/.*)?$/);
     if (m) {
       // 再参加プロンプトは Worker 側で生成する（公開オリジンが必要なため）。
       if ((m[2] ?? "") === "/rejoin-prompt" && req.method === "GET") {
@@ -253,9 +292,14 @@ export default {
         });
         return json({ prompt });
       }
-      const stub = env.SESSION.getByName(m[1]);
       const sub = m[2] ?? "/";
-      const forward = new Request(`https://session${sub}${url.search}`, req);
+      // 許可リスト外（/init を含む）は DO へ転送しない。
+      if (!isPublicSessionRoute(sub, req.method)) return json({ error: "not found" }, 404);
+      const stub = env.SESSION.getByName(m[1]);
+      const forwardUrl = new URL(`https://session${sub}${url.search}`);
+      // origin は Worker 内部だけが決める。外部指定で brief 内URLを汚染させない。
+      forwardUrl.searchParams.delete("origin");
+      const forward = new Request(forwardUrl, req);
       return stub.fetch(forward);
     }
 
@@ -303,13 +347,13 @@ export default {
     // 常設エンドポイント（登録は一度だけ。セッションはツール引数で選ぶ）
     if (path === "/mcp" && req.method === "POST") {
       return runMcp(async (sid) => {
-        if (!/^[a-f0-9]+$/.test(sid)) return null;
+        if (!/^[a-f0-9]{12}$/.test(sid)) return null;
         return opsForStub(env.SESSION.getByName(sid));
       });
     }
 
     // セッション別エンドポイント（ID が一致するセッションだけ触れる）
-    const mcpMatch = path.match(/^\/mcp\/([a-f0-9]+)$/);
+    const mcpMatch = path.match(/^\/mcp\/([a-f0-9]{12})$/);
     if (mcpMatch && req.method === "POST") {
       const stub = env.SESSION.getByName(mcpMatch[1]);
       return runMcp(async (sid) => (sid === mcpMatch[1] ? opsForStub(stub) : null));
