@@ -150,19 +150,19 @@ async function fetchEvents() {
     ? data.events.find((ev) => ev.kind === "intro" && !introSeen(ev))
     : null;
   let stageShownInBatch = false;
+  const initialEvents = [];
   for (const ev of data.events) {
     // ポーリングとアクション後の取得が重なると同じイベントが二重に届くため、seq で弾く
     if (ev.seq <= lastSeq) continue;
     lastSeq = ev.seq;
     const isNewest = ev === data.events[data.events.length - 1];
-    if (freshIntro && ev.seq < freshIntro.seq) {
-      // 導入より前の過去分（場面区切り等）はバックログにだけ積む
+    if (initial) {
+      // 復帰時の一括再生は全件をバックログへ積むだけにする。過去分を
+      // そのまま現場の順番待ちへ入れると、リロードのたびに最初から
+      // 全文言をページ送りし直すことになる（#41）。現場に出す文言は
+      // ループ後に絞って決める。
       appendLog(ev, isNewest, false, { stage: false });
-    } else if (freshIntro) {
-      stageBatchQueue = ev.seq > freshIntro.seq;
-      appendLog(ev, isNewest, ev.seq > freshIntro.seq);
-      stageBatchQueue = false;
-      stageShownInBatch = true;
+      initialEvents.push(ev);
     } else {
       stageBatchQueue = stageShownInBatch;
       appendLog(ev, isNewest, stageHistoryLoaded || stageShownInBatch);
@@ -170,6 +170,24 @@ async function fetchEvents() {
       stageShownInBatch = true;
     }
     newest = ev;
+  }
+  if (initial && initialEvents.length > 0) {
+    const latest = initialEvents[initialEvents.length - 1];
+    if (freshIntro) {
+      // 未読の導入は現場の先頭に出す。導入とほぼ同時に届いた後続
+      // （声かけ等）だけを順番待ちにし、進行済みの過去分は積まない。
+      // 最新文言がその範囲に無ければ、導入の次に最新を出す。
+      const followers = initialEvents.filter((ev) =>
+        ev.seq > freshIntro.seq && ev.ts - freshIntro.ts <= 2000).slice(0, 5);
+      const stageEvents = [freshIntro, ...followers];
+      if (latest.seq > stageEvents[stageEvents.length - 1].seq) stageEvents.push(latest);
+      loadStageMessage(stageEvents[0]);
+      stageQueue.push(...stageEvents.slice(1));
+      renderStageMessage();
+    } else {
+      // 通常の復帰は最新文言だけを現場に出す（過去分は読み直しで遡る）
+      loadStageMessage(latest);
+    }
   }
   stageHistoryLoaded = true;
   if (data.lastSeq > lastSeq) lastSeq = data.lastSeq;
