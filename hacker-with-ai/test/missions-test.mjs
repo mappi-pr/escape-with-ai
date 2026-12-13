@@ -201,6 +201,13 @@ applyAction(c, { spot: "accuse", suspect: "yasu" });
 check("証拠を揃えてヤスを告発すると真結末", guiView(c).resolved === true);
 check("全体の報告書にプロンプトインジェクションの答え合わせがある",
   guiView(c).debrief.some((d) => d.title.includes("プロンプトインジェクション")));
+const yuiReport = guiView(c).debrief.find((d) => d.title.includes("ユイさんの件"));
+check("全体の報告書にユイさんルートの教訓がある",
+  !!yuiReport
+  && yuiReport.learned.includes("パソコン遠隔操作事件")
+  && yuiReport.learned.includes("複眼で吟味")
+  && yuiReport.defense.includes("二段階認証")
+  && yuiReport.defense.includes("やっていないことを認めず"));
 check("事件簿の全事件が解決", allCleared(c) && guiView(c).allCleared === true);
 const cel4 = applyCelebrate(c, guiView(c).clearWord, "事件解決おめでとう");
 check("最終ミッションの celebrate が通る", cel4.ok === true);
