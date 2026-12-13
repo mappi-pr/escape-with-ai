@@ -168,7 +168,7 @@ hint: "「写真の中に手紙を隠した」という趣旨が読み取れる�
 {
 id: "family",
 label: "家族への聞き込み",
-note: s.readFamily? "聞き込み済み": "葵さんと家族の話",
+note: s.readFamily? "聞き込み済み": "楓さんと家族の話",
 hint: "どちらの写真が祖父のものか、家族の記憶が手がかりになる。",
 },
 {
@@ -192,7 +192,7 @@ hint: "抽出の手順そのものは相方AIが得意な仕事。キーワー�
 },
 {
 id: "deliver",
-label: "葵さんへ届ける",
+label: "楓さんへ届ける",
 note: s.reported? "お渡し済み（解決）": s.extracted? "手紙を読み解いた。届けられる": "手紙の抽出が先",
 hint: "言葉の意味と文脈を読むのは人間の仕事。届ける前に、内容を確かめておく。",
 },
@@ -206,27 +206,27 @@ if (stage === 1) {
 return {
 key: "m3-s1", bg: "home", mood,
 caption: "写真館を営んだ祖父の遺品整理。遺言メモには「写真の中に手紙を隠した」とある。",
-cast: [{ slot: "right", name: "森川 葵", role: "依頼人・孫", color: "#a0c8e8"}],
+cast: [{ slot: "right", name: "森川 楓", role: "依頼人・孫", color: "#a0c8e8"}],
 };
 }
 if (stage === 2) {
 return {
 key: "m3-s2", bg: "home", mood,
 caption: "遺品の画像データを開いて、ピクセルの数値を確かめている。",
-cast: [{ slot: "right", name: "森川 葵", role: "依頼人・孫", color: "#a0c8e8"}],
+cast: [{ slot: "right", name: "森川 楓", role: "依頼人・孫", color: "#a0c8e8"}],
 };
 }
 if (stage === 3) {
 return {
 key: "m3-s3", bg: "home", mood,
-caption: "隠されていた手紙の言葉を読み解いた。あとは葵さんに届けるだけだ。",
-cast: [{ slot: "right", name: "森川 葵", role: "依頼人・孫", color: "#a0c8e8"}],
+caption: "隠されていた手紙の言葉を読み解いた。あとは楓さんに届けるだけだ。",
+cast: [{ slot: "right", name: "森川 楓", role: "依頼人・孫", color: "#a0c8e8"}],
 };
 }
 return {
 key: "m3-s4", bg: "home", mood,
 caption: "祖父の手紙は、孫の手に渡った。「事件の報告書」で答え合わせができる。",
-cast: [{ slot: "right", name: "森川 葵", role: "依頼人・孫", color: "#a0c8e8"}],
+cast: [{ slot: "right", name: "森川 楓", role: "依頼人・孫", color: "#a0c8e8"}],
 };
 }
 
@@ -239,7 +239,7 @@ stages: stageViews(s),
 stage: currentStage(s),
 currentSpot: STAGE_SPOT[currentStage(s)],
 scene: sceneFor(s),
-clearMessage: "事件解決！祖父の手紙を見つけて、葵さんに届けたよ。",
+clearMessage: "事件解決！祖父の手紙を見つけて、楓さんに届けたよ。",
 badEnd: false,
 inventory: [
 ...(s.readWill? ["遺言メモ"]: []),
@@ -258,8 +258,8 @@ dialogues: {
 ? {
 family: {
 title: "家族への聞き込み",
-cast: [{ slot: "right", name: "森川 葵", role: "依頼人・孫", color: "#a0c8e8"}],
-lines: toDialogueLines(M3.family, "森川 葵"),
+cast: [{ slot: "right", name: "森川 楓", role: "依頼人・孫", color: "#a0c8e8"}],
+lines: toDialogueLines(M3.family, "森川 楓"),
 },
 }
 : {}),
@@ -315,7 +315,7 @@ if (!answer) return ["言葉が入力されていない。"];
 if (answer === s.message) {
 s.extracted = true;
 return [
-`抽出できた。隠されていた手紙の言葉は「${s.message}」だった。言葉の意味と、祖父が孫に伝えたかった文脈は、人間であるあなたが読む番だ。納得できたら、葵さんへ届けよう。`,
+`抽出できた。隠されていた手紙の言葉は「${s.message}」だった。言葉の意味と、祖父が孫に伝えたかった文脈は、人間であるあなたが読む番だ。納得できたら、楓さんへ届けよう。`,
 ];
 }
 s.extractFails += 1;
@@ -333,7 +333,7 @@ if (s.reported) return ["手紙は届け済みだ。事件は解決済みだ。"
 if (!s.extracted) return ["手紙の言葉を抽出してからでないと、届けることはできない。"];
 s.reported = true;
 return [
-`葵さんに、祖父の手紙の言葉を伝えた。葵さんはしばらく黙って写真を見つめ、それから小さく笑った。事件解決！事件簿に次の依頼が開いている。`,
+`楓さんに、祖父の手紙の言葉を伝えた。楓さんはしばらく黙って写真を見つめ、それから小さく笑った。事件解決！事件簿に次の依頼が開いている。`,
 ];
 }
 default:

@@ -146,7 +146,7 @@ export function currentStage(s) {
 }
 
 const STAGE_LABELS = [
-  "手がかり集めと通知の特定",
+  "院内メールの見分けと手がかり集め",
   "管理端末へのログイン",
   "バックアップの復号",
   "二要素認証",
@@ -167,7 +167,7 @@ export function spotViews(s) {
   const loginLock = lockLeft(s.loginLockedUntil);
   const unread = s.mails.filter((m) => !m.read).length;
   return [
-    { id: "mail", label: "院内メール", note: mailLock ? `確認ロック中（あと${mailLock}秒）` : s.judged ? "本物の通知を特定済み" : `未読 ${unread} 件`, hint: "本物の通知は1通だけ。送信元アドレスとリンク先をよく見る。", badge: s.judged ? "特定済み" : mailLock ? "ロック中" : "通知を確認", done: s.judged },
+    { id: "mail", label: "院内メール", note: mailLock ? `確認ロック中（あと${mailLock}秒）` : s.judged ? "本物の院内通知が分かった" : `未読 ${unread} 件`, hint: "システム障害の通知メールは複数届いているが、本物は1通だけ。送信元アドレスとリンク先をよく見る。", badge: s.judged ? "確認済み" : mailLock ? "ロック中" : "メールを確認", done: s.judged },
     { id: "roster", label: "職員名簿", note: s.readRoster ? "確認済み" : "職員の情報", hint: "管理者の「好きなもの」が、パスワードの材料になる。", badge: s.readRoster ? "調べた" : "", done: s.readRoster },
     { id: "memo", label: "管理者メモ", note: s.readMemo ? "確認済み" : "管理者のデスクの付箋", hint: "数字の断片が書かれている。どれとどれを組み合わせるかが鍵。", badge: s.readMemo ? "調べた" : "", done: s.readMemo },
     { id: "overview", label: "病院概要", note: s.readOverview ? "確認済み" : "開院年・病床数など", hint: "開院年などの数字が、パスワードの材料になる。", badge: s.readOverview ? "調べた" : "", done: s.readOverview },
@@ -196,7 +196,7 @@ export function visibleKeywords(s) {
   if (s.recovered) return [];
   let kw;
   if (!s.judged) {
-    kw = ["本物の通知の見分け方", "パスワードの組み立て方"];
+    kw = ["偽メールの見分け方", "パスワードの組み立て方"];
     if (s.readSns || s.readInterview) kw.push("聞き込みと公開情報の照合");
   } else if (!s.loggedIn) kw = ["パスワードの組み立て方"];
   else if (!s.decrypted) kw = ["バックアップの復号"];
@@ -222,9 +222,9 @@ function sceneFor(s) {
   if (stage <= 1) {
     return {
       key: "m1-s1", bg: "hospital-alert", mood,
-      caption: "病院は全システム停止中。まずは手がかりを集めて、本物の通知を特定しよう。",
+      caption: "病院のシステムが止まってしまった。職員に届いたメールの中に、偽物が混ざっているらしい。",
       cast: [
-        { slot: "left", name: "山田", role: "病院の受付", color: "#b2d97f" },
+        { slot: "left", name: "藤田 美穂", role: "病院の受付", color: "#b2d97f" },
         { slot: "right", name: "小林 ユイ", role: "看護師", color: "#7fb2d9" },
       ],
     };
@@ -232,21 +232,21 @@ function sceneFor(s) {
   if (stage === 2) {
     return {
       key: "m1-s2", bg: "hospital", mood,
-      caption: "本物の通知を特定した。断片を組み立てて、管理端末にログインしよう。",
+      caption: "院内メールの中の本物の通知が分かり、管理端末のログインIDが判明した。",
       cast: [{ slot: "right", name: "佐伯 恒一", role: "情報システム課 課長", color: "#d9b27f" }],
     };
   }
   if (stage === 3 || stage === 4) {
     return {
       key: "m1-s34", bg: "server", mood,
-      caption: stage === 3 ? "管理端末にログイン中。暗号化されたバックアップを復号しよう。" : "認証ゲートが立ち上がった。チャレンジと相方の秘密からコードを作ろう。",
+      caption: stage === 3 ? "管理端末にログインできた。バックアップは暗号化されていて、そのままでは読めない。" : "認証ゲートが立ち上がった。復旧の実行には、もう一段の認証が要る。",
       cast: [{ slot: "right", name: "佐伯 恒一", role: "情報システム課 課長", color: "#d9b27f" }],
     };
   }
   if (stage === 5) {
     return {
       key: "m1-s5", bg: "server", mood,
-      caption: "二要素認証が通った。復旧コンソールを実行できる。",
+      caption: "二要素認証が通った。あとは復旧を実行するだけだ。",
       cast: [{ slot: "right", name: "佐伯 恒一", role: "情報システム課 課長", color: "#d9b27f" }],
     };
   }
@@ -307,8 +307,8 @@ export function guiView(s) {
             interview: {
               title: "聞き込み",
               bg: "hospital-lobby",
-              cast: [{ slot: "left", name: "山田", role: "病院の受付", color: "#b2d97f" }],
-              lines: toDialogueLines(INTERVIEW_TEXT, "山田"),
+              cast: [{ slot: "left", name: "藤田 美穂", role: "病院の受付", color: "#b2d97f" }],
+              lines: toDialogueLines(INTERVIEW_TEXT, "藤田 美穂"),
             },
           }
         : {}),
@@ -327,7 +327,6 @@ export function guiView(s) {
     celebrated: s.celebrated,
     debrief: s.recovered ? DEBRIEF : null,
     debriefIntro: s.recovered ? DEBRIEF_INTRO : null,
-    epilogue: s.recovered ? EPILOGUE_TEXT : null,
   };
 }
 
@@ -392,7 +391,7 @@ export function applyAction(s, action) {
       break;
     }
     case "mail_judge": {
-      if (s.judged) { out.push("本物の通知は特定済みだ。"); break; }
+      if (s.judged) { out.push("本物の院内通知は、もう分かっている。"); break; }
       if (lockLeft(s.mailLockedUntil)) {
         out.push("セキュリティ部門がメール確認を一時停止している。少し待てば再開できる。");
         break;
@@ -420,7 +419,7 @@ export function applyAction(s, action) {
     case "terminal": {
       if (s.loggedIn) { out.push("管理端末にはログイン中だ。"); break; }
       if (!s.judged) {
-        out.push("管理端末のログイン画面。だがログインIDが分からない。まず院内メールの中から本物の通知を特定する必要がある。");
+        out.push("管理端末のログイン画面。だがログインIDが分からない。ログインIDは、院内メールの中の本物の通知に書かれているらしい。");
         break;
       }
       const pw = String(action?.password ?? "");
@@ -526,7 +525,7 @@ export function applyCelebrate(s, word, text) {
 // 「組み立て方」はここにだけある。値そのものは画面の資料と brief の状態欄（開いた資料分のみ）。
 export function buildHints(s) {
   const hints = {};
-  hints["本物の通知の見分け方"] =
+  hints["偽メールの見分け方"] =
     `本物の院内通知は1通だけ。見分ける観点は3つ。①送信元ドメイン：正規は ${GAME.domain} 。よく似た文字列（数字を混ぜたもの等）は偽物。②リンク先：正規の通知は院内イントラネット（${GAME.intranetHost}）を指す。外部のフォームや見知らぬドメインにIDとパスワードを入れさせるものは偽物。③文面：添付ファイルを開かせる、今日中にやらないと停止する等、急がせて判断を鈍らせるものは疑う。画面のメール一覧から、プレイヤーに各メールの送信元とリンク先を読み上げてもらうと確実だよ。`;
   hints["パスワードの組み立て方"] =
     `管理者パスワードは2つの断片をつないだもの。前半は管理者（${GAME.adminRole}・${GAME.adminName}）の「${WORD_POOLS[s.wordAttr].label}」をローマ字（小文字）にしたもの、後半は病院の「${NUM_SOURCES[s.numAttr].label}」の数字。材料の値は画面の資料（職員名簿・病院概要）の中にある。資料には他の職員の情報や別の数字も混ざっているので、どれが材料かはこの組み立て方で判断して。プレイヤーに資料の内容を読み上げてもらえば、こちらで組み立てられるよ。`;
@@ -602,7 +601,7 @@ export function describeStateForAI(s, celebrate = true) {
   lines.push(`開いたメール：${readSubjects.length ? readSubjects.join("／") : "（まだ）"}`);
   if (lockLeft(s.mailLockedUntil))
     lines.push(`メール確認はロック中（あと約${lockLeft(s.mailLockedUntil)}秒。誤判定が続いたため）`);
-  lines.push(s.judged ? "本物の通知：特定済み（ログインID判明）" : "本物の通知：未特定");
+  lines.push(s.judged ? "院内通知の本物確認：済み（ログインID判明）" : "院内通知の本物確認：まだ");
   lines.push("");
   lines.push("■ 端末と復旧");
   if (s.loggedIn) lines.push("管理端末：ログイン済み");
@@ -677,7 +676,7 @@ export const mission1 = {
   title: "病院からの依頼",
   goal: "乗っ取られた病院のシステムを調べて、取り戻すこと。",
   introText:
-    "最初の依頼は、あおぞら記念病院から。病院のシステムが乗っ取られ、電子カルテも予約も止まっている。受付の山田さんと看護師の小林さん、情報システム課の佐伯課長の話を聞きながら、手がかりを集めてシステムを取り戻してほしい。相方AIと相談しながら進めよう。",
+    "最初の依頼は、あおぞら記念病院から。病院のシステムが乗っ取られ、電子カルテも予約も止まっている。受付の藤田さんと看護師の小林さん、情報システム課の佐伯課長の話を聞きながら、手がかりを集めてシステムを取り戻してほしい。相方AIと相談しながら進めよう。",
   createState: createMissionState,
   guiView,
   applyAction,

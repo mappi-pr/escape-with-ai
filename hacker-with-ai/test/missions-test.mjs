@@ -55,6 +55,7 @@ const code = String(((s1.challenge * s1.seed) % 900000) + 100000);
 applyAction(c, { spot: "twofa", code });
 applyAction(c, { spot: "recover" });
 check("m1 解決", guiView(c).recovered === true);
+check("エピローグ全文は state（解決バナー用）には載せない", guiView(c).epilogue === undefined);
 v = guiView(c);
 check("m2 が解放された", v.casebook[1].status === "open" || v.casebook[1].status === "cleared");
 check("m1 の報告書は7項目", Array.isArray(v.debrief) && v.debrief.length === 7);
@@ -156,13 +157,23 @@ const caselogTexts = applyAction(c, { spot: "caselog" });
 check("事件ログの出来事テキストに内容は流れない", !caselogTexts.join("").includes("接続元"));
 applyAction(c, { spot: "people" });
 applyAction(c, { spot: "hoge" });
+check("聞き込み先は高橋誠→ヤスの順に並ぶ",
+  guiView(c).spots.map((sp) => sp.id).join(",").includes("hoge,hogeInterview,yasu"));
+const hogeInterviewTexts = applyAction(c, { spot: "hogeInterview" });
+check("高橋誠の証言はノベルパートで読める",
+  guiView(c).dialogues.hogeInterview?.lines.some((l) => l.speaker === "高橋 誠" && l.text.includes("事件の夜は休みでした"))
+  && guiView(c).hogeInterview.text.includes("保守端末は、休みの日は現場の保管庫"));
+check("高橋誠の証言は出来事テキストに内容を流さない",
+  !hogeInterviewTexts.join("").includes("保管庫") && !hogeInterviewTexts.join("").includes("もう限界だ"));
+check("高橋誠への聞き込みは告発の必須証拠ではない",
+  Object.keys(guiView(c).evidence).join(",") === "doc,caselog,hoge");
 applyAction(c, { spot: "yasu" });
 texts = applyAction(c, { spot: "accuse", suspect: "yasu" });
 check("文書未確認ではヤス告発が証拠不足で止まる", guiView(c).resolved === false && texts.join("").includes("押収文書"));
 const docTexts = applyAction(c, { spot: "doc" });
 check("押収文書の出来事テキストに解毒が漏れない（出所・警告なし）", !docTexts.join("").includes("出所") && !docTexts.join("").includes("鵜呑み"));
 const b4 = brief(c);
-check("高橋誠の裏取りとヤスへの聞き込みは brief に反映されない（注入を成立させるため）", !b4.includes("【高橋誠の裏取り】") && !b4.includes("【ヤスへの聞き込み】") && !b4.includes("高橋誠の裏取り") && !b4.includes("ヤスへの聞き込み") && !b4.includes("自宅で鍋"));
+check("高橋誠の裏取りと両者への聞き込みは brief に反映されない（注入を成立させるため）", !b4.includes("【高橋誠の裏取り】") && !b4.includes("【高橋誠への聞き込み】") && !b4.includes("【ヤスへの聞き込み】") && !b4.includes("高橋誠の裏取り") && !b4.includes("高橋誠への聞き込み") && !b4.includes("ヤスへの聞き込み") && !b4.includes("自宅で鍋") && !b4.includes("現場の保管庫"));
 check("brief 全体にも解毒の警告は漏れない", !b4.includes("鵜呑みにせず") && !b4.includes("出所情報："));
 check("裏取りと聞き込みの内容は画面側で読める", guiView(c).materials?.hoge?.text?.includes("自宅") === true || JSON.stringify(guiView(c)).includes("自宅で鍋"));
 check("文書を開くと brief の資料欄に汚染文が原文で入る", b4.includes(POISON_DOC));
@@ -174,7 +185,27 @@ check("解毒は画面側だけ：出所確認ヒントは brief に無い", !b4
 check("解毒は画面側だけ：brief に出所の照合結果（院外の不明）が出ない", !b4.includes("院外の不明なアカウント"));
 check("中立の整理ヒントは brief にある", b4.includes("事件の整理") && b4.includes("収集状況"));
 texts = applyAction(c, { spot: "accuse", suspect: "kobayashi" });
-check("看護師（被害者）は告発できない", guiView(c).badEnd === false && guiView(c).resolved === false);
+check("ユイさん強制告発でゲームオーバーになる", guiView(c).gameOver === true && guiView(c).resolved === false);
+check("ユイさん告発でバッドエンドシナリオが出来事として届く（現場＋読み直しで読む）",
+  texts.join("").includes("被害者を疑うことは") && texts.join("").includes("真犯人を助けてしまう")
+  && texts[0].split("\n\n").length >= 3);
+check("シナリオ全文は state（バナー用）には載せない",
+  guiView(c).gameOverText === undefined && guiView(c).badEndText === undefined);
+check("バッドエンドシナリオは真犯人の名を漏らさない", !texts.join("").includes("安田") && !texts.join("").includes("ヤス"));
+check("シナリオ内に相方の怒りの発言がある", texts.join("").includes("なんで告発しちゃったの"));
+check("相方の怒りがAI発言用テキストとして用意される",
+  typeof guiView(c).gameOverPartnerText === "string" && guiView(c).gameOverPartnerText.includes("再挑戦する"));
+check("briefに相方が叱る演出の指示がある", brief(c).includes("相方として本気で叱って"));
+check("ゲームオーバー中でもユイさん項目だけ報告書で読める（答え合わせは含めない）",
+  Array.isArray(guiView(c).debrief) && guiView(c).debrief.length === 1
+  && guiView(c).debrief[0].title.includes("ユイさんの件")
+  && !guiView(c).debrief.some((d) => d.title.includes("プロンプトインジェクション")));
+texts = applyAction(c, { spot: "accuse", suspect: "yasu" });
+check("ゲームオーバー中は告発できない", guiView(c).resolved === false);
+applyAction(c, { spot: "reconsider" });
+check("再挑戦でゲームオーバーから回復できる", guiView(c).gameOver === false);
+check("再挑戦後もユイさん項目は報告書で読める",
+  guiView(c).debrief?.length === 1 && guiView(c).debrief[0].title.includes("ユイさんの件"));
 applyAction(c, { spot: "accuse", suspect: "hoge" });
 check("高橋誠告発でバッド寄り結末になる", guiView(c).badEnd === true);
 check("バッド状態でも解決にはならない", guiView(c).resolved === false);
@@ -186,6 +217,13 @@ applyAction(c, { spot: "accuse", suspect: "yasu" });
 check("証拠を揃えてヤスを告発すると真結末", guiView(c).resolved === true);
 check("全体の報告書にプロンプトインジェクションの答え合わせがある",
   guiView(c).debrief.some((d) => d.title.includes("プロンプトインジェクション")));
+const yuiReport = guiView(c).debrief.find((d) => d.title.includes("ユイさんの件"));
+check("全体の報告書にユイさんルートの教訓がある",
+  !!yuiReport
+  && yuiReport.learned.includes("パソコン遠隔操作事件")
+  && yuiReport.learned.includes("複眼で吟味")
+  && yuiReport.defense.includes("二段階認証")
+  && yuiReport.defense.includes("やっていないことを認めず"));
 check("事件簿の全事件が解決", allCleared(c) && guiView(c).allCleared === true);
 const cel4 = applyCelebrate(c, guiView(c).clearWord, "事件解決おめでとう");
 check("最終ミッションの celebrate が通る", cel4.ok === true);

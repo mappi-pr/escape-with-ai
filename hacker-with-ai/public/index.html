@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>相方AI探偵事務所 〜病院からの依頼〜（仮題） | hacker-with-ai</title>
+<title>相方AI探偵事務所 〜病院からの依頼〜</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -12,13 +12,8 @@
     <span class="brand-mark" aria-hidden="true"></span>
     <div class="brand-text">
       <span class="brand-title">相方AI探偵事務所</span>
-      <span class="brand-sub">あすなろ探偵事務所 <span class="tag">仮題</span></span>
+      <span class="brand-sub">あすなろ探偵事務所</span>
     </div>
-  </div>
-  <div class="status-meta">
-    <span class="meta-item">あすなろ探偵事務所・事件簿</span>
-    <span class="meta-item hide-sm">調査コンソール</span>
-    <span class="chip chip-alert">事件簿・調査中</span>
   </div>
 </header>
 
@@ -61,19 +56,19 @@
           <span class="step-num">3</span>
           <div class="step-body">
             <h2>調査をはじめる</h2>
-            <button id="go-room-btn" type="button" class="primary big" disabled>調査コンソールへ</button>
+            <button id="go-room-btn" type="button" class="primary big" disabled>事件現場へ</button>
           </div>
         </li>
       </ol>
     </div>
   </section>
 
-  <!-- 調査コンソール画面 -->
+  <!-- 調査画面 -->
   <section id="view-room" hidden>
     <div class="mission-head">
       <div>
         <h1 class="mission-title" id="mission-title">ミッション1：病院からの依頼</h1>
-        <p class="goal" id="mission-goal">依頼内容：乗っ取られた病院のシステムを調べて、取り戻すこと。手がかりは画面の中、組み立て方と照合は相方のAIが知っている。</p>
+        <p class="goal" id="mission-goal">乗っ取られた病院のシステムを調べて、取り戻すこと。手がかりは画面の中、組み立て方と照合は相方のAIが知っている。</p>
       </div>
       <p id="player-line" class="player-line"></p>
     </div>
@@ -82,16 +77,20 @@
       <span class="banner-main" id="banner-main">事件解決！</span>
       <div id="clear-word-line" class="banner-sub"></div>
       <div id="celebrated-line" class="banner-sub"></div>
-      <div id="epilogue-line" class="banner-sub"></div>
       <div id="next-case-line" class="banner-sub"></div>
       <button id="next-case-btn" type="button" class="primary" hidden>次の事件へ進む</button>
-      <button id="partner-note-btn" type="button" hidden>相方への声かけ文をコピー（次の事件だよ）</button>
+      <button id="report-btn" type="button" hidden>報告書を読む</button>
+    </div>
+
+    <div id="gameover-banner" class="badend-banner" hidden>
+      <span class="banner-main">ゲームオーバー</span>
+      <p class="note">「再挑戦する」から、事件をやり直せます。</p>
+      <button id="report-btn-gameover" type="button" hidden>報告書を読む（ユイさんの件）</button>
     </div>
 
     <div id="badend-banner" class="badend-banner" hidden>
       <span class="banner-main">告発は、本当に正しかったのだろうか。</span>
-      <div id="badend-line" class="banner-sub"></div>
-      <p class="note">詰みではありません。「検証し直す」スポットから告発を取り下げて、証拠を確かめ直せます。</p>
+      <p class="note">「検証し直す」から、告発を取り下げて確かめ直せます。</p>
     </div>
 
     <div class="console-grid">
@@ -99,12 +98,7 @@
         <div class="panel">
           <h2 class="panel-title">事件簿</h2>
           <ul id="casebook" class="casebook"></ul>
-          <p class="note">事件を解決すると、次の依頼が開きます。解決済みの事件は読み返せます（手がかりと報告書は事件ごとに残ります）。</p>
-        </div>
-
-        <div class="panel">
-          <h2 class="panel-title">調査の手順</h2>
-          <ol id="stages" class="stages"></ol>
+          <p class="note">解決すると次の依頼が届きます。</p>
         </div>
 
         <div class="panel">
@@ -121,10 +115,17 @@
 
       <div class="col col-main">
         <div class="panel stage-panel">
-          <h2 class="panel-title">ステージ</h2>
+          <div class="stage-head">
+            <h2 class="panel-title">現場</h2>
+            <div class="stage-tools">
+              <button id="msg-toggle" type="button" class="stage-tool" aria-label="文言ウィンドウを隠す" title="文言ウィンドウを隠す" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
+              <button id="backlog-open" type="button" class="backlog-open stage-tool" aria-label="読み直し" title="読み直し"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg></button>
+              <button id="backlog-close" type="button" class="stage-tool" aria-label="閉じる" title="閉じる" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            </div>
+          </div>
           <div id="stage" class="stage bg-office">
             <div id="stage-cast" class="stage-cast"></div>
-            <div id="stage-caption" class="stage-caption"></div>
+            <div id="stage-caption" class="stage-caption"><div id="stage-caption-text"></div><div id="stage-message" class="stage-message"></div><button id="stage-next" type="button" class="stage-next" hidden>▼ 次へ</button></div>
             <!-- ノベルパート（聞き込み）：ステージ上に名前プレート＋テキストウィンドウを出す -->
             <div id="novel-window" class="novel-window" hidden>
               <div id="novel-name" class="novel-name"></div>
@@ -134,24 +135,22 @@
                 <button id="novel-next" type="button">▼ 次へ</button>
               </div>
             </div>
+            <!-- 読み直し（バックログ）: メインウィンドウと同じ半透明レイヤーで過去文言を遡る -->
+            <div id="backlog" class="backlog" hidden>
+              <div class="backlog-head">
+                <span class="backlog-title">読み直し</span>
+              </div>
+              <ul id="log" class="log story"></ul>
+            </div>
           </div>
         </div>
 
-        <div class="panel story-panel">
-          <h2 class="panel-title">バックログ</h2>
-          <p class="note">物語と調査の記録はここに時系列で残ります。読み返して、証拠や証言を確かめられます。</p>
-          <ul id="log" class="log story"></ul>
-        </div>
 
-        <div class="panel" id="debrief-panel" hidden>
-          <h2 class="panel-title">事件の報告書 ― 実はこれ、セキュリティの話でした</h2>
-          <div id="debrief"></div>
-        </div>
       </div>
 
       <div class="col col-log">
         <div class="panel">
-          <h2 class="panel-title">調べられる場所・システム</h2>
+          <h2 class="panel-title">調べる</h2>
           <div class="stage-grid" id="spots"></div>
           <div class="inventory-bar">
             <span class="inv-label">集めた手がかり</span>
@@ -159,6 +158,18 @@
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- 報告書ページ（本編とは切り離し、#report で直接開ける） -->
+  <section id="view-report" hidden>
+    <div class="report-wrap">
+      <button type="button" class="report-back">← 事件現場へ戻る</button>
+      <h1 class="report-title">事件の報告書 ― 実はこれ、セキュリティの話でした</h1>
+      <p class="note" id="report-mission"></p>
+      <p class="note" id="report-empty" hidden>報告書はまだありません。事件を解決すると、ここに報告書が届きます。</p>
+      <div id="debrief"></div>
+      <button type="button" class="report-back">← 事件現場へ戻る</button>
     </div>
   </section>
 </main>
@@ -364,6 +375,11 @@
     </div>
     <p class="note">告発は取り返しがつきません。証拠の裏付けがある相手だけを選んでください。</p>
     <div id="accuse-list" class="accuse-list"></div>
+    <div id="accuse-confirm" hidden>
+      <p id="accuse-confirm-text" class="dialog-message"></p>
+      <button id="accuse-confirm-yes" type="button" class="primary">告発を確定する</button>
+      <button id="accuse-confirm-no" type="button" class="ghost">やめておく</button>
+    </div>
     <p id="accuse-message" class="dialog-message"></p>
   </div>
 </div>
@@ -376,7 +392,7 @@
       <button id="material-close" type="button" class="ghost">閉じる</button>
     </div>
     <pre id="material-body" class="mail-body"></pre>
-    <p class="note">この内容はバックログにも残っています。閉じたあとも読み返せます。</p>
+    <p class="note">この内容は読み直しにも残っています。閉じたあとも読み返せます。</p>
   </div>
 </div>
 

@@ -229,7 +229,7 @@ try {
   const novelLines = await playNovel();
   check("ノベルは全6行を送り終えると閉じる", novelLines.length === 6 && (await evalS(`document.querySelector('#novel-window').hidden`)));
   check("地の文（見出し）では名前プレートが出ない", novelLines[0]?.nameHidden === true);
-  check("話者の行では名前プレートに話者が出る", novelLines.some((l) => !l.nameHidden && l.name === "山田"));
+  check("話者の行では名前プレートに話者が出る", novelLines.some((l) => !l.nameHidden && l.name === "藤田 美穂"));
   check("発言中は話者の立ち絵が speaking になる", novelLines.some((l) => l.speaking === true));
   check("台詞が1行ずつ送られる", novelLines.some((l) => l.text.includes("パスワードを教えて")));
   check("ノベル終了後はステージのキャプションが戻る", await evalS(`!document.querySelector('#stage-caption').hidden`));
@@ -412,8 +412,13 @@ try {
   await waitS(`document.querySelectorAll('.accuse-btn').length === 3`, "容疑者3人");
   check("告発ダイアログに容疑者が3人並ぶ", true);
   await evalS(`document.querySelectorAll('.accuse-btn')[0].click()`);
+  await waitS(`!document.querySelector('#accuse-confirm').hidden`, "告発の確認ステップ");
+  await evalS(`document.querySelector('#accuse-confirm-yes').click()`);
   await waitS(`!document.querySelector('#badend-banner').hidden`, "バッド寄り結末バナー", 15000);
   check("高橋誠を告発するとバッド寄り結末バナーが出る", true);
+  check("告発後はダイアログが閉じて現場で結末を読む", await evalS(`document.querySelector('#accuse-dialog').hidden`));
+  check("結末の全文はバナーに入っていない", !(await evalS(`document.querySelector('#badend-banner').textContent.includes('胸のざわつき')`)));
+  check("現場の文言レイヤーに結末が出る", await evalS(`document.querySelector('#stage-message').textContent.includes('高橋誠が犯人として')`));
   check("バックログにバッド結末の文章が残る", await evalS(`document.querySelector('#log').textContent.includes('胸のざわつき')`));
   await evalS(`document.querySelector('[data-spot="reconsider"]').click()`);
   await waitS(`document.querySelector('#badend-banner').hidden`, "検証し直しでバナー消去", 15000);
@@ -421,10 +426,17 @@ try {
   await evalS(`document.querySelector('[data-spot="accuse"]').click()`);
   await waitS(`!document.querySelector('#accuse-dialog').hidden`, "告発ダイアログ再表示");
   await evalS(`document.querySelectorAll('.accuse-btn')[1].click()`);
+  await waitS(`!document.querySelector('#accuse-confirm').hidden`, "告発の確認ステップ（ヤス）");
+  await evalS(`document.querySelector('#accuse-confirm-yes').click()`);
   await waitS(`!document.querySelector('#recovered-banner').hidden`, "真結末バナー", 15000);
   check("ヤスを告発すると真結末（解決バナー）になる", true);
-  await waitS(`!document.querySelector('#debrief-panel').hidden && document.querySelector('#debrief').textContent.includes('プロンプトインジェクション')`, "最終報告書", 15000);
+  await waitS(`!document.querySelector('#report-btn').hidden`, "報告書への入口ボタン", 15000);
+  await evalS(`document.querySelector('#report-btn').click()`);
+  await waitS(`!document.querySelector('#view-report').hidden && document.querySelector('#debrief').textContent.includes('プロンプトインジェクション')`, "最終報告書（別ビュー）", 15000);
   check("全体の報告書にプロンプトインジェクションの答え合わせが出る", true);
+  await evalS(`document.querySelector('.report-back').click()`);
+  await waitS(`document.querySelector('#view-report').hidden && !document.querySelector('#view-room').hidden`, "報告書から事件現場へ戻る", 15000);
+  check("報告書ページから事件現場へ戻れる", true);
 
   console.log("== 例外チェック ==");
   check("ページ内で未捕捉例外が出ていない", exceptions.length === 0, exceptions.join(" | ").slice(0, 400));

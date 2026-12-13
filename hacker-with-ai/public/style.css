@@ -16,6 +16,12 @@
   --alert: #e5534b;
   --info: #4c9aff;
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  /* 文言表示の共通様式（かまいたちの夜方式：全面半透明テキストレイヤー） */
+  --msg-font: "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Yu Mincho", "YuMincho", "Noto Serif JP", serif;
+  --msg-size: 16px;
+  --msg-leading: 1.9;
+  --msg-layer: rgba(5, 8, 12, 0.72);
+  --msg-text: #eef3f6;
 }
 
 * { box-sizing: border-box; }
@@ -137,7 +143,7 @@ textarea {
   padding: 14px 16px; margin-bottom: 14px;
 }
 .banner-main { font-weight: 700; }
-.banner-sub { font-size: 14px; margin-top: 4px; }
+.banner-sub { font-size: 14px; margin-top: 4px; white-space: pre-line; line-height: 1.7; }
 
 /* ---- コンソールの3カラム ---- */
 .console-grid {
@@ -211,7 +217,6 @@ textarea {
 
 /* ---- ログ／ストーリー ---- */
 .log-panel { max-height: 640px; display: flex; flex-direction: column; }
-.story-panel { max-height: 82vh; display: flex; flex-direction: column; }
 .log {
   list-style: none; margin: 0; padding: 0; overflow-y: auto;
   font-family: var(--mono); font-size: 12.5px; line-height: 1.65;
@@ -226,13 +231,16 @@ textarea {
 
 /* ノベル的な読みの体験：ストーリーは明朝系・大きめ・行間広めで、時系列に読ませる */
 .story {
-  font-family: "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Yu Mincho", "YuMincho", "Noto Serif JP", serif;
-  font-size: 15.5px;
-  line-height: 1.9;
+  font-family: var(--msg-font);
+  font-size: var(--msg-size);
+  line-height: var(--msg-leading);
+  color: var(--msg-text);
+  background: var(--msg-layer);
+  padding: 14px 6px;
 }
 .story li {
-  padding: 10px 10px;
-  border-bottom: 1px dashed var(--border);
+  padding: 4px 14px;
+  border-bottom: none;
 }
 .story li.scene-divider {
   text-align: center;
@@ -267,7 +275,7 @@ textarea {
 .dialog-wide { max-width: 880px; }
 .dialog-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
 .dialog-head h2 { font-size: 17px; margin: 0; }
-.dialog-message { color: var(--warn); font-size: 14px; min-height: 1.2em; }
+.dialog-message { color: var(--warn); font-size: 14px; min-height: 1.2em; white-space: pre-line; line-height: 1.7; }
 .cipher-box {
   font-size: 16px; background: var(--bg); border: 1px solid var(--border);
   padding: 10px 12px; word-break: break-all;
@@ -358,7 +366,7 @@ textarea {
    立ち絵とキャプションの可読性のため、下部が濃くなるオーバーレイを共通でかける。 */
 .stage {
   position: relative; border: 1px solid var(--border); overflow: hidden;
-  min-height: 300px; display: flex; flex-direction: column; justify-content: flex-end;
+  min-height: 440px; display: flex; flex-direction: column; justify-content: flex-end;
   background: linear-gradient(180deg, #232a38 0%, #171c26 70%, #12151d 100%);
   background-size: cover; background-position: center;
 }
@@ -385,27 +393,33 @@ textarea {
 .cast-name { font-weight: 700; font-size: 14px; margin-top: 4px; text-shadow: 0 1px 4px rgba(0,0,0,0.85), 0 0 2px rgba(0,0,0,0.85); }
 .cast-role { font-size: 11px; color: var(--muted); text-align: center; text-shadow: 0 1px 4px rgba(0,0,0,0.85), 0 0 2px rgba(0,0,0,0.85); }
 .stage-caption {
-  font-family: serif; font-size: 15px; line-height: 1.7; text-align: center;
-  padding: 10px 18px 14px; background: rgba(0,0,0,0.35); border-top: 1px solid var(--border);
+  position: absolute; inset: 0; z-index: 2;
+  font-family: var(--msg-font); font-size: var(--msg-size); line-height: var(--msg-leading);
+  color: var(--msg-text); text-align: left; white-space: pre-wrap; word-break: break-word;
+  padding: 22px 26px; background: var(--msg-layer);
 }
+.stage-caption:empty { display: none; }
 
 /* ---- ノベルパート（聞き込み） ---- */
 .novel-window {
-  margin: 0 14px 14px; padding: 12px 14px 10px; min-height: 112px;
-  background: rgba(5, 8, 12, 0.82); border: 1px solid var(--border-strong);
-  cursor: pointer;
+  position: absolute; inset: 0; z-index: 3;
+  margin: 0; padding: 22px 26px 14px;
+  background: var(--msg-layer);
+  cursor: pointer; display: flex; flex-direction: column;
 }
+.novel-window[hidden] { display: none; }
 .novel-name {
-  display: inline-block; font-weight: 700; font-size: 13px;
-  background: var(--panel-2); border: 1px solid var(--warn); color: #ffe1a8;
-  padding: 1px 10px; margin-bottom: 6px;
+  display: block; font-weight: 700; font-size: 15px;
+  font-family: var(--msg-font); color: #ffe1a8;
+  margin-bottom: 4px;
 }
 .novel-name[hidden] { display: none; }
 .novel-text {
-  font-family: "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Yu Mincho", "YuMincho", "Noto Serif JP", serif;
-  font-size: 15.5px; line-height: 1.85; margin: 0; white-space: pre-wrap; word-break: break-word;
+  font-family: var(--msg-font);
+  font-size: var(--msg-size); line-height: var(--msg-leading); color: var(--msg-text);
+  margin: 0; white-space: pre-wrap; word-break: break-word;
 }
-.novel-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+.novel-foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 12px; }
 .novel-progress { font-family: var(--mono); font-size: 11px; color: var(--muted); }
 #novel-next { font-size: 12px; padding: 3px 12px; }
 /* 発言中の話者は明るく、他の話者は落とす */
@@ -429,3 +443,577 @@ textarea {
 
 .image-preview[hidden] { display: none; }
 .image-preview { display: block; width: 100%; max-width: 480px; aspect-ratio: 3 / 2; object-fit: cover; border: 1px solid var(--border, #444); border-radius: 6px; margin-bottom: 10px; background: #111; }
+
+/* ---- スマホ（Issue #10）: 375px前後・縦持ち ---- */
+@media (max-width: 720px) {
+  body { font-size: 15px; }
+  main { padding: 10px; }
+  .panel { padding: 12px; margin-bottom: 10px; }
+  img { max-width: 100%; }
+
+  /* ステータスバー: 重複するメタ表示を落として1段に */
+  .statusbar { padding: 8px 12px; gap: 8px; }
+  .brand-title { font-size: 16px; }
+  .status-meta { gap: 8px; }
+  .status-meta .meta-item { display: none; }
+
+  .mission-title { font-size: 18px; }
+  .join-wrap { margin: 12px auto; }
+  .step { gap: 8px; }
+
+  /* 並び順: ステージ＋バックログ → 調べられる場所 → 事件簿・手順・キーワード */
+  .console-grid { display: flex; flex-direction: column; gap: 10px; }
+  .col-main { order: 1; }
+  .col-log { order: 2; }
+  .col-side { order: 3; }
+  .col { width: 100%; min-width: 0; }
+  .log-panel { max-height: 46vh; }
+
+  /* ステージ＋立ち絵＋全面テキストレイヤー */
+  .stage { min-height: 400px; }
+  .stage-cast { padding: 14px 6px 0; gap: 2px; }
+  .cast-img { max-height: 150px !important; height: auto !important; }
+  .cast-silhouette svg { width: 62px; height: 86px; }
+  .cast-name { font-size: 13px; }
+  .cast-role { font-size: 10px; }
+  .stage-caption, .novel-window { padding: 16px 16px 10px; }
+  :root { --msg-size: 15.5px; --msg-leading: 1.85; }
+
+  /* タップ領域 */
+  button { min-height: 44px; padding: 10px 14px; }
+  button.big { min-height: 48px; }
+  #novel-next { min-height: 40px; padding: 8px 16px; font-size: 13px; }
+  .case-item, .mail-item, .kw-chip { padding: 12px 10px; }
+  .hint-fold > summary { padding: 8px 0; font-size: 13px; }
+  .accuse-btn { padding: 14px 12px; }
+
+  /* iOSの入力時ズーム防止 */
+  input[type="text"], textarea { font-size: 16px; }
+
+  /* スポットは2列 */
+  .stage-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .spot { min-height: 78px; padding: 10px; }
+  .spot-label { font-size: 14px; }
+
+  /* ダイアログ */
+  .overlay { padding: 10px 8px; }
+  .dialog { padding: 14px; }
+  .mail-body { min-height: 120px; }
+  .doc-sheet { padding: 14px; }
+  .big-mono { font-size: 18px; letter-spacing: 0.12em; }
+  .image-preview { max-width: 100%; }
+}
+
+/* ---- 読み直し（バックログ）オーバーレイ ---- */
+.backlog-open {
+  position: absolute; top: 10px; right: 10px; z-index: 4;
+  font-size: 12.5px; padding: 6px 14px;
+  background: rgba(5, 8, 12, 0.66); color: var(--msg-text);
+  border: 1px solid rgba(238, 243, 246, 0.4); border-radius: 999px;
+}
+.backlog {
+  position: absolute; inset: 0; z-index: 5;
+  display: flex; flex-direction: column;
+  background: var(--msg-layer);
+}
+.backlog[hidden] { display: none; }
+.backlog-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 18px 6px;
+}
+.backlog-title {
+  font-family: var(--msg-font); font-size: 14px; letter-spacing: 0.3em; color: #ffe1a8;
+}
+#backlog-close {
+  font-size: 12.5px; padding: 6px 14px;
+  background: transparent; color: var(--msg-text);
+  border: 1px solid rgba(238, 243, 246, 0.4); border-radius: 999px;
+}
+.backlog .story { flex: 1; overflow-y: auto; background: transparent; }
+@media (max-width: 720px) {
+  .backlog-open, #backlog-close { min-height: 40px; padding: 8px 16px; }
+  .backlog-head { padding: 10px 12px 4px; }
+}
+
+/* ---- スマホ: ステージ固定＋下だけスクロール（Issue #10） ---- */
+@media (max-width: 720px) {
+  /* ヘッダー・ミッション見出しを圧縮して固定領域を圧迫しない */
+  .statusbar { padding: 6px 10px; }
+  .brand-sub { display: none; }
+  .mission-head { margin-bottom: 8px; gap: 4px; }
+  .mission-title { font-size: 16px; margin: 0; }
+  .goal {
+    font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .player-line { display: none; }
+
+  /* ステージ列を上部に固定。下の操作エリアだけがページスクロールで流れる */
+  .col-main {
+    position: sticky; top: 0; z-index: 6;
+    background: var(--bg);
+    padding-top: 6px;
+    box-shadow: 0 10px 18px rgba(0, 0, 0, 0.45);
+  }
+  .stage-panel { padding: 8px; margin-bottom: 8px; }
+  .stage-panel .panel-title { display: none; }
+  .stage {
+    height: min(46dvh, 400px);
+    min-height: 300px;
+  }
+  .stage-cast { padding-top: 8px; }
+  .cast-img { max-height: 120px !important; }
+  .cast-silhouette svg { width: 52px; height: 72px; }
+
+  /* ダイアログは固定ステージ（z-index:6）より上 */
+  .overlay { z-index: 20; }
+}
+
+/* 読み直しボタン: エロゲーのバックログボタンらしく右下（親指位置）へ */
+.backlog-open {
+  top: auto; bottom: 12px; right: 12px;
+  font-size: 12px; padding: 6px 12px;
+  background: rgba(5, 8, 12, 0.55);
+  backdrop-filter: blur(2px);
+}
+.backlog-head {
+  position: absolute; right: 12px; bottom: 12px; z-index: 6;
+  padding: 0;
+}
+.backlog-title { display: none; }
+#backlog-close {
+  font-size: 12px; padding: 6px 12px;
+  background: rgba(5, 8, 12, 0.55);
+  backdrop-filter: blur(2px);
+}
+.backlog .story { padding-bottom: 56px; }
+@media (max-width: 720px) {
+  .backlog-open, #backlog-close { min-height: 40px; padding: 8px 14px; bottom: 10px; right: 10px; }
+  .backlog-head { right: 10px; bottom: 10px; }
+}
+
+/* 読み直しボタン: 「ステージ」ラベル行の右端 */
+.stage-head {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 10px; margin-bottom: 8px;
+}
+.stage-head .panel-title { margin: 0; }
+.backlog-open, #backlog-close {
+  position: static; font-size: 12.5px; padding: 6px 14px;
+  background: transparent; color: var(--muted);
+  border: 1px solid var(--border-strong); border-radius: 999px;
+  backdrop-filter: none;
+}
+.backlog-open:hover, #backlog-close:hover { color: var(--text); border-color: var(--info); }
+.backlog-head { display: none; }
+.backlog .story { padding-bottom: 18px; }
+@media (max-width: 720px) {
+  .stage-panel .panel-title { display: block; }
+  .stage-head { margin-bottom: 6px; }
+  .backlog-open, #backlog-close { min-height: 40px; padding: 8px 16px; }
+}
+
+/* 読み直し表示中は背景のメインウィンドウ文言を完全に消す（文字の重なり防止） */
+.stage:has(.backlog:not([hidden])) .stage-caption,
+.stage:has(.backlog:not([hidden])) .novel-window {
+  visibility: hidden;
+}
+.backlog { background: rgba(5, 8, 12, 0.92); }
+
+/* ステージの文言レイヤー: キャプション＋最新の文言だけ（メインウィンドウ）。
+   長い文言は「▼ 次へ」で送る。入れ子スクロールは使わない。 */
+.stage-caption { display: flex; flex-direction: column; }
+.stage-caption:empty { display: flex; }
+#stage-caption-text:empty { display: none; }
+.stage-message {
+  margin: 10px 0 0; white-space: pre-wrap; word-break: break-word;
+}
+.stage-message.ai { color: #bcd7ff; }
+.stage-message.celebration { color: #ffe1a8; }
+.stage-message.scene-divider { color: #f0b35e; text-align: center; }
+.stage-next {
+  margin-top: auto; align-self: flex-end;
+  font-size: 12.5px; padding: 6px 16px;
+  background: rgba(5, 8, 12, 0.55); color: var(--msg-text);
+  border: 1px solid rgba(238, 243, 246, 0.4); border-radius: 999px;
+}
+.stage-next[hidden] { display: none; }
+@media (max-width: 720px) {
+  .stage-next { min-height: 40px; padding: 8px 18px; }
+}
+/* 立ち絵の名前・役割ラベルは文言レイヤーの上に重ねて読めるようにする */
+.cast-name, .cast-role {
+  position: relative; z-index: 3;
+  background: rgba(5, 8, 12, 0.55); border-radius: 6px; padding: 1px 8px;
+}
+/* ノベルパート中は名前プレートがあるので、立ち絵側のラベルは隠す */
+.stage:has(.novel-window:not([hidden])) .cast-name,
+.stage:has(.novel-window:not([hidden])) .cast-role {
+  visibility: hidden;
+}
+
+/* ステージのツールボタン（アイコン）: 文言ウィンドウ消去・読み直し・閉じる */
+.stage-tools { display: flex; gap: 8px; align-items: center; }
+.stage-tool {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; padding: 0;
+  background: transparent; color: var(--muted);
+  border: 1px solid var(--border-strong); border-radius: 999px;
+}
+.stage-tool:hover { color: var(--text); border-color: var(--info); }
+.stage-tool[hidden] { display: none; }
+.stage-tool[aria-pressed="true"] { color: var(--text); border-color: var(--info); }
+/* 文言ウィンドウ消去中は背景・立ち絵だけ見せる（読み直しとは独立） */
+.stage.msg-hidden .stage-caption,
+.stage.msg-hidden .novel-window {
+  visibility: hidden;
+}
+#backlog-close.stage-tool { padding: 0; }
+
+/* ---- ゲームらしい見た目へ（業務システム感を削る） ---- */
+:root {
+  --bg: #100e13;
+  --panel: #17141d;
+  --panel-2: #201a29;
+  --border: #2e2738;
+  --border-strong: #4a3f58;
+  --text: #ece5f2;
+  --muted: #a99db4;
+  --faint: #6f6379;
+  --ok: #7fc98f;
+  --info: #c9a86a;
+  --alert: #e06c60;
+}
+body { background: radial-gradient(1200px 600px at 50% -10%, #241c30 0%, var(--bg) 60%); }
+.statusbar {
+  background: transparent; border-bottom: none;
+  padding: 14px 18px 4px;
+}
+.brand-mark {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--info); box-shadow: 0 0 10px rgba(201, 168, 106, 0.7);
+  margin: 0;
+}
+.brand-title {
+  font-family: var(--msg-font); font-size: 20px; letter-spacing: 0.14em;
+  color: #f2e7cf;
+}
+.brand-sub { font-size: 11.5px; letter-spacing: 0.2em; }
+.panel {
+  background: transparent; border: none;
+  padding: 10px 6px; margin-bottom: 10px;
+}
+.panel-title {
+  font-family: var(--msg-font); font-size: 15px; letter-spacing: 0.24em;
+  color: #e8d9b8; text-transform: none;
+  border-bottom: 1px solid rgba(201, 168, 106, 0.28); padding-bottom: 6px;
+}
+.mission-title { font-family: var(--msg-font); letter-spacing: 0.06em; color: #f2e7cf; }
+.player-line { font-family: inherit; font-size: 12.5px; }
+button { border-radius: 10px; }
+.spot { border-radius: 12px; }
+.case-item { border-radius: 12px; }
+.case-status { font-family: inherit; letter-spacing: 0.08em; }
+.badge { border-radius: 999px; }
+.stage { border-radius: 14px; border-color: rgba(201, 168, 106, 0.35); }
+.join-panel { background: rgba(23, 20, 29, 0.72); border: 1px solid rgba(201, 168, 106, 0.25); border-radius: 16px; padding: 22px; }
+.join-title { font-family: var(--msg-font); letter-spacing: 0.08em; color: #f2e7cf; }
+
+/* ---- 立ち絵を大きく（広くなったステージに合わせて） ----
+   素材は760px高で解像度は十分。表示高さはステージ高さの84%を目安にし、
+   名前・役割ラベル分（約72px）を残す。中村 健の1.15倍は --cast-scale で維持し、
+   上限はラベル分を引いた高さで頭が切れないようにする。 */
+.stage {
+  --stage-h: clamp(540px, 70vh, 660px);
+  --cast-h: calc(var(--stage-h) * 0.84);
+  height: var(--stage-h);
+  min-height: 540px;
+}
+.stage-cast { padding: 10px 12px 0; }
+.cast-img {
+  height: min(calc(var(--cast-h) * var(--cast-scale, 1)), calc(var(--stage-h) - 72px)) !important;
+  max-height: none !important;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+.cast-silhouette svg {
+  height: var(--cast-h);
+  width: auto;
+}
+@media (max-width: 720px) {
+  /* スマホは固定ステージが画面を圧迫しない範囲で。立ち絵はステージ高さの76% */
+  .stage {
+    --stage-h: min(50dvh, 440px);
+    --cast-h: calc(var(--stage-h) * 0.76);
+    height: var(--stage-h);
+    min-height: 330px;
+  }
+  .stage-cast { padding: 6px 4px 0; }
+}
+
+/* 院内メール一覧の選択表示: 黄色い左枠をやめ、背景と文字の濃さで示す */
+.mail-item.selected {
+  background: rgba(201, 168, 106, 0.14);
+  box-shadow: none;
+}
+.mail-item.selected .m-subject { font-weight: 700; color: #f2e7cf; }
+.mail-item.selected .m-from { color: var(--text); }
+
+/* ---- カラム配分: 現場を主役に（調べる・事件簿を絞る） ---- */
+@media (min-width: 721px) {
+  .console-grid {
+    grid-template-columns: 220px minmax(0, 1fr) 252px;
+    gap: 12px;
+  }
+  .stage-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .spot { padding: 8px 10px 7px; min-height: 64px; gap: 2px; }
+  .spot::before { top: 9px; right: 9px; }
+  .spot-label { font-size: 14px; }
+  .spot-note { font-size: 11.5px; }
+  .case-item { padding: 7px 9px; }
+  .case-title { font-size: 13px; }
+}
+@media (min-width: 721px) and (max-width: 1100px) {
+  .console-grid { grid-template-columns: 200px minmax(0, 1fr); }
+}
+
+/* ---- A案: デスクトップは画面全体スクロールなし（100dvhに収める） ----
+   現場のホイール上＝読み直しがページスクロールと競合しないよう、
+   ページ自体をスクロールさせず、はみ出すカラム内部だけスクロールさせる。
+   スマホ（720px以下）は従来の「現場固定＋下だけスクロール」のまま。 */
+@media (min-width: 721px) {
+  html, body { height: 100dvh; overflow: hidden; }
+  body { display: flex; flex-direction: column; }
+  .statusbar { flex: none; padding: 6px 18px; }
+  main {
+    flex: 1 1 auto; min-height: 0; width: 100%;
+    padding: 10px 14px 12px;
+    display: flex; flex-direction: column;
+  }
+  /* 参加画面は内部スクロール（ページは動かさない） */
+  #view-join { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin-top: 8px; margin-bottom: 8px; }
+  #view-room { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  #view-room[hidden], #view-join[hidden] { display: none; }
+  .mission-head { flex: none; margin-bottom: 8px; }
+  .mission-title { font-size: 19px; }
+  /* 解決バナー等が出ても画面を押し出さない */
+  .recovered-banner, .badend-banner {
+    flex: none; max-height: 24dvh; overflow-y: auto; margin-bottom: 8px; padding: 10px 14px;
+  }
+  .console-grid {
+    flex: 1 1 auto; min-height: 0; align-items: stretch;
+    grid-template-columns: 220px minmax(0, 1fr) 252px;
+  }
+  .col { min-height: 0; min-width: 0; }
+  /* 事件簿・調べるはカラム内部だけスクロール */
+  .col-side, .col-log { overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
+  .col-side .panel:last-child, .col-log .panel:last-child { margin-bottom: 0; }
+  /* 現場は残り高さいっぱい。立ち絵はステージ高さ連動のまま */
+  .col-main { display: flex; flex-direction: column; overflow: hidden; }
+  .stage-panel {
+    flex: 1 1 auto; min-height: 0; margin-bottom: 0;
+    display: flex; flex-direction: column;
+  }
+  .stage-head { flex: none; }
+  .stage {
+    flex: 1 1 auto; min-height: 0; height: auto;
+    /* 実ステージ高さ ≒ 100dvh − ヘッダー・見出し・現場見出し・余白（約205px） */
+    --stage-h: calc(100dvh - 205px);
+    --cast-h: calc(var(--stage-h) * 0.84);
+  }
+  /* 報告書ページは本編の100dvh固定から切り離し、内部スクロールで読む */
+  #view-report { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+  #view-report[hidden] { display: none; }
+  /* ダイアログは従来どおり固定オーバーレイ＋内部スクロール */
+  .overlay { overscroll-behavior: contain; }
+  .dialog { max-height: calc(100dvh - 64px); overflow-y: auto; }
+}
+@media (min-width: 721px) and (max-width: 1100px) {
+  /* 狭いデスクトップでも3カラムのまま収める（調べるを下に落とさない） */
+  .console-grid { grid-template-columns: 184px minmax(0, 1fr) 216px; gap: 10px; }
+  .col-log { grid-column: auto; }
+}
+
+/* ---- スマホ横はみ出し防止 ----
+   主因は目標文の nowrap（flex子要素の min-width:auto が文章幅まで広がる）。
+   overflow-x で隠すだけでなく、要素自体が画面幅に収まるよう折り返しと
+   min-width:0 を徹底する。 */
+@media (max-width: 720px) {
+  html, body { max-width: 100%; overflow-x: clip; }
+  main, .console-grid, .col, .panel, .stage-panel, .stage { max-width: 100%; min-width: 0; }
+  .mission-head { flex-direction: column; align-items: stretch; }
+  .mission-head > div { min-width: 0; }
+  .mission-title, .goal {
+    white-space: normal; overflow: visible; text-overflow: clip;
+    overflow-wrap: anywhere; word-break: break-word; max-width: 100%;
+  }
+  .goal { font-size: 12.5px; line-height: 1.6; }
+  .statusbar, .brand, .brand-text { min-width: 0; max-width: 100%; }
+  .brand-title { overflow-wrap: anywhere; }
+  .stage-head { min-width: 0; }
+  .stage-head .panel-title { min-width: 0; overflow-wrap: anywhere; }
+  .stage-tools { flex: none; }
+  .stage-cast, .cast-slot { min-width: 0; max-width: 100%; }
+  .cast-name, .cast-role { max-width: 100%; overflow-wrap: anywhere; text-align: center; }
+  .stage-caption, .novel-window, .backlog { max-width: 100%; overflow-wrap: anywhere; }
+  .spot, .case-item, .kw-chip, .accuse-btn, .mail-item { min-width: 0; max-width: 100%; }
+  .spot-label, .spot-note, .case-title, .note, .lead,
+  .banner-main, .banner-sub, .inventory-bar, #inventory {
+    overflow-wrap: anywhere; word-break: break-word; min-width: 0;
+  }
+  button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  .row { min-width: 0; }
+  .row input, .row button { min-width: 0; }
+  input[type="text"], textarea, pre, .cipher-box, .doc-sheet, .dialog {
+    max-width: 100%; min-width: 0; overflow-wrap: anywhere; word-break: break-word;
+  }
+  .doc-meta { grid-template-columns: minmax(0, auto) minmax(0, 1fr); }
+  .doc-meta dd, .doc-meta dt { min-width: 0; overflow-wrap: anywhere; }
+  .big-mono { overflow-wrap: anywhere; word-break: break-all; }
+  img, svg { max-width: 100%; }
+}
+
+/* ---- 聞き込み表示の二重レイヤー修正（最優先） ----
+   .stage-caption の display:flex が hidden 属性を上書きし、聞き込み中も
+   キャプション＋送りボタンが残って二重になっていた。 */
+.stage-caption[hidden], .novel-window[hidden], .backlog[hidden] { display: none !important; }
+.stage:has(.novel-window:not([hidden])) .stage-caption { display: none !important; }
+/* レイヤーは一枚だけ・明るめに。立ち絵の存在が分かる濃さにする */
+.novel-window { background: rgba(8, 7, 12, 0.58); }
+.stage-caption { background: rgba(8, 7, 12, 0.62); }
+.novel-text, .stage-caption, .novel-name { text-shadow: 0 1px 6px rgba(0,0,0,0.9), 0 0 2px rgba(0,0,0,0.9); }
+.cast-slot.dimmed { opacity: 0.62; }
+
+/* ---- UIの平仄統一（共通トークン） ----
+   角丸・枠線・影・色・余白・文字段階を一つの様式に寄せる。
+   明朝＝見出しと文言、ゴシック＝操作UI、等幅＝コード類のみ。
+   金＝アクセント、紫がかった暗色＝地、緑/赤＝状態表示のみ。 */
+:root {
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-pill: 999px;
+  --line: 1px solid rgba(201, 168, 106, 0.28);
+  --line-strong: 1px solid rgba(201, 168, 106, 0.5);
+  --surface: rgba(32, 26, 41, 0.66);
+  --surface-2: rgba(23, 20, 29, 0.82);
+  --accent: #c9a86a;
+  --accent-text: #f2e7cf;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --pad-panel: 12px;
+  --gap: 10px;
+}
+.panel { padding: var(--pad-panel) 8px; margin-bottom: var(--gap); }
+.panel-title {
+  font-family: var(--msg-font); font-size: 15px; letter-spacing: 0.22em;
+  color: var(--accent-text); border-bottom: var(--line); padding-bottom: 6px; margin-bottom: var(--gap);
+}
+.mission-title { font-size: 19px; }
+.goal, .note, .lead { font-size: 13px; line-height: 1.65; }
+button, .spot, .case-item, .kw-chip, .accuse-btn, .dialog, .join-panel,
+input[type="text"], textarea, .mail-body, .doc-sheet, .cipher-box,
+.recovered-banner, .badend-banner, .image-preview {
+  border-radius: var(--radius);
+}
+button {
+  background: var(--surface); border: var(--line); color: var(--text);
+  padding: 8px 16px; font-size: 14px; box-shadow: none;
+  transition: border-color 0.15s, background 0.15s;
+}
+button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-text); background: rgba(201,168,106,0.12); }
+button.primary {
+  background: rgba(201, 168, 106, 0.2); border: var(--line-strong); color: var(--accent-text); font-weight: 700;
+}
+button.primary:hover:not(:disabled) { background: rgba(201, 168, 106, 0.32); }
+button.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+button.ghost:hover:not(:disabled) { color: var(--accent-text); background: rgba(201,168,106,0.1); }
+.stage-tool, .stage-next, #novel-next, .badge { border-radius: var(--radius-pill); }
+.stage-tool { border: var(--line); background: var(--surface); }
+.spot, .case-item, .kw-chip, .accuse-btn {
+  background: var(--surface); border: var(--line); box-shadow: none;
+}
+.spot:hover, .case-item:hover, .kw-chip:hover, .accuse-btn:hover { border-color: var(--accent); }
+.spot.is-current, .case-item.is-current { border-color: var(--accent); }
+.case-item.is-new { box-shadow: 0 0 0 1px var(--accent); }
+.dialog {
+  background: var(--surface-2); border: var(--line-strong); box-shadow: var(--shadow);
+  padding: 18px;
+}
+.dialog-head h2 { font-family: var(--msg-font); font-size: 17px; letter-spacing: 0.08em; color: var(--accent-text); }
+input[type="text"], textarea {
+  background: rgba(16, 14, 19, 0.85); border: var(--line); color: var(--text); padding: 9px 12px;
+}
+input[type="text"]:focus, textarea:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+.mail-body, .doc-sheet, .cipher-box { background: rgba(16,14,19,0.72); border: var(--line); }
+.doc-sheet { border-top: 3px solid var(--accent); }
+.mail-list { border: var(--line); border-radius: var(--radius); overflow: hidden; }
+.mail-item.selected { background: rgba(201,168,106,0.14); box-shadow: none; }
+.stage { border: var(--line-strong); border-radius: 16px; box-shadow: var(--shadow); }
+.recovered-banner { border: var(--line-strong); background: rgba(201,168,106,0.12); color: var(--accent-text); }
+.badend-banner { border: 1px solid rgba(224,108,96,0.55); background: rgba(224,108,96,0.1); }
+.badge { border: var(--line); color: var(--muted); }
+.badge.done { border-color: rgba(127,201,143,0.6); color: var(--ok); }
+.hint-fold > summary { font-family: inherit; font-size: 12.5px; color: var(--muted); }
+.case-status, .player-line, .novel-progress, .inv-label { font-family: inherit; letter-spacing: 0.06em; }
+.mono, .big-mono, .mail-meta, .mail-item .m-from { font-family: var(--mono); }
+@media (max-width: 720px) {
+  .panel { padding: 10px 6px; margin-bottom: 8px; }
+  .dialog { padding: 14px; }
+  button { padding: 10px 16px; }
+}
+
+/* ---- 報告書ページ（別ビュー #report） ---- */
+.report-wrap { max-width: 820px; margin: 0 auto; padding: 8px 4px 40px; }
+.report-title { font-size: 22px; margin: 14px 0 6px; }
+.report-back { margin: 10px 0; }
+#view-report .debrief-item h3 { font-size: 16px; }
+#view-report .debrief-item p { font-size: 15px; line-height: 1.8; }
+
+/* ---- 名前・役割ラベルと文言の下部が重ならないよう余白を確保 ---- */
+/* ラベルはステージ下端に重ねて表示されるため、文言エリアの下部にラベル分（名前＋役割2行まで）の余白を空ける */
+.stage-caption { padding-bottom: 78px; }
+.backlog .log { padding-bottom: 78px; }
+@media (max-width: 720px) {
+  /* スマホは役割が折り返して高くなる分、余白を多めに */
+  .stage-caption { padding-bottom: 96px; }
+  .backlog .log { padding-bottom: 96px; }
+  .cast-role { line-height: 1.35; }
+}
+
+/* ---- 解決バナー表示時に立ち絵の頭が切れる問題の修正 ----
+   原因: デスクトップの --stage-h は「100dvh-205px」の想定値で、解決バナーが
+   出ると実際のステージはそれより低くなるのに、立ち絵高さは想定値のまま
+   だったため、下揃え＋overflow:hidden で頭が切れていた。
+   対策: ステージをコンテナにして、立ち絵高さを実ステージ高さ（cqh）連動に。
+   バナー有無・画面高さに関わらず、名前ラベル分を残して必ず収まる。 */
+.stage { container-type: size; }
+.stage-cast { min-height: 0; }
+.cast-slot { min-height: 0; height: 100%; justify-content: flex-end; }
+.cast-img {
+  height: min(calc(84cqh * var(--cast-scale, 1)), calc(100cqh - 76px)) !important;
+  object-position: bottom center;
+}
+.cast-silhouette svg { height: min(84cqh, calc(100cqh - 76px)); }
+@media (max-width: 720px) {
+  /* スマホは役割ラベルが折り返す分、ラベル分の控除を多めに */
+  .cast-img {
+    height: min(calc(76cqh * var(--cast-scale, 1)), calc(100cqh - 96px)) !important;
+  }
+  .cast-silhouette svg { height: min(76cqh, calc(100cqh - 96px)); }
+}
+/* 解決バナー自体も圧縮してステージを圧迫しない */
+.recovered-banner, .badend-banner { padding: 8px 12px; margin-bottom: 8px; }
+.banner-main { font-size: 15px; }
+.banner-sub { font-size: 13px; line-height: 1.55; margin-top: 2px; }
+.recovered-banner button, .badend-banner button { padding: 6px 12px; margin-top: 6px; font-size: 13px; }
+@media (min-width: 721px) {
+  .recovered-banner, .badend-banner { max-height: 20dvh; }
+}
+
+/* スクロールバー：世界観に合う細く暗い様式に統一（全体） */
+* { scrollbar-width: thin; scrollbar-color: rgba(201,162,39,.45) transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: rgba(201,162,39,.35); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+*::-webkit-scrollbar-thumb:hover { background: rgba(201,162,39,.6); background-clip: padding-box; }
+*::-webkit-scrollbar-corner { background: transparent; }

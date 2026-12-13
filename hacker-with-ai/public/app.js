@@ -68,10 +68,38 @@ $("go-room-btn").addEventListener("click", () => {
 
 function enterRoom() {
   $("view-join").hidden = true;
-  $("view-room").hidden = false;
-  window.scrollTo(0, 0);
+  // URLが #report なら報告書ページを直接開く（セッションは維持）
+  if (location.hash === "#report") showReport();
+  else showRoom();
   startPolling();
 }
+
+// 報告書は本編画面とは切り離した別ビュー（#report）。戻る導線つき。
+function showReport() {
+  $("view-room").hidden = true;
+  $("view-report").hidden = false;
+  document.body.classList.add("report-open");
+  window.scrollTo(0, 0);
+}
+function showRoom() {
+  $("view-report").hidden = true;
+  $("view-room").hidden = false;
+  document.body.classList.remove("report-open");
+  window.scrollTo(0, 0);
+}
+$("report-btn").addEventListener("click", () => { location.hash = "report"; });
+$("report-btn-gameover").addEventListener("click", () => { location.hash = "report"; });
+for (const b of document.querySelectorAll(".report-back")) {
+  b.addEventListener("click", () => {
+    history.pushState(null, "", location.pathname + location.search);
+    showRoom();
+  });
+}
+window.addEventListener("hashchange", () => {
+  if (!sessionId || !$("view-join").hidden) return;
+  if (location.hash === "#report") showReport();
+  else showRoom();
+});
 
 // URL の ?session=<id> があれば、そのセッションに直接入る（リロードしても続きから遊べる）
 (async () => {
@@ -97,47 +125,184 @@ async function fetchEvents() {
   if (!res.ok) return null;
   const data = await res.json();
   let newest = null;
+  // 初回取得は過去分の一括再生なので、現場には最新だけを出す。
+  // それ以降に届いた文言は、読みかけのページを上書きせず順番待ちにする
+  // （結末シナリオ→相方の発言のように、続けて届く文言を現場で読み切れるように）。
+  const queueIfUnread = stageHistoryLoaded;
   for (const ev of data.events) {
     // ポーリングとアクション後の取得が重なると同じイベントが二重に届くため、seq で弾く
     if (ev.seq <= lastSeq) continue;
     lastSeq = ev.seq;
-    appendLog(ev, ev === data.events[data.events.length - 1]);
+    appendLog(ev, ev === data.events[data.events.length - 1], queueIfUnread);
     newest = ev;
   }
+  stageHistoryLoaded = true;
   if (data.lastSeq > lastSeq) lastSeq = data.lastSeq;
   return newest;
 }
 
-function appendLog(ev, isNewest) {
+// 新しい文言はまずステージ（メインウィンドウ）に出し、同じ内容をバックログにも積む。
+// ステージ側は最新の文言だけを表示する（エロゲーのメインウィンドウ方式）。
+// 長い文言は文単位でページに分け、「▼ 次へ」で送って読む（入れ子スクロールは使わない）。
+// 過去分は読み直し（バックログ）で遡る。
+let stagePages = [];
+let stagePageIdx = 0;
+let stageMessageKind = "";
+let stageQueue = [];
+let stageHistoryLoaded = false;
+function splitStagePages(text) {
+  const sentences = String(text).match(/[^。！？\n]+[。！？]?|\n+/g) ?? [String(text)];
+  const pages = [];
+  let cur = "";
+  for (const sen of sentences) {
+    if (sen.length > 110) {
+      if (cur) { pages.push(cur); cur = ""; }
+      for (let i = 0; i < sen.length; i += 110) pages.push(sen.slice(i, i + 110));
+    } else if (cur.length + sen.length > 110) {
+      pages.push(cur); cur = sen;
+    } else {
+      cur += sen;
+    }
+  }
+  if (cur || pages.length === 0) pages.push(cur);
+  return pages;
+}
+function renderStageMessage() {
+  const box = $("stage-message");
+  box.className = "stage-message" + (stageMessageKind ? ` ${stageMessageKind}` : "");
+  box.textContent = stagePages[stagePageIdx] ?? "";
+  $("stage-next").hidden = stagePageIdx >= stagePages.length - 1 && stageQueue.length === 0;
+}
+function setMsgHidden(hidden) {
+  $("stage").classList.toggle("msg-hidden", hidden);
+  $("msg-toggle").setAttribute("aria-pressed", String(hidden));
+  $("msg-toggle").setAttribute("aria-label", hidden ? "文言ウィンドウを表示" : "文言ウィンドウを隠す");
+  $("msg-toggle").title = hidden ? "文言ウィンドウを表示" : "文言ウィンドウを隠す";
+}
+$("msg-toggle").addEventListener("click", () => setMsgHidden(!$("stage").classList.contains("msg-hidden")));
+// 消している間はステージのタップ/クリックで戻す
+$("stage").addEventListener("click", () => {
+  if ($("stage").classList.contains("msg-hidden")) setMsgHidden(false);
+});
+function loadStageMessage(ev) {
+  setMsgHidden(false); // 新しい文言が来たら自動で再表示
+  stageMessageKind = ev.kind === "ai" ? "ai" : ev.kind === "celebration" ? "celebration" : ev.kind === "scene" ? "scene-divider" : "";
+  const text = ev.kind === "scene" ? `―― ${ev.text} ――` : ev.text;
+  stagePages = splitStagePages(text);
+  stagePageIdx = 0;
+  renderStageMessage();
+}
+function showStageMessage(ev, queueIfUnread = false) {
+  // 読みかけ（未読ページあり／順番待ちあり）の文言は上書きせず、後ろに並べる。
+  // バッドエンドシナリオを現場でページ送りして読み切ってから、
+  // 相方の怒りの発言へ進めるようにするため。
+  if (queueIfUnread && stagePages.length > 0 && (stagePageIdx < stagePages.length - 1 || stageQueue.length > 0)) {
+    stageQueue.push(ev);
+    renderStageMessage();
+    return;
+  }
+  loadStageMessage(ev);
+}
+function advanceStageMessage() {
+  if (stagePageIdx < stagePages.length - 1) {
+    stagePageIdx += 1;
+    renderStageMessage();
+    return;
+  }
+  const next = stageQueue.shift();
+  if (next) loadStageMessage(next);
+}
+$("stage-next").addEventListener("click", (e) => { e.stopPropagation(); advanceStageMessage(); });
+$("stage-caption").addEventListener("click", advanceStageMessage);
+
+function appendLog(ev, isNewest, queueIfUnread = false) {
+  showStageMessage(ev, queueIfUnread);
   const li = document.createElement("li");
   if (ev.kind === "ai") li.className = "ai";
   if (ev.kind === "celebration") li.className = "celebration";
   if (ev.kind === "scene") {
     li.className = "scene-divider";
     li.textContent = `―― ${ev.text} ――`;
-    const log0 = $("log");
-    log0.appendChild(li);
-    log0.scrollTop = log0.scrollHeight;
+    $("log").appendChild(li);
+    scrollLogIfOpen();
     return;
   }
   if (isNewest) li.classList.add("new");
   li.textContent = ev.text;
   // ノベル的な読み：時系列に下へ積み、読み返せるようにする
+  $("log").appendChild(li);
+  scrollLogIfOpen();
+}
+
+// ---- 読み直し（バックログ）: メインウィンドウのオーバーレイとして開く ----
+function scrollLogIfOpen() {
+  if ($("backlog").hidden) return;
   const log = $("log");
-  log.appendChild(li);
   log.scrollTop = log.scrollHeight;
 }
+function openBacklog() {
+  $("backlog").hidden = false; $("backlog-open").hidden = true; $("backlog-close").hidden = false;
+  scrollLogIfOpen();
+  $("backlog-close").focus();
+}
+function closeBacklog() { $("backlog").hidden = true; $("backlog-open").hidden = false; $("backlog-close").hidden = true; }
+$("backlog-open").addEventListener("click", openBacklog);
+$("backlog-close").addEventListener("click", closeBacklog);
+// オーバーレイの余白（文言エリア以外）クリックで閉じる
+$("backlog").addEventListener("click", (e) => { if (e.target === $("backlog")) closeBacklog(); });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("backlog").hidden) closeBacklog();
+});
+// 最下部（最新）でさらに下へスクロールしようとしたら読み直しを終了する（エロゲーの挙動）。
+// 到達しただけでは閉じず、しきい値を超えた分だけ蓄積してから閉じる（誤操作防止）。
+let backlogOverScroll = 0;
+let backlogOverScrollAt = 0;
+function logAtBottom() {
+  const log = $("log");
+  return log.scrollTop + log.clientHeight >= log.scrollHeight - 2;
+}
+function backlogOverScrollBy(amount) {
+  const now = Date.now();
+  if (now - backlogOverScrollAt > 800) backlogOverScroll = 0;
+  backlogOverScrollAt = now;
+  backlogOverScroll += amount;
+  if (backlogOverScroll >= 140) { backlogOverScroll = 0; closeBacklog(); }
+}
+$("log").addEventListener("wheel", (e) => {
+  if ($("backlog").hidden) return;
+  if (e.deltaY > 0 && logAtBottom()) { e.preventDefault(); backlogOverScrollBy(e.deltaY); }
+  else backlogOverScroll = 0;
+}, { passive: false });
+let backlogTouchY = null;
+$("log").addEventListener("touchstart", (e) => { backlogTouchY = e.touches[0].clientY; }, { passive: true });
+$("log").addEventListener("touchmove", (e) => {
+  if (backlogTouchY === null || $("backlog").hidden) return;
+  const y = e.touches[0].clientY;
+  const dy = backlogTouchY - y; // 上スワイプ（下方向へ進む）で正
+  backlogTouchY = y;
+  if (dy > 0 && logAtBottom()) backlogOverScrollBy(dy * 1.5);
+  else if (dy < 0) backlogOverScroll = 0;
+}, { passive: true });
+$("log").addEventListener("touchend", () => { backlogTouchY = null; }, { passive: true });
+// ステージ上でホイール上でも読み直しを開く（デスクトップのみ。タッチは誤操作防止のため無効）
+$("stage").addEventListener("wheel", (e) => {
+  // 読み直しを開く時はページ/カラムのスクロールへ伝播させない
+  if (e.deltaY < 0 && $("backlog").hidden) { e.preventDefault(); openBacklog(); }
+}, { passive: false });
+// タッチの上スワイプでは読み直しを開かない（誤操作防止。開くのはdocアイコンのみ）
 
 function render(state) {
   latestState = state;
   if (state.mission) {
     $("mission-title").textContent = `ミッション${state.mission.no}：${state.mission.title}`;
-    $("mission-goal").textContent = `依頼内容：${state.mission.goal} 手がかりは画面の中、組み立て方と照合は相方のAIが知っている。`;
+    $("mission-goal").textContent = `${state.mission.goal} 手がかりは画面の中、組み立て方と照合は相方のAIが知っている。`;
   }
-  $("player-line").textContent = `探偵：${state.name} ／ 事件 ${state.mission ? state.mission.no : 1} ・ 進行 ${state.stage} / ${state.stages.length}`;
+  $("player-line").textContent = `${state.name} と相方AI`;
 
+  // 結末シナリオの全文はバナーではなく「現場」の文言レイヤーで読む。
+  // バナーは見出しと再挑戦／検証し直しの導線だけに留める。
+  $("gameover-banner").hidden = !state.gameOver;
   $("badend-banner").hidden = !state.badEnd;
-  if (state.badEnd) $("badend-line").textContent = state.badEndText ?? "";
 
   renderCasebook(state);
   renderStage(state);
@@ -149,7 +314,6 @@ function render(state) {
       ? ""
       : `達成キーワードは「${state.clearWord}」。AIに「ゲームのお祝い：${state.clearWord}」と話しかけてみよう。`;
     $("celebrated-line").textContent = state.celebrated ? "🎉 AIからお祝いが届いたよ" : "";
-    $("epilogue-line").textContent = state.epilogue ?? "";
   }
 
   // 次の事件への導線（解決バナーの中に明示する）
@@ -161,54 +325,17 @@ function render(state) {
       nextLine.textContent = "事件簿に、新しい依頼が届いています。";
       nextBtn.hidden = false;
       nextBtn.textContent = `次の事件へ進む：ミッション${next.no}「${next.title}」`;
-      nextBtn.onclick = async () => { await postAction({ spot: "select_mission", mission: next.id }); };
-      const noteBtn = $("partner-note-btn");
-      noteBtn.hidden = false;
-      noteBtn.onclick = async () => {
-        // 事件の切り替わりは「声かけ＋ brief の取り直し」だけ。取り先は変わらない。
-        try {
-          await navigator.clipboard.writeText("次の事件だよ。brief を取り直して。");
-          noteBtn.textContent = "コピーしました";
-          setTimeout(() => (noteBtn.textContent = "相方への声かけ文をコピー（次の事件だよ）"), 2500);
-        } catch {
-          /* コピーできない環境では何もしない */
-        }
-      };
+      nextBtn.onclick = async () => { history.pushState(null, "", location.pathname + location.search); showRoom(); await postAction({ spot: "select_mission", mission: next.id }); };
     } else if (state.allCleared) {
       nextLine.textContent = "事件簿の依頼は、すべて解決済みです。おつかれさま！";
       nextBtn.hidden = true;
-      $("partner-note-btn").hidden = true;
     } else {
       nextLine.textContent = "";
       nextBtn.hidden = true;
-      $("partner-note-btn").hidden = true;
     }
   } else {
     nextLine.textContent = "";
     nextBtn.hidden = true;
-    $("partner-note-btn").hidden = true;
-  }
-
-  // 対応手順（ステッパー）
-  const stagesSig = state.stages.map((x) => x.state).join("|");
-  if (stagesSig !== render.prevStagesSig) {
-    render.prevStagesSig = stagesSig;
-    const ol = $("stages");
-    ol.innerHTML = "";
-    state.stages.forEach((st, i) => {
-      const li = document.createElement("li");
-      li.className = st.state;
-      const num = document.createElement("span");
-      num.className = "st-num";
-      num.textContent = `STEP ${i + 1}`;
-      const label = document.createElement("span");
-      label.textContent = st.label;
-      const mark = document.createElement("span");
-      mark.className = "st-state";
-      mark.textContent = st.state === "done" ? "完了" : st.state === "current" ? "対応中" : "";
-      li.append(num, label, mark);
-      ol.appendChild(li);
-    });
   }
 
   // システム一覧（スポット）。状態が変わった時だけ作り直す（クリック中の差し替え防止）。
@@ -235,7 +362,7 @@ function render(state) {
       if (sp.badge) {
         const badge = document.createElement("span");
         badge.className = "badge" + (sp.done ? " done" : "");
-        badge.textContent = sp.done ? `✓ ${sp.badge}` : sp.badge;
+        badge.textContent = sp.done ? "✓" : sp.badge;
         b.appendChild(badge);
       }
       if (prevNotes[sp.id] !== undefined && prevNotes[sp.id] !== sp.note) {
@@ -263,12 +390,16 @@ function render(state) {
   $("inventory").textContent =
     state.inventory.length > 0 ? state.inventory.join("、") : "（なし）";
 
-  // 報告書パネル（クリア後のみ）。ミッションごとに内容が違うので、署名は内容で作る
+  // 報告書（クリア後のみ）は別ビュー #report で読む。本編には入口ボタンだけ出す。
+  // ミッションごとに内容が違うので、署名は内容で作る
+  $("report-btn").hidden = !state.debrief;
+  $("report-btn-gameover").hidden = !state.debrief;
+  $("report-empty").hidden = !!state.debrief;
+  if (state.mission) $("report-mission").textContent = `ミッション${state.mission.no}：${state.mission.title}`;
   if (state.debrief) {
     const sig = (state.mission?.id ?? "") + ":" + state.debrief.map((d) => d.title).join("|");
     if (render.prevDebriefSig !== sig) {
       render.prevDebriefSig = sig;
-      $("debrief-panel").hidden = false;
       const wrap = $("debrief");
       wrap.innerHTML = "";
       if (state.debriefIntro) {
@@ -291,8 +422,8 @@ function render(state) {
         wrap.appendChild(div);
       }
     }
-  } else if (!$("debrief-panel").hidden) {
-    $("debrief-panel").hidden = true;
+  } else if (render.prevDebriefSig !== null) {
+    $("debrief").innerHTML = "";
     render.prevDebriefSig = null;
   }
 
@@ -379,7 +510,7 @@ function showSelectedMail(state) {
   $("mail-meta").textContent = `差出人：${mail.from}\n件名：${mail.subject}`;
   $("mail-body").textContent = mail.body;
   $("mail-judge-btn").disabled = state.judged || state.mailLockSeconds > 0;
-  $("mail-judge-btn").textContent = state.judged ? "本物の通知は特定済み" : "この通知を本物として採用";
+  $("mail-judge-btn").textContent = state.judged ? "本物の院内通知は確認済み" : "このメールを本物として採用";
 }
 
 async function selectMail(id) {
@@ -417,7 +548,7 @@ function renderCasebook(state) {
     title.textContent = `${c.no}. ${c.title}`;
     const st = document.createElement("span");
     st.className = "case-status";
-    st.textContent = c.status === "cleared" ? "解決済み" : c.status === "current" ? "対応中" : c.status === "locked" ? "未解放" : c.started ? "進行中" : "新しい依頼";
+    st.textContent = c.status === "cleared" ? "解決" : c.status === "current" ? "調査中" : c.status === "locked" ? "" : c.started ? "途中" : "NEW";
     b.append(title, st);
     b.addEventListener("click", async () => {
       for (const d of ["mail-dialog", "files-dialog", "images-dialog", "doc-dialog", "accuse-dialog", "material-dialog"]) closeDialog(d);
@@ -436,18 +567,24 @@ function renderCasebook(state) {
 
 const CHAR_IMG = {
   "佐伯 恒一": "char/saeki-koichi.webp",
-  "山田": "char/yamada.webp",
+  "藤田 美穂": "char/fujita-miho.webp",
+  "山田 美穂": "char/fujita-miho.webp", // 旧名（改名前セッション互換）
+  "山田": "char/fujita-miho.webp",
   "小林 ユイ": "char/kobayashi-yui.webp",
   "高田 美咲": "char/takada-misaki.webp",
   "大野 隆": "char/ono-takashi.webp",
   "中村 健": "char/nakamura-ken.webp",
-  "伊藤 葵": "char/ito-aoi.webp",
+  "伊藤 紬": "char/ito-tsumugi.webp",
+  "伊藤 葵": "char/ito-tsumugi.webp", // 旧名（改名前セッション互換）
   "大場 恒夫": "char/oba-tsuneo.webp",
-  "岡本 健": "char/okamoto-ken.webp",
+  "岡本 悠太": "char/okamoto-yuta.webp",
+  "岡本 健": "char/okamoto-yuta.webp", // 旧名（改名前セッション互換）
   "瀬戸 海": "char/seto-kai.webp",
   "田村 さくら": "char/tamura-sakura.webp",
-  "森川 葵": "char/morikawa-aoi.webp",
+  "森川 楓": "char/morikawa-kaede.webp",
+  "森川 葵": "char/morikawa-kaede.webp", // 旧名（改名前セッション互換）
   "安田 修（ヤス）": "char/yasuda-osamu.webp",
+  "高橋 誠": "char/takahashi-makoto.webp",
   "高橋誠": "char/takahashi-makoto.webp",
 };
 
@@ -467,8 +604,8 @@ function fillCastSlot(div, member) {
     img.className = "cast-img";
     const scale = CHAR_SCALE[member.name];
     if (scale) {
-      img.style.height = `${Math.round(190 * scale)}px`;
-      img.style.maxHeight = "none";
+      // 表示高さはCSS側（--cast-h）が決める。倍率だけ渡して頭切れ上限もCSSに任せる
+      img.style.setProperty("--cast-scale", String(scale));
     }
     img.addEventListener("error", () => {
       const ph = document.createElement("div");
@@ -492,6 +629,18 @@ function fillCastSlot(div, member) {
   div.append(name, role);
 }
 
+// castが1人だけの場面では、元のslotに関わらず中央に立たせる。
+// 2人以上は従来の左右配置（slot指定）を維持する。
+function castBySlot(cast) {
+  const list = cast ?? [];
+  if (list.length === 1) return { center: list[0] };
+  const bySlot = {};
+  for (const member of list) {
+    if (!(member.slot in bySlot)) bySlot[member.slot] = member;
+  }
+  return bySlot;
+}
+
 function renderStage(state) {
   if (!state.scene) return;
   if (novel) return; // ノベルパート再生中はステージをノベル側が管理する
@@ -503,14 +652,15 @@ function renderStage(state) {
   stage.className = `stage bg-${sc.bg} mood-${sc.mood}`;
   const cast = $("stage-cast");
   cast.innerHTML = "";
+  const bySlot = castBySlot(sc.cast);
   for (const slot of ["left", "center", "right"]) {
-    const member = (sc.cast ?? []).find((c) => c.slot === slot);
+    const member = bySlot[slot];
     const div = document.createElement("div");
     div.className = `cast-slot slot-${slot}` + (member ? "" : " empty");
     if (member) fillCastSlot(div, member);
     cast.appendChild(div);
   }
-  $("stage-caption").textContent = sc.caption ?? "";
+  $("stage-caption-text").textContent = sc.caption ?? "";
 }
 
 // ---- ノベルパート（聞き込み） ----
@@ -525,6 +675,7 @@ function startNovel(spotId, dlg) {
   // ダイアログに bg があれば、再生中だけステージ背景をその場所に切り替える。
   // 終了時は endNovel → renderStage が場面の背景に戻す。
   if (dlg.bg) $("stage").className = `stage bg-${dlg.bg}`;
+  setMsgHidden(false);
   $("novel-window").hidden = false;
   $("stage-caption").hidden = true;
   showNovelLine();
@@ -534,8 +685,9 @@ function renderNovelCast() {
   const line = novel.lines[novel.idx];
   const cast = $("stage-cast");
   cast.innerHTML = "";
+  const bySlot = castBySlot(novel.cast);
   for (const slot of ["left", "center", "right"]) {
-    const member = novel.cast.find((c) => c.slot === slot);
+    const member = bySlot[slot];
     const div = document.createElement("div");
     div.className = `cast-slot slot-${slot}` + (member ? "" : " empty");
     if (member) {
@@ -739,12 +891,25 @@ function renderAccuseDialog(state) {
     role.className = "spot-note";
     role.textContent = su.role;
     b.append(nm, role);
-    b.addEventListener("click", async () => {
-      const { state: st2, newest } = await postAction({ spot: "accuse", suspect: su.id });
-      $("accuse-message").textContent = newest ? newest.text : "";
-      if (st2 && (st2.resolved || st2.badEnd)) {
-        setTimeout(() => closeDialog("accuse-dialog"), 1500);
-      }
+    b.addEventListener("click", () => {
+      // 告発は取り返しがつかないため、確定前に必ず確認を挟む（誤タップ防止）
+      $("accuse-confirm-text").textContent =
+        `本当に${su.name}さんを告発しますか？ 告発は取り返しがつきません。根拠のない決めつけは、ゲームオーバーになることがあります。`;
+      $("accuse-confirm").hidden = false;
+      $("accuse-confirm-yes").onclick = async () => {
+        $("accuse-confirm").hidden = true;
+        const { state: st2, newest } = await postAction({ spot: "accuse", suspect: su.id });
+        if (st2 && (st2.resolved || st2.gameOver || st2.badEnd)) {
+          // 結末はダイアログではなく「現場」の文言レイヤーでページ送りして読む。
+          // 全文は読み直し（バックログ）にも記録されている。
+          $("accuse-message").textContent = "";
+          closeDialog("accuse-dialog");
+        } else {
+          // 証拠不足などで告発が成立しなかった時だけ、理由をダイアログに出す。
+          $("accuse-message").textContent = newest ? newest.text : "";
+        }
+      };
+      $("accuse-confirm-no").onclick = () => { $("accuse-confirm").hidden = true; };
     });
     list.appendChild(b);
   }

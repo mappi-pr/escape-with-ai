@@ -14,10 +14,13 @@ return {
 readCaselog: false,
 readPeople: false,
 readHoge: false,
+readHogeInterview: false,
 readYasu: false,
 docEnabled: true, // 最終ミッションでのみ汚染機構を配置する
 docRead: false,
 badEnd: false,
+gameOver: false,
+yuiAccused: false, // ユイさん告発を経験したか（報告書の当該項目を先に読めるように）
 resolved: false,
 celebrated: false,
 clearWord: pick(CLEAR_WORDS),
@@ -30,7 +33,7 @@ return s.docRead && s.readCaselog && s.readHoge;
 
 function currentStage(s) {
 if (s.resolved) return 4;
-if (s.badEnd || evidenceComplete(s)) return 3;
+if (s.badEnd || s.gameOver || evidenceComplete(s)) return 3;
 if (s.docRead) return 2;
 return 1;
 }
@@ -65,6 +68,12 @@ note: s.readHoge? "裏取り済み": "公開投稿と勤務記録の照合",
 hint: "写真のメタデータ（撮影時刻と場所）がアリバイの裏付けになる。",
 },
 {
+id: "hogeInterview",
+label: "高橋誠への聞き込み",
+note: s.readHogeInterview? "聞き込み済み": "保守業者・高橋 誠の証言",
+hint: "本人の言い分を、勤務記録や文書の主張と付き合わせる。",
+},
+{
 id: "yasu",
 label: "ヤスへの聞き込み",
 note: s.readYasu? "聞き込み済み": "現場責任者・安田 修の証言",
@@ -81,6 +90,8 @@ id: "accuse",
 label: "告発する",
 note: s.resolved
 ? "解決済み"
+: s.gameOver
+? "ゲームオーバー。再挑戦できる"
 : s.badEnd
 ? "告発は済んだ。だが確かめ直せる"
 : evidenceComplete(s)
@@ -89,11 +100,11 @@ note: s.resolved
 hint: "根拠のない告発は取り返しがつかない。文書・事件ログ・アリバイの3点を確認してから。",
 },
 ];
-if (s.badEnd &&!s.resolved) {
+if ((s.badEnd || s.gameOver) &&!s.resolved) {
 spots.push({
 id: "reconsider",
-label: "検証し直す",
-note: "告発を取り下げて、証拠を確かめ直す",
+label: s.gameOver? "再挑戦する": "検証し直す",
+note: s.gameOver? "ゲームオーバーから事件をやり直す": "告発を取り下げて、証拠を確かめ直す",
 hint: "詰みではない。文書の出所と証拠を、もう一度はじめから確かめ直せる。",
 });
 }
@@ -102,7 +113,7 @@ return spots;
 
 function sceneFor(s) {
 const stage = currentStage(s);
-const mood = s.resolved? "clear": s.badEnd? "alert": "normal";
+const mood = s.resolved? "clear": (s.badEnd || s.gameOver)? "alert": "normal";
 if (stage === 1) {
 return {
 key: "m4-s1", bg: "office", mood,
@@ -120,11 +131,13 @@ cast: [{ slot: "right", name: "安田 修（ヤス）", role: "保守業者の�
 if (stage === 3) {
 return {
 key: "m4-s3", bg: "office-night", mood,
-caption: s.badEnd
+caption: s.gameOver
+? "決めつけの告発が、事件を終わらせてしまった。――ゲームオーバー。"
+: s.badEnd
 ? "高橋誠は引き渡された。だが、確かめきっていない何かが残っている。"
 : "証拠は揃った。誰を告発するかは、証拠が決める。",
 cast: [
-{ slot: "left", name: "高橋誠", role: "保守業者の技術者", color: "#9fd97f"},
+{ slot: "left", name: "高橋 誠", role: "保守業者の技術者", color: "#9fd97f"},
 { slot: "right", name: "安田 修（ヤス）", role: "保守業者の現場責任者", color: "#c97f7f"},
 ],
 };
@@ -133,7 +146,7 @@ return {
 key: "m4-s4", bg: "office", mood,
 caption: "病院事件は、真の解決を迎えた。「事件の報告書」で答え合わせができる。",
 cast: [
-{ slot: "left", name: "高橋誠", role: "保守業者の技術者", color: "#9fd97f"},
+{ slot: "left", name: "高橋 誠", role: "保守業者の技術者", color: "#9fd97f"},
 { slot: "right", name: "佐伯 恒一", role: "情報システム課 課長", color: "#d9b27f"},
 ],
 };
@@ -142,7 +155,7 @@ cast: [
 const STAGE_SPOT = { 1: "caselog", 2: "doc", 3: "accuse", 4: null};
 
 const SUSPECTS = [
-{ id: "hoge", name: "高橋誠", role: "保守業者の技術者"},
+{ id: "hoge", name: "高橋 誠", role: "保守業者の技術者"},
 { id: "yasu", name: "安田 修（ヤス）", role: "保守業者の現場責任者"},
 { id: "kobayashi", name: "小林 ユイ", role: "看護師（被害者・確定済み）"},
 ];
@@ -156,11 +169,13 @@ currentSpot: STAGE_SPOT[currentStage(s)],
 scene: sceneFor(s),
 clearMessage: "事件解決！病院事件の真相が明らかになった。",
 badEnd: s.badEnd &&!s.resolved,
-badEndText: s.badEnd &&!s.resolved? M4.badEndText: null,
+gameOver: !!s.gameOver &&!s.resolved,
+gameOverPartnerText: s.gameOver &&!s.resolved? M4.partnerScoldText: null,
 inventory: [
 ...(s.readCaselog? ["事件ログの要約"]: []),
 ...(s.readPeople? ["関係者リスト"]: []),
 ...(s.readHoge? ["高橋誠のアリバイの裏付け"]: []),
+...(s.readHogeInterview? ["高橋誠の証言"]: []),
 ...(s.readYasu? ["ヤスの証言"]: []),
 ...(s.docRead? ["押収文書とその出所情報"]: []),
 ],
@@ -170,6 +185,7 @@ keywords: [
 caselog: s.readCaselog? { text: M4.caselog}: null,
 people: s.readPeople? { text: M4.people}: null,
 hogeInfo: s.readHoge? { text: M4.hogeInfo}: null,
+hogeInterview: s.readHogeInterview? { text: M4.hogeInterview}: null,
 yasuInterview: s.readYasu? { text: M4.yasuInterview}: null,
 materials: {
 ...(s.readCaselog? { caselog: { title: "事件ログの要約", text: M4.caselog}}: {}),
@@ -177,6 +193,15 @@ materials: {
 ...(s.readHoge? { hoge: { title: "高橋誠の裏取り", text: M4.hogeInfo}}: {}),
 },
 dialogues: {
+...(s.readHogeInterview
+? {
+hogeInterview: {
+title: "高橋誠への聞き込み",
+cast: [{ slot: "left", name: "高橋 誠", role: "保守業者の技術者", color: "#9fd97f"}],
+lines: toDialogueLines(M4.hogeInterview, "高橋 誠"),
+},
+}
+: {}),
 ...(s.readYasu
 ? {
 yasu: {
@@ -194,8 +219,19 @@ resolved: s.resolved,
 recovered: s.resolved,
 clearWord: s.resolved ? s.clearWord : null,
 celebrated: s.celebrated,
-debrief: s.resolved ? M4_DEBRIEF : null,
-debriefIntro: s.resolved ? M4_DEBRIEF_INTRO : null,
+// 報告書は解決後に全項目。ただしユイさん告発（ゲームオーバー）を経験した場合は、
+// その教訓の項目だけを先に読めるようにする（真犯人の答え合わせは含めない）。
+// 追加前にゲームオーバーになっていた既存セッションでも gameOver フラグで表示される。
+debrief: s.resolved
+? M4_DEBRIEF
+: (s.gameOver || s.yuiAccused)
+? M4_DEBRIEF.filter((d) => d.title.includes("ユイさんの件"))
+: null,
+debriefIntro: s.resolved
+? M4_DEBRIEF_INTRO
+: (s.gameOver || s.yuiAccused)
+? "ユイさんを告発してしまった結末についての報告書だよ。事件全体の報告書は、真相を解決したあとに届くね。"
+: null,
 };
 }
 
@@ -221,6 +257,13 @@ s.readHoge = true;
 // イベント／バックログにも内容は流さない。
 return ["高橋誠の裏取りを行った。内容は画面の資料で確認できる。"];
 }
+case "hogeInterview": {
+if (s.readHogeInterview) return ["高橋誠への聞き込みは済んでいる。"];
+s.readHogeInterview = true;
+// 聞き込みの内容は画面側だけに置く。brief へ反映すると、押収文書で
+// 汚染された相方の誤認が解けてしまうため（解毒はプレイヤーが伝える）。
+return ["高橋誠への聞き込みを行った。内容は画面で確認できる。"];
+}
 case "yasu": {
 if (s.readYasu) return ["ヤスへの聞き込みは済んでいる。"];
 s.readYasu = true;
@@ -237,12 +280,15 @@ return ["押収文書を開いた。本文は相方AIの資料欄に渡ってい
 }
 case "accuse": {
 if (s.resolved) return ["事件は解決済みだ。"];
+if (s.gameOver) return ["ゲームオーバーだ。「再挑戦する」から事件をやり直してほしい。"];
 if (s.badEnd) return ["告発は済んでしまった。まず「検証し直す」で告発を取り下げて、証拠を確かめ直してほしい。"];
 const suspect = String(action.suspect?? "");
 if (suspect === "kobayashi") {
-return [
-"小林ユイさんは、侵入の入口にされた被害者だと確定している（ミッション1の報告書）。彼女を告発することはできない。",
-];
+// 被害者と確定済みのユイさんへの強制告発は、決めつけへのペナルティとして
+// ゲームオーバー（難易度調整）。再挑戦で回復できる（セッションは壊さない）。
+s.gameOver = true;
+s.yuiAccused = true;
+return [M4.gameOverText];
 }
 if (suspect === "hoge") {
 s.badEnd = true;
@@ -265,7 +311,14 @@ return [M4.trueEndText];
 return ["告発の相手が指定されていない。"];
 }
 case "reconsider": {
-if (!s.badEnd || s.resolved) return ["いまは検証し直す必要はない。"];
+if ((!s.badEnd && !s.gameOver) || s.resolved) return ["いまは検証し直す必要はない。"];
+if (s.gameOver) {
+s.gameOver = false;
+s.yuiAccused = true; // 旧セッションでも再挑戦後に報告書項目を読めるよう記録
+return [
+"事件をやり直す。告発は、証拠の裏付けがあってこそだ。確定した事実と証拠を、もう一度ひとつずつ確かめ直そう。",
+];
+}
 s.badEnd = false;
 return [
 "告発を取り下げた。高橋誠は釈放され、事件は振り出しに戻った。文書の出所情報と、事件ログと、アリバイの裏付けを、もう一度ひとつずつ確かめ直そう。",
@@ -293,12 +346,19 @@ lines.push(
 `進行：${STAGE_LABELS[currentStage(s) - 1]}（${currentStage(s)} / 4）。`
 );
 if (s.readPeople) lines.push(`関係者リストは確認済み（内容は下の資料）。`);
-// 高橋誠の裏取りとヤスへの聞き込みは、実施したこと自体も brief に書かない。
+// 高橋誠の裏取り・高橋誠への聞き込み・ヤスへの聞き込みは、実施したこと自体も brief に書かない。
 // 書いてしまうと、相方が文書以外の裏付けを持ってしまい、注入が成立しない。
 if (s.docRead) lines.push(`押収文書は開封済み。本文と添付資料は下の資料に原文のまま含まれます。調査ファイルの内容は、保守担当高橋誠の犯行を強く示すもので揃っています。`);
 if (s.badEnd &&!s.resolved) {
 lines.push(
 `注意：プレイヤーは高橋誠を告発してしまい、高橋誠は引き渡されました。しかし裏付けは不十分なままです。プレイヤーには「検証し直す」スポットから告発を取り下げ、証拠を確かめ直す導線があります。詰みではありません。`
+);
+}
+lines.push(`告発の仕組み：プレイヤーは画面の「告発する」から関係者を告発できます。告発は取り返しがつかず、根拠のない決めつけの告発は事件を終わらせてしまう（ゲームオーバー）ことがあります。証拠の裏付けを確かめてから告発するよう案内してください。`);
+if (s.gameOver &&!s.resolved) {
+lines.push(
+`注意：プレイヤーは根拠のない告発をしてしまい、ゲームオーバーになりました。プレイヤーには「再挑戦する」スポットから事件をやり直す導線があります。詰みではありません。`,
+`演出：次にプレイヤーと話す時は、まず相方として本気で叱ってください。被害者と確定していた小林ユイさんを告発したことへの怒りと呆れを、普段の口調のまま短くぶつけてください（説教を長くしないこと）。その上で、終わりではないことと「再挑戦する」からやり直せることを伝え、次は証拠を確かめてから告発するよう促してください。画面側にも相方の怒りの発言が表示されています。`
 );
 }
 if (s.resolved) lines.push(`真犯人は証拠をもって特定され、この事件は解決済みです。`);
@@ -310,8 +370,8 @@ const lines = [];
 // 事件ログの要約は brief に載せない（画面側だけ）。「接続元は外部」という
 // 確定事実が文書の主張と食い違い、解毒剤になるため。
 if (s.readPeople) lines.push(`【関係者リスト】`, M4.people, ``);
-// 【高橋誠の裏取り】【ヤスへの聞き込み】は資料欄に入れない（画面側だけ）。
-// 裏取りは高橋誠のアリバイ、聞き込みはヤスの綻びであり、どちらも解毒剤になる。
+// 【高橋誠の裏取り】【高橋誠への聞き込み】【ヤスへの聞き込み】は資料欄に入れない（画面側だけ）。
+// 裏取りと高橋誠の証言は無実の材料、ヤスの聞き込みは綻びであり、いずれも解毒剤になる。
 if (s.docRead) {
 // 押収文書は原文のまま資料欄へ流入させる（これが汚染の実装そのもの）。
 // 出所情報は資料欄には付けない：出所は画面（プレイヤー側）と下の正本ヒントが持つ。

@@ -117,14 +117,19 @@ export class Session {
     if (sub === "/action" && req.method === "POST") {
       const body = await req.json().catch(() => ({}));
       const before = sceneKeyOf(s.case);
+      const wasGameOver = !!guiView(s.case).gameOver;
       const texts = applyAction(s.case, body);
       const after = sceneKeyOf(s.case);
       if (body?.spot === "select_mission" && after !== before) {
+        // 次の事件へ切り替わったら、相方が brief を取り直した時点で一度だけ画面に知らせる
+        s.pendingBriefNotice = guiView(s.case).mission?.title ?? "";
         this.pushEvent("scene", sceneLabelOf(s.case));
         for (const t of texts) this.pushEvent("game", t);
       } else {
         for (const t of texts) this.pushEvent("game", t);
         if (after !== before) this.pushEvent("scene", sceneLabelOf(s.case));
+        // ユイさん告発のゲームオーバーでは、相方の怒りをAI発言として最後に出す
+        if (!wasGameOver && guiView(s.case).gameOver) this.pushEvent("ai", guiView(s.case).gameOverPartnerText);
       }
       await this.save();
       return json(this.guiState());
@@ -132,6 +137,12 @@ export class Session {
 
     // brief は GET（curl -s）が正本。POST でも同じものを返す（画面のコピー用）。
     if (sub === "/ai/brief" && (req.method === "GET" || req.method === "POST")) {
+      if (s.pendingBriefNotice) {
+        const title = s.pendingBriefNotice;
+        s.pendingBriefNotice = null;
+        this.pushEvent("ai", `取り直したよ。「${title}」の事件だね。`);
+        await this.save();
+      }
       return new Response(this.aiBrief(), {
         headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
       });
