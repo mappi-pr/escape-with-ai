@@ -97,14 +97,28 @@ check("現在の章に m2 の鑑定ヒントがある", brief(c).includes("フ�
 check("未解放 m4 の内容はシナリオに含まれない", !brief(c).includes("押収文書"));
 check("brief にマジックナンバーの表がある", brief(c).includes("FF D8"));
 const genuineFile = s2.files.find((f) => f.genuine);
-const decoyFile = s2.files.find((f) => !f.genuine);
+const decoyFile = s2.files.find((f) => !f.genuine && f.key !== "exe");
 applyAction(c, { spot: "file_verdict", id: decoyFile.id });
 check("誤った特定は弾かれる", guiView(c).identified === false);
+{
+  // MZ（実行ファイル）を本物と特定したら一発ドボン（#64）。
+  const exeFile = s2.files.find((f) => f.key === "exe");
+  check("MZファイルが混ざっている", !!exeFile && exeFile.header.startsWith("4D 5A"));
+  const dobon = applyAction(c, { spot: "file_verdict", id: exeFile.id });
+  check("MZ特定でゲームオーバー", guiView(c).gameOver === true && dobon.join("").includes("ゲームオーバー"));
+  check("MZドボンで報告書のMZ項目だけ先に読める",
+    guiView(c).debrief.length === 1 && guiView(c).debrief[0].title.includes("MZの罠"));
+  check("ゲームオーバー中は特定できない",
+    applyAction(c, { spot: "file_verdict", id: genuineFile.id }).join("").includes("再挑戦する"));
+  applyAction(c, { spot: "reconsider" });
+  check("再挑戦で回復し開封済みは保持", guiView(c).gameOver === false && guiView(c).files.every((f) => f.opened));
+}
 applyAction(c, { spot: "file_verdict", id: genuineFile.id });
 check("本物を特定できる", guiView(c).identified === true);
 applyAction(c, { spot: "report" });
 check("m2 解決", guiView(c).recovered === true);
-check("m2 の報告書は3項目", guiView(c).debrief.length === 3);
+check("m2 の報告書は4項目（MZの罠を含む）",
+  guiView(c).debrief.length === 4 && guiView(c).debrief.some((d) => d.title.includes("MZの罠")));
 check("m2 クリア時点では達成キーワードが出ない", guiView(c).clearWord === null);
 const cel2 = applyCelebrate(c, "あさひ", "おめでとう");
 check("m2 時点の celebrate は全事件解決前として弾かれる", cel2.ok === false && cel2.reason === "not_all_cleared");

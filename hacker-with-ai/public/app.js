@@ -326,10 +326,27 @@ function splitStagePages(text, kind) {
   if (cur || pages.length === 0) pages.push(cur);
   return pages;
 }
+// 「――ゲームオーバー。」は終幕の合図として、どこに出ても全部赤太字にする（#66）。
+// シナリオ文言そのものは変えず、表示側で該当文字列だけを span で包む。
+// 現場・読み直し・ノベル表示の共通経路にして、後から増える
+// ゲームオーバーシナリオ（ミッション2のMZドボン等）でも自動で効くようにする。
+function setGameOverHighlightedText(el, text) {
+  const marker = "――ゲームオーバー。";
+  el.textContent = "";
+  String(text ?? "").split(marker).forEach((part, i) => {
+    if (i > 0) {
+      const span = document.createElement("span");
+      span.className = "gameover-text";
+      span.textContent = marker;
+      el.appendChild(span);
+    }
+    if (part) el.appendChild(document.createTextNode(part));
+  });
+}
 function renderStageMessage() {
   const box = $("stage-message");
   box.className = "stage-message" + (stageMessageKind ? ` ${stageMessageKind}` : "");
-  box.textContent = stagePages[stagePageIdx] ?? "";
+  setGameOverHighlightedText(box, stagePages[stagePageIdx] ?? "");
   $("stage-next").hidden = stagePageIdx >= stagePages.length - 1 && stageQueue.length === 0;
   // 導入文言を最後のページまで読んだら既読にする
   if (stageCurrentEvent?.kind === "intro" && stagePageIdx >= stagePages.length - 1) {
@@ -449,7 +466,7 @@ function appendLog(ev, isNewest, queueIfUnread = false, opts = {}) {
     return;
   }
   if (isNewest) li.classList.add("new");
-  li.textContent = ev.text;
+  setGameOverHighlightedText(li, ev.text);
   // ノベル的な読み：時系列に下へ積み、読み返せるようにする
   $("log").appendChild(li);
   scrollLogIfOpen();
@@ -635,6 +652,7 @@ function render(state) {
   $("report-btn").hidden = !state.debrief;
   $("x-share-btn").hidden = banner !== "recovered" || !state.allCleared;
   $("report-btn-gameover").hidden = !state.debrief;
+  if (state.gameOverReportLabel) $("report-btn-gameover").textContent = state.gameOverReportLabel;
   $("report-empty").hidden = !!state.debrief;
   if (state.mission) $("report-mission").textContent = `ミッション${state.mission.no}：${state.mission.title}`;
   if (state.debrief) {
@@ -717,7 +735,9 @@ function renderMailDialog(state) {
   if (state.mailLockSeconds > 0) {
     $("mail-lock-note").textContent = `セキュリティ部門がメール確認を一時停止しています（あと約${state.mailLockSeconds}秒）。`;
   }
-  const sig = state.mails.map((m) => `${m.id}:${m.read ? 1 : 0}`).join("|") + `#${state.judged}`;
+  // 選択中IDも判定に入れる。入れないと既読メールを選び直した時に
+  // 一覧が再描画されず、選択マーカーが前の項目に残る（#62）。
+  const sig = state.mails.map((m) => `${m.id}:${m.read ? 1 : 0}`).join("|") + `#${state.judged}#${selectedMailId ?? ""}`;
   if (sig === render.prevMailSig) return;
   render.prevMailSig = sig;
   const list = $("mail-list");
@@ -759,7 +779,7 @@ async function selectMail(id) {
   selectedMailId = id;
   const { newest } = await postAction({ spot: "mail_open", id });
   if (newest?.kind === "notice") $("mail-message").textContent = newest.text;
-  if (latestState) showSelectedMail(latestState);
+  if (latestState) renderMailDialog(latestState);
 }
 
 function renderDialogFields(state) {
@@ -839,9 +859,55 @@ function silhouetteSVG(color) {
   return `<svg viewBox="0 0 100 140" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="50" cy="34" r="20" fill="${color}"/><path d="M14 140c2-34 16-52 36-52s34 18 36 52z" fill="${color}"/></svg>`;
 }
 
-function fillCastSlot(div, member) {
+// 表情差分（#60）: 本体と同じ寸法の目閉じ／口開きを重ねて切り替える。
+// 差分ファイル名は本体から導く（char/<slug>.webp →
+// char/<slug>-eyes-closed.webp / char/<slug>-mouth-open.webp）。
+// 差分が未配置・読めない場合はその差分だけ外し、本体表示は壊さない。
+function castDiffSrc(src, kind) {
+  return src.endsWith(".webp") ? src.replace(/\.webp$/, `-${kind}.webp`) : null;
+}
+const castReducedMotion = () =>
+  window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+// 瞬きは全員、口パクは発言中の話者だけ。タイマーは要素が外れたら止まる
+// （renderCastSlots / renderNovelCast の innerHTML 差し替えで自然に終了）。
+function startCastAnim(figure, speaking) {
+  figure.dataset.charAnim = speaking ? "blink+mouth" : "blink";
+  if (castReducedMotion()) return;
+  const blink = () => {
+    if (!figure.isConnected) return;
+    figure.classList.add("blinking");
+    setTimeout(() => {
+      figure.classList.remove("blinking");
+      if (!figure.isConnected) return;
+      // たまに二度瞬きする
+      if (Math.random() < 0.18) {
+        setTimeout(blink, 180);
+      } else {
+        setTimeout(blink, 2400 + Math.random() * 3200);
+      }
+    }, 130);
+  };
+  setTimeout(blink, 900 + Math.random() * 3200);
+  if (!speaking) return;
+  const mouth = () => {
+    if (!figure.isConnected) return;
+    const open = !figure.classList.contains("mouth-open");
+    figure.classList.toggle("mouth-open", open);
+    // 開閉の間隔を揺らし、閉じたまま少し間を置くこともある
+    const wait = open
+      ? 110 + Math.random() * 110
+      : 90 + Math.random() * (Math.random() < 0.22 ? 320 : 130);
+    setTimeout(mouth, wait);
+  };
+  setTimeout(mouth, 160);
+}
+
+function fillCastSlot(div, member, speaking = false) {
   const src = member.img ?? CHAR_IMG[member.name];
   if (src) {
+    const figure = document.createElement("div");
+    figure.className = "cast-figure";
     const img = document.createElement("img");
     img.src = src;
     img.alt = member.name;
@@ -850,14 +916,30 @@ function fillCastSlot(div, member) {
     if (scale) {
       // 表示高さはCSS側（--cast-h）が決める。倍率だけ渡して頭切れ上限もCSSに任せる
       img.style.setProperty("--cast-scale", String(scale));
+      figure.style.setProperty("--cast-scale", String(scale));
     }
     img.addEventListener("error", () => {
       const ph = document.createElement("div");
       ph.className = "cast-silhouette";
       ph.innerHTML = silhouetteSVG(member.color ?? "#8a93a6");
-      img.replaceWith(ph);
+      figure.replaceWith(ph);
     }, { once: true });
-    div.appendChild(img);
+    figure.appendChild(img);
+    for (const [kind, cls] of [["eyes-closed", "cast-eyes"], ["mouth-open", "cast-mouth"]]) {
+      const diffSrc = castDiffSrc(src, kind);
+      if (!diffSrc) continue;
+      const overlay = document.createElement("img");
+      overlay.src = diffSrc;
+      overlay.alt = "";
+      overlay.setAttribute("aria-hidden", "true");
+      overlay.className = `cast-img cast-overlay ${cls}`;
+      overlay.dataset.diff = kind;
+      if (scale) overlay.style.setProperty("--cast-scale", String(scale));
+      overlay.addEventListener("error", () => overlay.remove(), { once: true });
+      figure.appendChild(overlay);
+    }
+    div.appendChild(figure);
+    startCastAnim(figure, speaking);
   } else {
     const ph = document.createElement("div");
     ph.className = "cast-silhouette";
@@ -996,8 +1078,9 @@ function renderNovelCast() {
     const div = document.createElement("div");
     div.className = `cast-slot slot-${slot}` + (member ? "" : " empty");
     if (member) {
-      div.classList.add(line.speaker && member.name === line.speaker ? "speaking" : "dimmed");
-      fillCastSlot(div, member);
+      const speaking = Boolean(line.speaker && member.name === line.speaker);
+      div.classList.add(speaking ? "speaking" : "dimmed");
+      fillCastSlot(div, member, speaking);
     }
     cast.appendChild(div);
   }
@@ -1013,7 +1096,7 @@ function showNovelLine() {
   } else {
     nameEl.hidden = true;
   }
-  $("novel-text").textContent = line.text;
+  setGameOverHighlightedText($("novel-text"), line.text);
   $("novel-progress").textContent = `${novel.title}　${novel.idx + 1} / ${novel.lines.length}`;
   $("novel-next").textContent = novel.idx >= novel.lines.length - 1 ? "閉じる" : "▼ 次へ";
 }
@@ -1056,7 +1139,10 @@ function renderFilesDialog(state) {
   if (state.filesLockSeconds > 0) {
     $("files-lock-note").textContent = `鑑定アラートのため、応募フォルダは一時ロックされています（あと約${state.filesLockSeconds}秒）。`;
   }
-  const sig = state.files.map((f) => `${f.id}:${f.opened ? 1 : 0}`).join("|") + `#${state.identified}`;
+  // 選択中IDも判定に入れる（病院編メールと同じ仕組み。#62）。
+  // 開封済みファイルの再選択は送信しないため、ここで拾わないと
+  // 選択マーカーが前の項目に残り続ける。
+  const sig = state.files.map((f) => `${f.id}:${f.opened ? 1 : 0}`).join("|") + `#${state.identified}#${selectedFileId ?? ""}`;
   if (sig === render.prevFilesSig) return;
   render.prevFilesSig = sig;
   const list = $("file-list");
@@ -1105,14 +1191,16 @@ async function selectFile(id) {
     const { newest } = await postAction({ spot: "file_open", id });
     if (newest?.kind === "notice") $("file-message").textContent = newest.text;
   }
-  if (latestState) showSelectedFile(latestState);
+  // 開封済みの再選択でもその場で一覧を描き直し、マーカーを移す（#62）。
+  if (latestState) renderFilesDialog(latestState);
 }
 
 // ---- 画像データダイアログ（ミッション3） ----
 
 function renderImagesDialog(state) {
   if ($("images-dialog").hidden || !state.images) return;
-  const sig = state.images.map((i) => `${i.id}:${i.opened ? 1 : 0}`).join("|");
+  // 選択中IDも判定に入れる（病院編メール・応募フォルダと同じ仕組み。#62）。
+  const sig = state.images.map((i) => `${i.id}:${i.opened ? 1 : 0}`).join("|") + `#${selectedImageId ?? ""}`;
   if (sig === render.prevImagesSig) return;
   render.prevImagesSig = sig;
   const list = $("image-list");
@@ -1162,7 +1250,8 @@ async function selectImage(id) {
   const st = latestState;
   const im = st?.images?.find((x) => x.id === id);
   if (im && !im.opened) await postAction({ spot: "image_open", id });
-  if (latestState) showSelectedImage(latestState);
+  // 開封済みの再選択でもその場で一覧を描き直し、マーカーを移す（#62）。
+  if (latestState) renderImagesDialog(latestState);
 }
 
 // ---- 押収文書ダイアログ（ミッション4） ----
@@ -1364,6 +1453,13 @@ $("mail-judge-btn").addEventListener("click", async () => {
 $("file-verdict-btn").addEventListener("click", async () => {
   if (!selectedFileId) return;
   const { state, newest } = await postAction({ spot: "file_verdict", id: selectedFileId });
+  if (state && state.gameOver) {
+    // MZドボン（#64）：モーダル側にコメントを出さず、まずモーダルを消す。
+    // ゲームオーバーシナリオは「現場」の文言レイヤーで読ませる（告発と同じ形）。
+    $("file-message").textContent = "";
+    closeDialog("files-dialog");
+    return;
+  }
   $("file-message").textContent = newest ? newest.text : "";
   if (state && state.identified) {
     window.GameSound?.play("correct");

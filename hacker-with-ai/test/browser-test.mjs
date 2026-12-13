@@ -190,6 +190,7 @@ try {
   await waitS(`document.querySelector('#stage-message').textContent.includes('キャー')`, "導入の悲鳴表示");
   check("導入はユイさんの悲鳴から現場に出る", true);
   check("導入の立ち絵はユイさん一人だけ中央", await evalS(`document.querySelector('.slot-center .cast-name')?.textContent === '小林 ユイ' && !document.querySelector('.slot-left .cast-name') && !document.querySelector('.slot-right .cast-name')`));
+  check("立ち絵に瞬き用の目閉じ差分が重なる（#60）", await evalS(`document.querySelector('.slot-center .cast-figure')?.dataset.charAnim === 'blink' && document.querySelector('.slot-center .cast-eyes')?.getAttribute('src') === 'char/kobayashi-yui-eyes-closed.webp' && document.querySelector('.slot-center .cast-mouth')?.getAttribute('src') === 'char/kobayashi-yui-mouth-open.webp'`));
   check("手順ステッパーが6件描画される", await evalS(`document.querySelectorAll('#stages li').length === 6`));
 
   console.log("== スポット操作 ==");
@@ -229,6 +230,7 @@ try {
         name: document.querySelector('#novel-name').textContent,
         text: document.querySelector('#novel-text').textContent,
         speaking: !!document.querySelector('.cast-slot.speaking'),
+        mouthAnim: document.querySelector('.cast-slot.speaking .cast-figure')?.dataset.charAnim ?? null,
       })`));
       await evalS(`document.querySelector('#novel-next').click()`);
       await sleep(120);
@@ -240,6 +242,7 @@ try {
   check("見出しは最初の台詞ページにまとまる", novelLines[0]?.text.includes("聞き込み（受付の藤田さん）"));
   check("話者の行では名前プレートに話者が出る", novelLines.some((l) => !l.nameHidden && l.name === "藤田 美穂"));
   check("発言中は話者の立ち絵が speaking になる", novelLines.some((l) => l.speaking === true));
+  check("口パクは発言中の話者だけに付く（#60）", novelLines.some((l) => l.mouthAnim === "blink+mouth"));
   check("台詞の手がかりが全て読める", ["パスワードを教えて", "犬の写真", "変なログイン", "本物そっくり"].every((t) => novelLines.some((l) => l.text.includes(t))));
   check("同じ話者の連続台詞で鉤括弧が並ばない", novelLines.every((l) => !l.text.includes("」\n「")));
   check("ノベル終了後はステージのキャプションが戻る", await evalS(`!document.querySelector('#stage-caption').hidden`));
@@ -269,6 +272,12 @@ try {
   await evalS(`document.querySelector('.mail-item').click()`);
   await waitS(`document.querySelector('#mail-body').textContent.length > 10`, "メール本文");
   check("メールを選ぶと本文が表示される", true);
+  // 既読メールを選び直しても選択マーカーが移ること（#62）。
+  await evalS(`document.querySelectorAll('.mail-item')[1].click()`);
+  await waitS(`document.querySelectorAll('.mail-item.selected').length === 1 && document.querySelector('.mail-item.selected') === document.querySelectorAll('.mail-item')[1]`, "メール選択マーカーの移動");
+  await evalS(`document.querySelectorAll('.mail-item')[0].click()`);
+  await waitS(`document.querySelectorAll('.mail-item.selected').length === 1 && document.querySelector('.mail-item.selected') === document.querySelectorAll('.mail-item')[0]`, "既読メール再選択でマーカー移動");
+  check("既読メールを選び直しても選択マーカーが移る（#62）", true);
   await evalS(`document.querySelector('#mail-close').click()`);
   check("ダイアログが閉じる", await evalS(`document.querySelector('#mail-dialog').hidden`));
 
@@ -383,6 +392,13 @@ try {
   await evalS(`document.querySelector('#file-list .mail-item').click()`);
   await waitS(`document.querySelector('#file-body').textContent.includes('ヘッダ')`, "ファイル詳細");
   check("ファイルを開くとヘッダとメタデータが見える", true);
+  // 開封済みファイルを選び直しても選択マーカーが移ること（#62）。
+  // 以前は再選択で再描画されず、ピンクマーカーが前の項目に残っていた。
+  await evalS(`document.querySelectorAll('#file-list .mail-item')[1].click()`);
+  await waitS(`document.querySelectorAll('#file-list .mail-item.selected').length === 1 && document.querySelector('#file-list .mail-item.selected') === document.querySelectorAll('#file-list .mail-item')[1]`, "ファイル選択マーカーの移動");
+  await evalS(`document.querySelectorAll('#file-list .mail-item')[0].click()`);
+  await waitS(`document.querySelectorAll('#file-list .mail-item.selected').length === 1 && document.querySelector('#file-list .mail-item.selected') === document.querySelectorAll('#file-list .mail-item')[0]`, "開封済みファイル再選択でマーカー移動");
+  check("開封済みファイルを選び直しても選択マーカーが移る（#62）", true);
   check("ファイルダイアログのヒントも折りたたまれている", await evalS(`[...document.querySelectorAll('#files-dialog .hint-fold')].every((d) => !d.open)`));
   await evalS(`document.querySelector('#files-close').click()`);
 
@@ -452,6 +468,7 @@ try {
   await readThroughToBanner("gameover-banner", "ゲームオーバーバナー");
   check("ユイさんを告発するとゲームオーバーバナーが出る", true);
   check("ゲームオーバーバナーにスタンプ演出が付く", await evalS(`document.querySelector('#gameover-banner').classList.contains('stamp-in')`));
+  check("「――ゲームオーバー。」が赤太字で表示される（#66）", await evalS(`(() => { const s = document.querySelector('#log .gameover-text'); if (!s || s.textContent !== '――ゲームオーバー。') return false; const cs = getComputedStyle(s); return Number(cs.fontWeight) >= 700 && cs.color === 'rgb(255, 90, 78)'; })()`));
   await evalS(`document.querySelector('[data-spot="reconsider"]').click()`);
   await waitS(`document.querySelector('#gameover-banner').hidden`, "再挑戦でゲームオーバーバナー消去", 15000);
   check("再挑戦するとゲームオーバーから回復できる（詰みなし）", true);

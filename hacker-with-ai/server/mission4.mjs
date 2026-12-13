@@ -171,6 +171,7 @@ clearMessage: "事件解決！病院事件の真相が明らかになった。",
 badEnd: s.badEnd &&!s.resolved,
 gameOver: !!s.gameOver &&!s.resolved,
 gameOverPartnerText: s.gameOver &&!s.resolved? M4.partnerScoldText: null,
+gameOverReportLabel: "報告書を読む（ユイさんの件）",
 inventory: [
 ...(s.readCaselog? ["事件ログの要約"]: []),
 ...(s.readPeople? ["関係者リスト"]: []),
