@@ -2155,6 +2155,29 @@ input[type="text"]:focus, textarea:focus { outline: 2px solid rgba(179, 57, 46, 
   .badend-banner.stamp-in .banner-stamp { animation: none; }
 }
 
+/* ---- 詳細表示は見出し（ファイル名・差出人等）ごと白い枠の中へ（#57） ----
+   メール／応募ファイル／遺品の画像で平仄を合わせる。押収文書は
+   .doc-sheet で既に同じ形。枠はシート側が持ち、本文は二重枠にしない。 */
+.detail-sheet {
+  background: #fffdf6; border: 1px solid rgba(90, 70, 40, 0.4); border-radius: 0;
+  color: var(--ink); padding: 12px; margin: 0 0 12px;
+}
+.detail-sheet .mail-meta {
+  white-space: pre-line; line-height: 1.6;
+  padding-bottom: 8px; margin-bottom: 10px;
+  border-bottom: 1px dashed rgba(90, 70, 40, 0.35);
+}
+.detail-sheet .mail-body {
+  background: transparent; border: none; padding: 0; margin: 0;
+  min-height: 150px;
+}
+.detail-sheet .image-pixels .mail-body { min-height: 0; margin-top: 8px; }
+@media (max-width: 720px) {
+  .detail-sheet { padding: 10px; }
+  .detail-sheet .mail-body { min-height: 100px; }
+  .detail-sheet .image-pixels .mail-body { min-height: 0; }
+}
+
 /* ---- 立ち絵の動き（#60） ----
    本体に目閉じ／口開き差分（同寸法）を重ね、瞬き・口パクで切り替える。
    呼吸は figure 全体のごく小さい上下動。差分が無い間は本体だけが動く。 */
@@ -2190,26 +2213,3 @@ input[type="text"]:focus, textarea:focus { outline: 2px solid rgba(179, 57, 46, 
    「――ゲームオーバー。」だけを全部赤太字にする。現場・読み直し・
    ノベルはいずれも暗い文言レイヤーの上なので、明るい赤で読めるようにする。 */
 .gameover-text { color: #ff5a4e; font-weight: 700; }
-
-/* ---- 詳細表示は見出し（ファイル名・差出人等）ごと白い枠の中へ（#57） ----
-   メール／応募ファイル／遺品の画像で平仄を合わせる。押収文書は
-   .doc-sheet で既に同じ形。枠はシート側が持ち、本文は二重枠にしない。 */
-.detail-sheet {
-  background: #fffdf6; border: 1px solid rgba(90, 70, 40, 0.4); border-radius: 0;
-  color: var(--ink); padding: 12px; margin: 0 0 12px;
-}
-.detail-sheet .mail-meta {
-  white-space: pre-line; line-height: 1.6;
-  padding-bottom: 8px; margin-bottom: 10px;
-  border-bottom: 1px dashed rgba(90, 70, 40, 0.35);
-}
-.detail-sheet .mail-body {
-  background: transparent; border: none; padding: 0; margin: 0;
-  min-height: 150px;
-}
-.detail-sheet .image-pixels .mail-body { min-height: 0; margin-top: 8px; }
-@media (max-width: 720px) {
-  .detail-sheet { padding: 10px; }
-  .detail-sheet .mail-body { min-height: 100px; }
-  .detail-sheet .image-pixels .mail-body { min-height: 0; }
-}
