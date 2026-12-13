@@ -9,6 +9,12 @@
 // - BGMは場面で切り替える（日常／現場／緊張／解決）
 // - 初期状態は音なし。音声ボタンでオンにでき、状態はlocalStorageに保存
 // - 自動再生制限: AudioContextはユーザー操作（ボタン等）の後にだけ再開する
+// - iPhone対策: Web Audioは既定でサイレントスイッチに消される（ambient）。
+//   音を明示的にオンにした時だけ navigator.audioSession.type="playback"
+//   （Safari 16.4+）にしてメディア側へ寄せ、オフで "auto" に戻す。
+//   あわせて resume() の完了を待ってからBGM/SEを鳴らす（iOSでは
+//   resume直後はまだ suspended/interrupted で、従来はオン直後の音が
+//   捨てられ、BGMも極小音量＋緩いフェードで聞こえなかった）。
 // - 画面を離れている間（visibilitychange）は一時停止する
 (() => {
   const STORAGE_KEY = "sound-enabled";
@@ -33,7 +39,7 @@
       bass: [48, 45, 41, 43],
       melody: [72, 76, 74, 71, 69, 72, 74, 76],
       wave: "triangle",
-      level: 0.05,
+      level: 0.16,
     },
     field: {
       bpm: 76,
@@ -41,7 +47,7 @@
       bass: [45, 41, 43, 40],
       melody: [69, 72, 71, 67, 65, 69, 71, 72],
       wave: "sine",
-      level: 0.045,
+      level: 0.14,
     },
     tension: {
       bpm: 60,
@@ -49,7 +55,7 @@
       bass: [38, 37, 38, 34],
       melody: [62, 61, 62, 65, 62, 61, 58, 57],
       wave: "sine",
-      level: 0.04,
+      level: 0.13,
     },
     clear: {
       bpm: 84,
@@ -57,14 +63,30 @@
       bass: [48, 41, 45, 43],
       melody: [72, 76, 79, 76, 74, 72, 74, 76],
       wave: "triangle",
-      level: 0.045,
+      level: 0.15,
     },
   };
 
   const freq = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
 
+  // iPhoneのサイレントスイッチ対策（上記コメント参照）。
+  // 音をオンにした操作の中で、AudioContext生成より前に呼ぶ。
+  function claimPlaybackSession() {
+    try {
+      if ("audioSession" in navigator && navigator.audioSession.type !== "playback") {
+        navigator.audioSession.type = "playback";
+      }
+    } catch { /* 未対応環境では従来通り */ }
+  }
+  function releasePlaybackSession() {
+    try {
+      if ("audioSession" in navigator) navigator.audioSession.type = "auto";
+    } catch { /* 未対応環境では従来通り */ }
+  }
+
   function ensureContext() {
     if (ctx) return true;
+    claimPlaybackSession();
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return false;
     ctx = new AC();
@@ -81,6 +103,27 @@
     seGain.gain.value = 0.9;
     seGain.connect(master);
     return true;
+  }
+
+  let unlocked = false;
+  // ユーザー操作の中で呼ぶ: 生成＋無音バッファ再生＋resume。
+  // iOSは resume() が非同期で、完了前に鳴らした音は捨てられるため、
+  // 呼び出し側は戻り値のPromise完了後に鳴らすこと。
+  function unlock() {
+    if (!ensureContext()) return Promise.resolve(false);
+    claimPlaybackSession();
+    if (!unlocked) {
+      unlocked = true;
+      try {
+        const src = ctx.createBufferSource();
+        src.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+        src.connect(ctx.destination);
+        src.start(0);
+      } catch { /* 鳴らせなくても resume は試す */ }
+    }
+    if (ctx.state === "running") return Promise.resolve(true);
+    // "suspended" だけでなく iOS の "interrupted"（着信・画面ロック後）も再開する
+    return ctx.resume().then(() => ctx.state === "running").catch(() => false);
   }
 
   // 1音を鳴らす。type: oscillator波形、dur: 秒、vol: 最大音量
@@ -161,14 +204,27 @@
     }
   }
 
+  let bgmStarting = false;
   function startBgm() {
     if (!enabled || !ensureContext()) return;
-    if (ctx.state === "suspended") ctx.resume();
+    if (ctx.state !== "running") {
+      // resume完了前に小節を予約すると iOS で音が捨てられる／時刻がずれる。
+      // 完了してから改めて開始する（多重起動は bgmStarting で防ぐ）。
+      if (!bgmStarting) {
+        bgmStarting = true;
+        unlock().then((ok) => {
+          bgmStarting = false;
+          if (ok && enabled) startBgm();
+        });
+      }
+      return;
+    }
     const s = SCENES[scene];
     bgmGain.gain.cancelScheduledValues(ctx.currentTime);
-    bgmGain.gain.setTargetAtTime(s.level, ctx.currentTime, 0.8);
+    // オン直後に聞こえるよう、フェードは短く（従来 0.8 は数秒かかった）
+    bgmGain.gain.setTargetAtTime(s.level, ctx.currentTime, 0.25);
     if (!bgmTimer) {
-      nextBarAt = ctx.currentTime + 0.1;
+      nextBarAt = ctx.currentTime + 0.05;
       barIndex = 0;
       bgmTimer = setInterval(bgmTick, 200);
       bgmTick();
@@ -186,85 +242,97 @@
   // 場面切り替え。次の小節から新しい進行になり、音量も場面に合わせる。
   function setScene(next) {
     if (!SCENES[next] || next === scene) {
-      if (enabled && ctx && ctx.state === "running" && !bgmTimer) startBgm();
+      if (enabled && ctx && !bgmTimer) startBgm();
       return;
     }
     scene = next;
     barIndex = 0;
     if (enabled && ctx && bgmGain) {
-      bgmGain.gain.setTargetAtTime(SCENES[scene].level, ctx.currentTime, 0.8);
-      if (!bgmTimer && ctx.state === "running") startBgm();
+      if (ctx.state === "running") {
+        bgmGain.gain.setTargetAtTime(SCENES[scene].level, ctx.currentTime, 0.25);
+      }
+      if (!bgmTimer) startBgm();
     }
   }
 
   // ---- 効果音 ----
   const SE = {
-    page() { const t = ctx.currentTime; paperNoise(t, 0.1, 0.035); tone(88, t, 0.06, 0.02, "sine"); },
-    decide() { tone(76, ctx.currentTime, 0.09, 0.06, "triangle"); },
-    cancel() { tone(64, ctx.currentTime, 0.1, 0.05, "triangle"); },
+    page() { const t = ctx.currentTime; paperNoise(t, 0.1, 0.08); tone(88, t, 0.06, 0.05, "sine"); },
+    decide() { tone(76, ctx.currentTime, 0.09, 0.14, "triangle"); },
+    cancel() { tone(64, ctx.currentTime, 0.1, 0.11, "triangle"); },
     interview() {
       const t = ctx.currentTime;
-      paperNoise(t, 0.16, 0.05);
-      tone(79, t + 0.05, 0.25, 0.05, "sine");
-      tone(84, t + 0.14, 0.3, 0.04, "sine");
+      paperNoise(t, 0.16, 0.1);
+      tone(79, t + 0.05, 0.25, 0.11, "sine");
+      tone(84, t + 0.14, 0.3, 0.09, "sine");
     },
     evidence() {
       const t = ctx.currentTime;
-      [76, 81, 88].forEach((n, i) => tone(n, t + i * 0.07, 0.3, 0.05, "sine"));
+      [76, 81, 88].forEach((n, i) => tone(n, t + i * 0.07, 0.3, 0.11, "sine"));
     },
     correct() {
       const t = ctx.currentTime;
-      tone(72, t, 0.18, 0.07, "triangle");
-      tone(79, t + 0.11, 0.32, 0.07, "triangle");
+      tone(72, t, 0.18, 0.15, "triangle");
+      tone(79, t + 0.11, 0.32, 0.15, "triangle");
     },
     wrong() {
       const t = ctx.currentTime;
-      tone(62, t, 0.16, 0.05, "sine");
-      tone(58, t + 0.12, 0.24, 0.05, "sine");
+      tone(62, t, 0.16, 0.11, "sine");
+      tone(58, t + 0.12, 0.24, 0.11, "sine");
     },
     resolve() {
       // 短いファンファーレ＋スタンプ
       const t = ctx.currentTime;
       stampThud(t);
-      [60, 64, 67, 72].forEach((n, i) => tone(n, t + 0.08 + i * 0.13, 0.55, 0.08, "triangle"));
-      [67, 72, 76].forEach((n) => tone(n, t + 0.62, 0.9, 0.07, "triangle"));
+      [60, 64, 67, 72].forEach((n, i) => tone(n, t + 0.08 + i * 0.13, 0.55, 0.16, "triangle"));
+      [67, 72, 76].forEach((n) => tone(n, t + 0.62, 0.9, 0.14, "triangle"));
     },
     gameover() {
       const t = ctx.currentTime;
       stampThud(t);
-      [57, 53, 50, 45].forEach((n, i) => tone(n, t + 0.1 + i * 0.22, 0.6, 0.07, "sine"));
+      [57, 53, 50, 45].forEach((n, i) => tone(n, t + 0.1 + i * 0.22, 0.6, 0.14, "sine"));
     },
     badend() {
       const t = ctx.currentTime;
       stampThud(t);
-      tone(62, t + 0.1, 0.4, 0.06, "sine");
-      tone(58, t + 0.34, 0.7, 0.06, "sine");
+      tone(62, t + 0.1, 0.4, 0.13, "sine");
+      tone(58, t + 0.34, 0.7, 0.13, "sine");
     },
     partner() {
       const t = ctx.currentTime;
-      tone(84, t, 0.14, 0.045, "sine");
-      tone(79, t + 0.12, 0.2, 0.045, "sine");
+      tone(84, t, 0.14, 0.1, "sine");
+      tone(79, t + 0.12, 0.2, 0.1, "sine");
     },
     accuse() { stampThud(ctx.currentTime); },
   };
 
   function play(name) {
-    if (!enabled || !SE[name]) return;
-    if (!ensureContext()) return;
-    // 自動再生制限: 操作前（suspended）に鳴らそうとしない。
-    // 最初のユーザー操作で resume されるまで効果音は出さない。
-    if (ctx.state !== "running") return;
-    SE[name]();
+    if (!enabled || !SE[name] || !ctx) return;
+    // ctx が無い＝まだユーザー操作で初期化されていない。操作外で
+    // 生成すると iOS でロックされたままになるため、ここでは作らない。
+    if (ctx.state === "running") { SE[name](); return; }
+    // 操作直後で resume 待ちの場合は、完了してから鳴らす。
+    // ただし古い効果音が後から鳴らないよう、1秒以内のものだけ。
+    const at = Date.now();
+    unlock().then((ok) => {
+      if (ok && enabled && Date.now() - at < 1000) SE[name]();
+    });
   }
 
   function setEnabled(next) {
     enabled = !!next;
     try { localStorage.setItem(STORAGE_KEY, enabled ? "1" : "0"); } catch { /* 保存できなくても動く */ }
     if (enabled) {
-      startBgm();
-      play("decide");
+      // このクリックの中でセッション確保＋生成＋resumeし、完了後に鳴らす。
+      // 従来は resume完了前に play("decide") が捨てられていた。
+      unlock().then((ok) => {
+        if (!ok || !enabled) return;
+        startBgm();
+        SE.decide();
+      });
     } else {
       stopBgm();
+      releasePlaybackSession();
     }
     updateButton();
   }
@@ -295,7 +363,9 @@
       stopBgm();
       ctx.suspend();
     } else if (enabled) {
-      ctx.resume().then(startBgm);
+      // 復帰直後は interrupted のことがある。startBgm が resume を待つ。
+      // 操作なしで再開できない環境では次の pointerdown で再開する。
+      startBgm();
     }
   });
 
@@ -308,6 +378,7 @@
     setEnabled,
     toggle: () => setEnabled(!enabled),
     get enabled() { return enabled; },
+    get state() { return ctx ? ctx.state : "none"; },
     get scene() { return scene; },
   };
 })();
