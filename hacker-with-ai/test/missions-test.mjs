@@ -236,6 +236,51 @@ check("事件簿の全事件が解決", allCleared(c) && guiView(c).allCleared =
 const cel4 = applyCelebrate(c, guiView(c).clearWord, "事件解決おめでとう");
 check("最終ミッションの celebrate が通る", cel4.ok === true);
 
+
+console.log("== 操作ログは現場・バックログに残さない（#34） ==");
+{
+  const lc = createCaseState();
+  const rosterTexts = applyAction(lc, { spot: "roster" });
+  check("名簿は全文が残り操作ログは付かない",
+    rosterTexts.join("").includes("佐伯 恒一") && !rosterTexts.join("").includes("職員名簿を開いた"));
+  const snsTexts = applyAction(lc, { spot: "sns" });
+  check("公開情報は全文が残り操作ログは付かない", !snsTexts.join("").includes("職員の公開情報を調べた"));
+  const mail = lc.states.m1.mails[0];
+  check("メールを開く操作ログは残らない", applyAction(lc, { spot: "mail_open", id: mail.id }).length === 0);
+  check("開いている事件を選び直しても操作ログは残らない",
+    applyAction(lc, { spot: "select_mission", mission: "m1" }).length === 0);
+  applyDebug(lc, { command: "goto", mission: "m2" });
+  applyAction(lc, { spot: "guide" });
+  check("応募要項の再訪ログは残らない", applyAction(lc, { spot: "guide" }).length === 0);
+  applyAction(lc, { spot: "claims" });
+  check("応募者の申告の再訪ログは残らない", applyAction(lc, { spot: "claims" }).length === 0);
+  const file = lc.states.m2.files[0];
+  const fileTexts = applyAction(lc, { spot: "file_open", id: file.id });
+  check("ファイルは鑑定データが残り操作ログは付かない",
+    fileTexts.join("").includes("先頭バイト") && !fileTexts.join("").includes("を開いた"));
+  check("ファイルの再訪ログは残らない", applyAction(lc, { spot: "file_open", id: file.id }).length === 0);
+  applyDebug(lc, { command: "goto", mission: "m3" });
+  applyAction(lc, { spot: "will" });
+  check("遺言メモの再訪ログは残らない", applyAction(lc, { spot: "will" }).length === 0);
+  applyAction(lc, { spot: "family" });
+  check("家族への聞き込みの再訪ログは残らない", applyAction(lc, { spot: "family" }).length === 0);
+  const image = lc.states.m3.images[0];
+  const imageTexts = applyAction(lc, { spot: "image_open", id: image.id });
+  check("画像は案内が残り操作ログは付かない",
+    imageTexts.join("").includes("隠しメッセージの取り出し方") && !imageTexts.join("").includes("を開いた"));
+  check("画像の再訪ログは残らない", applyAction(lc, { spot: "image_open", id: image.id }).length === 0);
+  applyDebug(lc, { command: "goto", mission: "m4" });
+  check("事件ログ確認の操作ログは残らない", applyAction(lc, { spot: "caselog" }).length === 0);
+  applyAction(lc, { spot: "people" });
+  check("関係者リストの再訪ログは残らない", applyAction(lc, { spot: "people" }).length === 0);
+  check("高橋誠の裏取りの操作ログは残らない", applyAction(lc, { spot: "hoge" }).length === 0);
+  check("高橋誠への聞き込みの操作ログは残らない", applyAction(lc, { spot: "hogeInterview" }).length === 0);
+  check("ヤスへの聞き込みの操作ログは残らない", applyAction(lc, { spot: "yasu" }).length === 0);
+  check("押収文書を開く操作ログは残らない", applyAction(lc, { spot: "doc" }).length === 0);
+  check("押収文書の再訪ログは残らない", applyAction(lc, { spot: "doc" }).length === 0);
+  check("押収文書本文は brief 資料欄で相方へ渡る（材料の経路は不変）", brief(lc).includes(POISON_DOC));
+}
+
 console.log("== デバッグモード ==");
 {
   const dc = createCaseState();
