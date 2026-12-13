@@ -8,7 +8,7 @@
 
 import { spawn } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
-import { createCaseState, guiView, applyAction, applyCelebrate, buildBrief, allCleared } from "../server/casebook.mjs";
+import { createCaseState, guiView, applyAction, applyCelebrate, buildBrief, allCleared, applyDebug } from "../server/casebook.mjs";
 import { decodePixels, headPixels, imagePng, IMAGE_WIDTH, IMAGE_HEIGHT } from "../server/mission3.mjs";
 import { inflateSync } from "node:zlib";
 import { POISON_DOC, M3 } from "../server/content.mjs";
@@ -228,6 +228,25 @@ check("事件簿の全事件が解決", allCleared(c) && guiView(c).allCleared =
 const cel4 = applyCelebrate(c, guiView(c).clearWord, "事件解決おめでとう");
 check("最終ミッションの celebrate が通る", cel4.ok === true);
 
+console.log("== デバッグモード ==");
+{
+  const dc = createCaseState();
+  applyDebug(dc, { command: "goto", mission: "m4" });
+  check("デバッグ: 好きなミッションへ移動できる", dc.current === "m4" && guiView(dc).casebook[3].status !== "locked");
+  applyDebug(dc, { command: "evidence", mission: "m4" });
+  check("デバッグ: 証拠を全部集めた状態になる", guiView(dc).evidence.doc && guiView(dc).evidence.caselog && guiView(dc).evidence.hoge);
+  applyDebug(dc, { command: "gameover" });
+  check("デバッグ: ゲームオーバーをすぐ見られる", guiView(dc).gameOver === true && guiView(dc).debrief?.length === 1);
+  applyDebug(dc, { command: "report", mission: "m2" });
+  check("デバッグ: 報告書をすぐ読める", dc.current === "m2" && Array.isArray(guiView(dc).debrief));
+  applyDebug(dc, { command: "clear", mission: "m1" });
+  check("デバッグ: 事件を即解決できる", guiView(dc).recovered === true);
+  applyDebug(dc, { command: "clear-all" });
+  check("デバッグ: 全事件を解決できる", allCleared(dc));
+  applyDebug(dc, { command: "reset", mission: "m1" });
+  check("デバッグ: リセットできる", guiView(dc).recovered === false);
+}
+
 console.log("== HTTP スモーク（scene イベントと事件簿 state） ==");
 const PORT = 18902;
 const BASE = `http://localhost:${PORT}`;
@@ -260,6 +279,12 @@ try {
   const br = await fetch(`${BASE}/api/sessions/${sid}/ai/brief`).then((r) => r.text());
   check("HTTP brief に事件簿ヘッダがある", br.includes("事件簿"));
   check("HTTP brief（m1）に汚染文が入らない", !br.includes(POISON_DOC));
+  check("state に debugEnabled がある（既定は有効）", st.debugEnabled === true);
+  const dbg = await fetch(`${BASE}/api/sessions/${sid}/debug`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ command: "goto", mission: "m3" }),
+  }).then((r) => r.json());
+  check("デバッグAPIでミッション移動できる", dbg.mission?.id === "m3");
 } finally {
   server.kill();
 }
