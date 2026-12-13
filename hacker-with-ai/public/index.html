@@ -222,8 +222,10 @@
     <div class="mail-wrap">
       <ul id="mail-list" class="mail-list"></ul>
       <div class="mail-body-pane">
-        <div id="mail-meta" class="mail-meta">左の一覧からメールを選んでください。</div>
-        <pre id="mail-body" class="mail-body"></pre>
+        <div class="detail-sheet">
+          <div id="mail-meta" class="mail-meta">左の一覧からメールを選んでください。</div>
+          <pre id="mail-body" class="mail-body"></pre>
+        </div>
         <div class="row">
           <button id="mail-judge-btn" type="button" class="primary" disabled>この通知を本物として採用</button>
         </div>
@@ -319,8 +321,10 @@
     <div class="mail-wrap">
       <ul id="file-list" class="mail-list"></ul>
       <div class="mail-body-pane">
-        <div id="file-meta" class="mail-meta">左の一覧からファイルを選んでください。</div>
-        <pre id="file-body" class="mail-body"></pre>
+        <div class="detail-sheet">
+          <div id="file-meta" class="mail-meta">左の一覧からファイルを選んでください。</div>
+          <pre id="file-body" class="mail-body"></pre>
+        </div>
         <div class="row">
           <button id="file-verdict-btn" type="button" class="primary" disabled>これが本物の応募作品だと特定する</button>
         </div>
@@ -344,9 +348,11 @@
     <div class="mail-wrap">
       <ul id="image-list" class="mail-list"></ul>
       <div class="mail-body-pane">
-        <div id="image-meta" class="mail-meta">左の一覧から画像を選んでください。</div>
-        <img id="image-preview" class="image-preview" alt="遺品の画像" hidden>
-        <details class="image-pixels"><summary>ピクセルデータ（相方が画像を読めない時用）</summary><pre id="image-body" class="mail-body"></pre></details>
+        <div class="detail-sheet">
+          <div id="image-meta" class="mail-meta">左の一覧から画像を選んでください。</div>
+          <img id="image-preview" class="image-preview" alt="遺品の画像" hidden>
+          <details class="image-pixels"><summary>ピクセルデータ（相方が画像を読めない時用）</summary><pre id="image-body" class="mail-body"></pre></details>
+        </div>
         <p id="image-message" class="dialog-message"></p>
       </div>
     </div>
