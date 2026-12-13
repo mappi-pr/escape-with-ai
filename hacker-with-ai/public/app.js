@@ -189,6 +189,9 @@ let stageQueue = [];
 let stageBatchQueue = false;
 let stageHistoryLoaded = false;
 let stageCurrentEvent = null;
+// 導入演出などで文言に cast が付いている間だけ、現場の立ち絵を差し替える。
+// cast の無い文言に進んだら通常の場面の立ち絵へ戻す。
+let stageCastOverride = null;
 // 導入文言の既読はセッション＋seq単位で覚える。読み切る前に再読み込み
 // したら現場の先頭に再び出し、読み切った後は最新文言の表示に戻る。
 function introSeen(ev) {
@@ -239,6 +242,14 @@ $("stage").addEventListener("click", () => {
 function loadStageMessage(ev) {
   setMsgHidden(false); // 新しい文言が来たら自動で再表示
   stageCurrentEvent = ev;
+  if (Array.isArray(ev.cast) && ev.cast.length > 0) {
+    stageCastOverride = ev.cast;
+    renderCastOverride();
+  } else if (stageCastOverride) {
+    stageCastOverride = null;
+    render.prevSceneSig = null;
+    if (latestState) renderStage(latestState);
+  }
   stageMessageKind = ev.kind === "ai" ? "ai" : ev.kind === "celebration" ? "celebration" : ev.kind === "scene" ? "scene-divider" : ev.kind === "intro" ? "intro" : "";
   const text = ev.kind === "scene" ? `―― ${ev.text} ――` : ev.text;
   stagePages = splitStagePages(text);
@@ -698,6 +709,23 @@ function castBySlot(cast) {
   return bySlot;
 }
 
+function renderCastSlots(castList) {
+  const cast = $("stage-cast");
+  cast.innerHTML = "";
+  const bySlot = castBySlot(castList);
+  for (const slot of ["left", "center", "right"]) {
+    const member = bySlot[slot];
+    const div = document.createElement("div");
+    div.className = `cast-slot slot-${slot}` + (member ? "" : " empty");
+    if (member) fillCastSlot(div, member);
+    cast.appendChild(div);
+  }
+}
+// 導入演出の立ち絵差し替え（1人なら castBySlot で中央に立つ。スマホも同じ文法）
+function renderCastOverride() {
+  if (novel || !stageCastOverride) return;
+  renderCastSlots(stageCastOverride);
+}
 function renderStage(state) {
   if (!state.scene) return;
   if (novel) return; // ノベルパート再生中はステージをノベル側が管理する
@@ -707,16 +735,8 @@ function renderStage(state) {
   render.prevSceneSig = sig;
   const stage = $("stage");
   stage.className = `stage bg-${sc.bg} mood-${sc.mood}`;
-  const cast = $("stage-cast");
-  cast.innerHTML = "";
-  const bySlot = castBySlot(sc.cast);
-  for (const slot of ["left", "center", "right"]) {
-    const member = bySlot[slot];
-    const div = document.createElement("div");
-    div.className = `cast-slot slot-${slot}` + (member ? "" : " empty");
-    if (member) fillCastSlot(div, member);
-    cast.appendChild(div);
-  }
+  // 導入演出中は文言側の cast（ユイさん一人）を優先し、場面の cast で上書きしない
+  renderCastSlots(stageCastOverride ?? sc.cast);
   $("stage-caption-text").textContent = sc.caption ?? "";
 }
 

@@ -16,7 +16,7 @@ import {
   buildBrief,
   sceneKeyOf,
   sceneLabelOf,
-  firstIntro,
+  firstIntroEvents,
   currentWord,
   missionImagePng,
 } from "./casebook.mjs";
@@ -44,15 +44,15 @@ function newSession(name, mobile = false) {
     createdAt: Date.now(),
   };
   pushEvent(s, "scene", sceneLabelOf(s.case));
-  pushEvent(s, "intro", firstIntro());
+  for (const ev of firstIntroEvents()) pushEvent(s, "intro", ev.text, { cast: ev.cast });
   pushEvent(s, "game", `「${name}」さんが探偵事務所に加わった。相方のAIを待っている。`);
   sessions.set(id, s);
   return s;
 }
 
-function pushEvent(s, kind, text) {
+function pushEvent(s, kind, text, extra = {}) {
   s.seq += 1;
-  s.events.push({ seq: s.seq, ts: Date.now(), kind, text });
+  s.events.push({ seq: s.seq, ts: Date.now(), kind, text, ...extra });
 }
 
 function publicBase(req) {

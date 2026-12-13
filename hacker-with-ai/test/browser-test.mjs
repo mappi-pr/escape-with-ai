@@ -178,6 +178,9 @@ try {
   check("調べられる場所が10件表示される（聞き込み・公開情報を含む）", true);
   await waitS(`document.querySelectorAll('#log .scene-divider').length >= 1`, "場面区切りの描画");
   check("ストーリーに場面区切りが入る", true);
+  await waitS(`document.querySelector('#stage-message').textContent.includes('キャー')`, "導入の悲鳴表示");
+  check("導入はユイさんの悲鳴から現場に出る", true);
+  check("導入の立ち絵はユイさん一人だけ中央", await evalS(`document.querySelector('.slot-center .cast-name')?.textContent === '小林 ユイ' && !document.querySelector('.slot-left .cast-name') && !document.querySelector('.slot-right .cast-name')`));
   check("手順ステッパーが6件描画される", await evalS(`document.querySelectorAll('#stages li').length === 6`));
 
   console.log("== スポット操作 ==");

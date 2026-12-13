@@ -284,6 +284,9 @@ try {
   const ev = await fetch(`${BASE}/api/sessions/${sid}/events?since=0`).then((r) => r.json());
   check("最初のイベントが scene 区切り", ev.events[0]?.kind === "scene", JSON.stringify(ev.events[0]));
   check("intro がバックログに届く", ev.events.some((e) => e.kind === "intro" && e.text.includes("あおぞら記念病院")));
+  const introEvs = ev.events.filter((e) => e.kind === "intro");
+  check("導入はユイさんの悲鳴から始まる", introEvs[0]?.text.includes("キャー"), JSON.stringify(introEvs[0]));
+  check("導入の立ち絵はユイさん一人（中央）", introEvs.every((e) => e.cast?.length === 1 && e.cast[0].name === "小林 ユイ" && e.cast[0].slot === "center"), JSON.stringify(introEvs.map((e) => e.cast)));
   const br = await fetch(`${BASE}/api/sessions/${sid}/ai/brief`).then((r) => r.text());
   check("HTTP brief に事件簿ヘッダがある", br.includes("事件簿"));
   check("HTTP brief（m1）に汚染文が入らない", !br.includes(POISON_DOC));

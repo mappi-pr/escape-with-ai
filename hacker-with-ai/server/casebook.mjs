@@ -109,6 +109,15 @@ export function sceneLabelOf(c) {
 export function firstIntro() {
   return mission1.introText;
 }
+// セッション開始時の導入イベント列。冒頭演出（ユイさん一人・中央）から
+// 既存の導入文へつなげる。各イベントに cast を付け、現場の立ち絵を切り替える。
+export function firstIntroEvents() {
+  const cast = mission1.introCast ?? null;
+  return [
+    ...(mission1.introOpening ?? []).map((text) => ({ text, cast })),
+    { text: mission1.introText, cast },
+  ];
+}
 
 export function applyAction(c, action) {
   if (action?.spot === "select_mission") {
