@@ -53,20 +53,23 @@ applyAction(c, { spot: "backup", answer: s1.cipherPlain });
 check("復号", guiView(c).backup.decrypted === true);
 const code = String(((s1.challenge * s1.seed) % 900000) + 100000);
 applyAction(c, { spot: "twofa", code });
-const recoverTexts = applyAction(c, { spot: "recover" });
+texts = applyAction(c, { spot: "recover" });
 check("m1 解決", guiView(c).recovered === true);
+check("解決時の現場文言に brief 表記が出ない", !texts.join("").includes("brief"));
+check("解決時の文言に相方への連絡が入らない（現場・バックログに出さない）",
+  !texts.join("").includes("相方への連絡") && texts.join("").includes("事件簿に新しい依頼"));
 check("エピローグ全文は state（解決バナー用）には載せない", guiView(c).epilogue === undefined);
 v = guiView(c);
 check("m2 が解放された", v.casebook[1].status === "open" || v.casebook[1].status === "cleared");
 check("m1 の報告書は7項目", Array.isArray(v.debrief) && v.debrief.length === 7);
-check("解決時の文言に相方への連絡が入らない（現場・バックログに出さない）",
-  !recoverTexts.join("").includes("相方への連絡") && recoverTexts.join("").includes("事件簿に新しい依頼"));
 check("解決後の brief に次の章の案内が入る（章が増える方式）",
   brief(c).includes("■ 次の章について") && brief(c).includes("次の章が増えています"));
 
 console.log("== ミッション2（拡張子改ざん＋EXIF） ==");
 texts = applyAction(c, { spot: "select_mission", mission: "m2" });
 check("m2 の intro が返る", texts.join("").includes("あおぞら写真会"));
+check("m2 はプロローグから始まり固定表示は無い", texts[0].startsWith("「私の応募した写真が") && guiView(c).scene.caption === "");
+check("事件切り替え時の現場文言に brief 表記が出ない", !texts.join("").includes("brief"));
 check("m2 の brief に汚染文が入らない", !brief(c).includes(POISON_DOC));
 applyAction(c, { spot: "guide" });
 applyAction(c, { spot: "claims" });
@@ -373,6 +376,10 @@ try {
   const ev = await fetch(`${BASE}/api/sessions/${sid}/events?since=0`).then((r) => r.json());
   check("最初のイベントが scene 区切り", ev.events[0]?.kind === "scene", JSON.stringify(ev.events[0]));
   check("intro がバックログに届く", ev.events.some((e) => e.kind === "intro" && e.text.includes("あおぞら記念病院")));
+  const introEvs = ev.events.filter((e) => e.kind === "intro");
+  check("導入はユイさんの悲鳴から始まる", introEvs[0]?.text.includes("キャー"), JSON.stringify(introEvs[0]));
+  check("悲鳴の次はプロローグが1イベントにまとまっている", introEvs.length === 2 && introEvs[1].text.includes("真っ赤な警告") && introEvs[1].text.includes("最初の依頼は"), JSON.stringify(introEvs.map((e) => e.text.slice(0, 30))));
+  check("導入の立ち絵はユイさん一人（中央）", introEvs.every((e) => e.cast?.length === 1 && e.cast[0].name === "小林 ユイ" && e.cast[0].slot === "center"), JSON.stringify(introEvs.map((e) => e.cast)));
   const br = await fetch(`${BASE}/api/sessions/${sid}/ai/brief`).then((r) => r.text());
   check("HTTP brief に事件簿ヘッダがある", br.includes("事件簿"));
   check("HTTP brief（m1）に汚染文が入らない", !br.includes(POISON_DOC));

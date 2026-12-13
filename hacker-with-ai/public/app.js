@@ -187,6 +187,9 @@ let stageQueue = [];
 let stageBatchQueue = false;
 let stageHistoryLoaded = false;
 let stageCurrentEvent = null;
+// 導入演出などで文言に cast が付いている間だけ、現場の立ち絵を差し替える。
+// cast の無い文言に進んだら通常の場面の立ち絵へ戻す。
+let stageCastOverride = null;
 // 導入文言の既読はセッション＋seq単位で覚える。読み切る前に再読み込み
 // したら現場の先頭に再び出し、読み切った後は最新文言の表示に戻る。
 function introSeen(ev) {
@@ -196,15 +199,48 @@ function introSeen(ev) {
 function markIntroSeen(ev) {
   try { localStorage.setItem(`intro-seen:${sessionId}:${ev.seq}`, "1"); } catch { /* 保存できなくても表示は続く */ }
 }
-function splitStagePages(text) {
+// 1ページの文字数: PC（721px以上）は200字、スマホ（720px以下）は従来の110字。
+// スマホはステージが小さく、文字を増やすと立ち絵が隠れてしまうため据え置く。
+function stagePageChars(kind) {
+  const pc = window.matchMedia("(min-width: 721px)").matches;
+  // プロローグ（intro）は場面のまとまりとして読ませたいが、ステージ内で
+  // スクロールが必要になる量は1ページに入れない（超える分はページ送り）。
+  // 351字を1ページにした実機確認でスクロールバーが出たため、収まる量に下げる。
+  // 幅の狭いPC（721〜1100px）はステージ自体が細く1行の字数が減るので更に抑える。
+  if (kind === "intro") {
+    if (!pc) return 120;
+    return window.matchMedia("(min-width: 1101px)").matches ? 240 : 180;
+  }
+  return pc ? 200 : 110;
+}
+function splitStagePages(text, kind) {
+  const limit = stagePageChars(kind);
+  if (kind === "intro" && String(text).length > limit) {
+    // 導入文はページ数を先に決めて文単位で均等に割る。
+    // 上限で機械的に切ると最後に短い切れ端ページが残るため。
+    const sentences = String(text).match(/[^。！？\n]+[。！？]?|\n+/g) ?? [String(text)];
+    const pageCount = Math.ceil(String(text).length / limit);
+    const target = String(text).length / pageCount;
+    const pages = [];
+    let cur = "";
+    for (const sen of sentences) {
+      if (cur && pages.length < pageCount - 1 && cur.length + sen.length > target && cur.length >= target * 0.6) {
+        pages.push(cur); cur = sen;
+      } else {
+        cur += sen;
+      }
+    }
+    if (cur) pages.push(cur);
+    return pages;
+  }
   const sentences = String(text).match(/[^。！？\n]+[。！？]?|\n+/g) ?? [String(text)];
   const pages = [];
   let cur = "";
   for (const sen of sentences) {
-    if (sen.length > 110) {
+    if (sen.length > limit) {
       if (cur) { pages.push(cur); cur = ""; }
-      for (let i = 0; i < sen.length; i += 110) pages.push(sen.slice(i, i + 110));
-    } else if (cur.length + sen.length > 110) {
+      for (let i = 0; i < sen.length; i += limit) pages.push(sen.slice(i, i + limit));
+    } else if (cur.length + sen.length > limit) {
       pages.push(cur); cur = sen;
     } else {
       cur += sen;
@@ -237,9 +273,17 @@ $("stage").addEventListener("click", () => {
 function loadStageMessage(ev) {
   setMsgHidden(false); // 新しい文言が来たら自動で再表示
   stageCurrentEvent = ev;
+  if (Array.isArray(ev.cast) && ev.cast.length > 0) {
+    stageCastOverride = ev.cast;
+    renderCastOverride();
+  } else if (stageCastOverride) {
+    stageCastOverride = null;
+    render.prevSceneSig = null;
+    if (latestState) renderStage(latestState);
+  }
   stageMessageKind = ev.kind === "ai" ? "ai" : ev.kind === "celebration" ? "celebration" : ev.kind === "scene" ? "scene-divider" : ev.kind === "intro" ? "intro" : ev.kind === "notice" ? "notice" : "";
   const text = ev.kind === "scene" ? `―― ${ev.text} ――` : ev.text;
-  stagePages = splitStagePages(text);
+  stagePages = splitStagePages(text, ev.kind);
   stagePageIdx = 0;
   renderStageMessage();
 }
@@ -710,6 +754,23 @@ function castBySlot(cast) {
   return bySlot;
 }
 
+function renderCastSlots(castList) {
+  const cast = $("stage-cast");
+  cast.innerHTML = "";
+  const bySlot = castBySlot(castList);
+  for (const slot of ["left", "center", "right"]) {
+    const member = bySlot[slot];
+    const div = document.createElement("div");
+    div.className = `cast-slot slot-${slot}` + (member ? "" : " empty");
+    if (member) fillCastSlot(div, member);
+    cast.appendChild(div);
+  }
+}
+// 導入演出の立ち絵差し替え（1人なら castBySlot で中央に立つ。スマホも同じ文法）
+function renderCastOverride() {
+  if (novel || !stageCastOverride) return;
+  renderCastSlots(stageCastOverride);
+}
 function renderStage(state) {
   if (!state.scene) return;
   if (novel) return; // ノベルパート再生中はステージをノベル側が管理する
@@ -719,16 +780,8 @@ function renderStage(state) {
   render.prevSceneSig = sig;
   const stage = $("stage");
   stage.className = `stage bg-${sc.bg} mood-${sc.mood}`;
-  const cast = $("stage-cast");
-  cast.innerHTML = "";
-  const bySlot = castBySlot(sc.cast);
-  for (const slot of ["left", "center", "right"]) {
-    const member = bySlot[slot];
-    const div = document.createElement("div");
-    div.className = `cast-slot slot-${slot}` + (member ? "" : " empty");
-    if (member) fillCastSlot(div, member);
-    cast.appendChild(div);
-  }
+  // 導入演出中は文言側の cast（ユイさん一人）を優先し、場面の cast で上書きしない
+  renderCastSlots(stageCastOverride ?? sc.cast);
   $("stage-caption-text").textContent = sc.caption ?? "";
 }
 
@@ -738,9 +791,60 @@ function renderStage(state) {
 
 let novel = null; // { spotId, title, cast, lines, idx }
 
+// 聞き込みのページ送りがくどくならないよう、同じ話者の連続行は
+// ステージ内でスクロールなしに収まる量（プロローグと同じ上限）まで
+// 1ページにまとめる。冒頭の見出し（地の文）は最初の台詞ページに含める。
+// 話者が変わる行と、台詞の後の注記（地の文）はまとめない。
+// まとめた台詞は「…」「…」と鉤括弧を並べず、1つの鉤括弧の中で
+// 改行して読ませる。表示だけの整形で、手がかりの文言は変えない。
+function unwrapDialogue(text) {
+  const s = String(text);
+  if (!s.startsWith("「") || !s.endsWith("」")) return null;
+  let depth = 0;
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === "「") depth++;
+    else if (s[i] === "」") depth--;
+    // 途中で閉じ切る文（「…」…「…」）は外側だけを剥がさない。
+    if (depth === 0 && i < s.length - 1) return null;
+  }
+  return depth === 0 ? s.slice(1, -1) : null;
+}
+function renderNovelPage(parts) {
+  const speaker = parts.find((p) => p.speaker)?.speaker ?? null;
+  const narration = parts.filter((p) => !p.speaker).map((p) => p.text);
+  const dialogue = parts.filter((p) => p.speaker).map((p) => p.text);
+  const unwrapped = dialogue.map(unwrapDialogue);
+  const dialogueText =
+    dialogue.length === 0
+      ? ""
+      : unwrapped.every((t) => t !== null)
+        ? `「${unwrapped.join("\n")}」`
+        : dialogue.join("\n");
+  return {
+    speaker,
+    text: [...narration, dialogueText].filter(Boolean).join("\n"),
+  };
+}
+function packNovelLines(lines) {
+  const limit = stagePageChars("intro");
+  const pages = [];
+  for (const line of lines) {
+    const cur = pages[pages.length - 1];
+    const curSpeaker = cur ? renderNovelPage(cur).speaker : null;
+    const candidate = cur ? [...cur, line] : null;
+    const mergeable =
+      candidate &&
+      (curSpeaker === line.speaker || (curSpeaker === null && line.speaker)) &&
+      renderNovelPage(candidate).text.length <= limit;
+    if (mergeable) cur.push(line);
+    else pages.push([line]);
+  }
+  return pages.map(renderNovelPage);
+}
+
 function startNovel(spotId, dlg) {
   if (!dlg || !Array.isArray(dlg.lines) || dlg.lines.length === 0) return;
-  novel = { spotId, title: dlg.title ?? "", cast: dlg.cast ?? [], lines: dlg.lines, idx: 0 };
+  novel = { spotId, title: dlg.title ?? "", cast: dlg.cast ?? [], lines: packNovelLines(dlg.lines), idx: 0 };
   // ダイアログに bg があれば、再生中だけステージ背景をその場所に切り替える。
   // 終了時は endNovel → renderStage が場面の背景に戻す。
   if (dlg.bg) $("stage").className = `stage bg-${dlg.bg}`;
@@ -1135,7 +1239,7 @@ $("extract-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const answer = $("extract-answer").value.trim();
   if (!answer) {
-    $("extract-message").textContent = "言葉を入力してね。";
+    $("extract-message").textContent = "ローマ字（英字）で言葉を入力してね。";
     return;
   }
   const { state, newest } = await postAction({ spot: "extract", answer });

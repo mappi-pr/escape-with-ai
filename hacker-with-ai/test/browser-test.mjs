@@ -178,6 +178,9 @@ try {
   check("調べられる場所が10件表示される（聞き込み・公開情報を含む）", true);
   await waitS(`document.querySelectorAll('#log .scene-divider').length >= 1`, "場面区切りの描画");
   check("ストーリーに場面区切りが入る", true);
+  await waitS(`document.querySelector('#stage-message').textContent.includes('キャー')`, "導入の悲鳴表示");
+  check("導入はユイさんの悲鳴から現場に出る", true);
+  check("導入の立ち絵はユイさん一人だけ中央", await evalS(`document.querySelector('.slot-center .cast-name')?.textContent === '小林 ユイ' && !document.querySelector('.slot-left .cast-name') && !document.querySelector('.slot-right .cast-name')`));
   check("手順ステッパーが6件描画される", await evalS(`document.querySelectorAll('#stages li').length === 6`));
 
   console.log("== スポット操作 ==");
@@ -224,11 +227,12 @@ try {
     return seen;
   };
   const novelLines = await playNovel();
-  check("ノベルは全6行を送り終えると閉じる", novelLines.length === 6 && (await evalS(`document.querySelector('#novel-window').hidden`)));
-  check("地の文（見出し）では名前プレートが出ない", novelLines[0]?.nameHidden === true);
+  check("ノベルはまとめたページを送り終えると閉じる", novelLines.length >= 1 && novelLines.length <= 3 && (await evalS(`document.querySelector('#novel-window').hidden`)), `pages=${novelLines.length}`);
+  check("見出しは最初の台詞ページにまとまる", novelLines[0]?.text.includes("聞き込み（受付の藤田さん）"));
   check("話者の行では名前プレートに話者が出る", novelLines.some((l) => !l.nameHidden && l.name === "藤田 美穂"));
   check("発言中は話者の立ち絵が speaking になる", novelLines.some((l) => l.speaking === true));
-  check("台詞が1行ずつ送られる", novelLines.some((l) => l.text.includes("パスワードを教えて")));
+  check("台詞の手がかりが全て読める", ["パスワードを教えて", "犬の写真", "変なログイン", "本物そっくり"].every((t) => novelLines.some((l) => l.text.includes(t))));
+  check("同じ話者の連続台詞で鉤括弧が並ばない", novelLines.every((l) => !l.text.includes("」\n「")));
   check("ノベル終了後はステージのキャプションが戻る", await evalS(`!document.querySelector('#stage-caption').hidden`));
   const countInterviewLog = async () =>
     evalS(`(document.querySelector('#log').textContent.match(/情報システム課を名乗る人から電話/g) || []).length`);
@@ -265,7 +269,7 @@ try {
   check("ステージに場面キャプションがある", await evalS(`document.querySelector('#stage-caption').textContent.length > 5`));
   check("事件簿に4件の事件が並ぶ", await evalS(`document.querySelectorAll('.case-item').length === 4`));
   check("バックログに intro が残っている", await evalS(`document.querySelector('#log').textContent.includes('あおぞら記念病院')`));
-  check("intro が現場ステージに出ている", await evalS(`document.querySelector('#stage-message').textContent.includes('あおぞら記念病院')`));
+  check("導入の悲鳴がバックログに残っている", await evalS(`document.querySelector('#log').textContent.includes('キャー')`));
   check("スポットのヒントは全て折りたたまれている（デフォルト閉）",
     await evalS(`[...document.querySelectorAll('.spot-hint')].length >= 5 && [...document.querySelectorAll('.spot-hint')].every((d) => !d.open)`));
   check("キーワードのヒントも折りたたまれている（デフォルト閉）",

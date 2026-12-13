@@ -109,6 +109,20 @@ export function sceneLabelOf(c) {
 export function firstIntro() {
   return mission1.introText;
 }
+// セッション開始時の導入イベント列。冒頭演出（ユイさん一人・中央）から
+// 既存の導入文へつなげる。各イベントに cast を付け、現場の立ち絵を切り替える。
+export function firstIntroEvents() {
+  const cast = mission1.introCast ?? null;
+  const opening = mission1.introOpening ?? [];
+  if (opening.length === 0) return [{ text: mission1.introText, cast }];
+  // 悲鳴だけ単独ページにし、警告の描写以降は導入文と段落でつないで
+  // 1つのプロローグとしてまとめて読ませる。
+  const rest = [...opening.slice(1), mission1.introText].join("\n\n");
+  return [
+    { text: opening[0], cast },
+    { text: rest, cast },
+  ];
+}
 
 // 操作不可・前提条件・入力ミスを示す文言は、操作ログやモーダル資料全文とは別扱い。
 // 現場ステージにすぐ出し、バックログにも残すため kind="notice" で配信する（#34）。
@@ -182,7 +196,7 @@ export function applyAction(c, action) {
       c.opened[id] = true;
       return [
         MODULES[id].introText,
-        `（相方への声かけ）事件が切り替わったよ。相方に「次の事件だよ」と声をかけてあげて。相方が brief を取り直すと、新しい事件の内容に切り替わるよ。`,
+        `（相方への声かけ）事件が切り替わったよ。相方に「次の事件だよ」と声をかけてあげて。相方が新しい事件の資料を読み直すと、内容が切り替わるよ。`,
       ];
     }
     return []; // 操作ログは現場・バックログに残さない（#34）。場面区切り（scene）はサーバー側で出る

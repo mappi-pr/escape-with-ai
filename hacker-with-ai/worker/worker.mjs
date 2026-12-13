@@ -12,7 +12,7 @@ import {
   buildBrief,
   sceneKeyOf,
   sceneLabelOf,
-  firstIntro,
+  firstIntroEvents,
   currentWord,
   missionImagePng,
   eventKindForText,
@@ -62,9 +62,9 @@ export class Session {
     await this.ctx.storage.put("state", this.state);
   }
 
-  pushEvent(kind, text) {
+  pushEvent(kind, text, extra = {}) {
     this.state.seq += 1;
-    this.state.events.push({ seq: this.state.seq, ts: Date.now(), kind, text });
+    this.state.events.push({ seq: this.state.seq, ts: Date.now(), kind, text, ...extra });
   }
 
   guiState() {
@@ -101,7 +101,7 @@ export class Session {
         createdAt: Date.now(),
       };
       this.pushEvent("scene", sceneLabelOf(this.state.case));
-      this.pushEvent("intro", firstIntro());
+      for (const ev of firstIntroEvents()) this.pushEvent("intro", ev.text, { cast: ev.cast });
       this.pushEvent("game", `「${name}」さんが探偵事務所に加わった。相方のAIを待っている。`);
       await this.save();
       return json({ ok: true });

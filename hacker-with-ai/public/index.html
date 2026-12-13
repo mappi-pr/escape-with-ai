@@ -23,9 +23,12 @@
   <section id="view-join" class="join-wrap">
     <div class="panel join-panel">
       <h1 class="join-title">あすなろ探偵事務所へようこそ</h1>
-      <p class="lead">『あすなろ探偵事務所 〜いつものAIと〜』へようこそ。あなたといつものAIは、探偵事務所のコンビ。最初の依頼は病院から――「システムが何者かに乗っ取られたので、調べて取り戻してほしい」。<br>
-      あなたは現場担当の探偵として画面で資料やメールを調べたり、関係者に聞き込みをしたり。AIは解析と照合の相方です。専門知識はいりません。わからない言葉は、相方のAIにそのまま聞けます。<br>
-      ……実はこの調査の手つき、現実のセキュリティの考え方そのものなのです。</p>
+      <p class="lead">『あすなろ探偵事務所 〜いつものAIと〜』へようこそ。<br>
+      あなたといつものAIは、探偵事務所のコンビ。<br>
+      最初の依頼は病院から――「システムが何者かに乗っ取られたので、調べて取り戻してほしい」。<br>
+      あなたは現場担当の探偵として画面で資料やメールを調べたり、関係者に聞き込みをしたり。<br>
+      AIは解析と照合の相方です、専門知識はいりません。<br>
+      わからない言葉は、相方のAIにそのまま聞けます。</p>
 
       <ol class="steps">
         <li id="step1" class="step active">
@@ -45,7 +48,7 @@
           <span class="step-num">2</span>
           <div class="step-body">
             <h2>相方AIに参加プロンプトを貼る</h2>
-            <p class="note">いつも使っているAIとのチャットに、このプロンプトを貼ってください。相方が brief を取りに行って参加します。</p>
+            <p class="note">いつも使っているAIとのチャットに、このプロンプトを貼ってください。相方が事件の資料を取りに行って参加します。</p>
             <textarea id="prompt-text" rows="10" readonly placeholder="まず「調査を開始」を押してください"></textarea>
             <div class="row">
               <button id="copy-btn" type="button" disabled>プロンプトをコピー</button>
@@ -355,10 +358,11 @@
     </div>
     <form id="extract-form">
       <div class="row">
-        <input id="extract-answer" type="text" placeholder="抽出した言葉（英字）" autocomplete="off">
+        <input id="extract-answer" type="text" placeholder="読み取れた言葉をローマ字で入力" autocomplete="off" autocapitalize="characters" spellcheck="false">
         <button type="submit" class="primary">照合する</button>
       </div>
     </form>
+    <p class="note">写真から読み取れた言葉を、日本語に訳さずローマ字（英字）のまま入力してください。</p>
     <p class="note">3回間違えると1分ほどロックされます。</p>
     <details class="hint-fold">
       <summary>ヒント（見たい人だけ）</summary>

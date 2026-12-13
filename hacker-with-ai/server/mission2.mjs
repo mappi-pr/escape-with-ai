@@ -118,7 +118,7 @@ const mood = s.reported? "clear": lockLeft(s.filesLockedUntil) > 0? "alert": "no
 if (stage === 1) {
 return {
 key: "m2-s1", bg: "photo", mood,
-caption: "写真サークルのコンテストで「本物はどれか」を巡る揉め事。まずは要項と申告を確認しよう。",
+caption: "", // 固定表示は出さない。プロローグは導入シナリオ文で読む。目標文は事件簿側
 cast: [{ slot: "left", name: "大場 恒夫", role: "写真サークル「あおぞら写真会」主催", color: "#8fd0a0"}],
 };
 }
@@ -141,7 +141,7 @@ cast: [{ slot: "right", name: "田村 さくら", role: "応募者の一人", co
 }
 return {
 key: "m2-s4", bg: "photo", mood,
-caption: "鑑定結果を報告した。「事件の報告書」で答え合わせができる。",
+caption: "鑑定結果を報告した。",
 cast: [
 { slot: "left", name: "大場 恒夫", role: "写真サークル「あおぞら写真会」主催", color: "#8fd0a0"},
 { slot: "right", name: "田村 さくら", role: "応募者の一人", color: "#d98fb2"},
@@ -253,7 +253,7 @@ if (s.reported) return ["報告は済んでいる。事件は解決済みだ。"
 if (!s.identified) return ["本物の応募作品を特定してからでないと、報告はできない。"];
 s.reported = true;
 return [
-`依頼人の大場さんに鑑定結果を報告した。揉め事は収まり、コンテストは本物の作品で審査をやり直すことになった。事件解決！事件簿に次の依頼が開いている。`,
+`依頼人の大場に鑑定結果を報告した。揉め事は収まり、コンテストは本物の作品で審査をやり直すことになった。事件解決！事件簿に次の依頼が開いている。`,
 ];
 }
 default:
