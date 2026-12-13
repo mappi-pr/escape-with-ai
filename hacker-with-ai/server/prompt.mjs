@@ -21,7 +21,7 @@
 
 import { GAME } from "./content.mjs";
 
-const TITLE = `『${GAME.workingTitle}』（${GAME.titleNote}）`;
+const TITLE = `『${GAME.title}』`;
 
 // PoC（escape-with-ai）の「接続のしかた」をほぼそのまま移植したもの。
 // 要点は「選ばせるより先に実行させる」：最初の一手で curl を打たせ、
