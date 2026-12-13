@@ -535,8 +535,8 @@ function fillCastSlot(div, member) {
     img.className = "cast-img";
     const scale = CHAR_SCALE[member.name];
     if (scale) {
-      img.style.height = `${Math.round(190 * scale)}px`;
-      img.style.maxHeight = "none";
+      // 表示高さはCSS側（--cast-h）が決める。倍率だけ渡して頭切れ上限もCSSに任せる
+      img.style.setProperty("--cast-scale", String(scale));
     }
     img.addEventListener("error", () => {
       const ph = document.createElement("div");

@@ -718,3 +718,36 @@ button { border-radius: 10px; }
 .stage { border-radius: 14px; border-color: rgba(201, 168, 106, 0.35); }
 .join-panel { background: rgba(23, 20, 29, 0.72); border: 1px solid rgba(201, 168, 106, 0.25); border-radius: 16px; padding: 22px; }
 .join-title { font-family: var(--msg-font); letter-spacing: 0.08em; color: #f2e7cf; }
+
+/* ---- 立ち絵を大きく（広くなったステージに合わせて） ----
+   素材は760px高で解像度は十分。表示高さはステージ高さの84%を目安にし、
+   名前・役割ラベル分（約72px）を残す。中村 健の1.15倍は --cast-scale で維持し、
+   上限はラベル分を引いた高さで頭が切れないようにする。 */
+.stage {
+  --stage-h: clamp(540px, 70vh, 660px);
+  --cast-h: calc(var(--stage-h) * 0.84);
+  height: var(--stage-h);
+  min-height: 540px;
+}
+.stage-cast { padding: 10px 12px 0; }
+.cast-img {
+  height: min(calc(var(--cast-h) * var(--cast-scale, 1)), calc(var(--stage-h) - 72px)) !important;
+  max-height: none !important;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+.cast-silhouette svg {
+  height: var(--cast-h);
+  width: auto;
+}
+@media (max-width: 720px) {
+  /* スマホは固定ステージが画面を圧迫しない範囲で。立ち絵はステージ高さの76% */
+  .stage {
+    --stage-h: min(50dvh, 440px);
+    --cast-h: calc(var(--stage-h) * 0.76);
+    height: var(--stage-h);
+    min-height: 330px;
+  }
+  .stage-cast { padding: 6px 4px 0; }
+}
