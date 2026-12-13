@@ -1,9 +1,9 @@
 name = "escape-with-ai"
-main = "worker/worker.mjs"
+main = "hacker-with-ai/worker/worker.mjs"
 compatibility_date = "2025-01-15"
 
 [assets]
-directory = "./public"
+directory = "./hacker-with-ai/public"
 run_worker_first = ["/api/*", "/mcp", "/mcp/*"]
 
 [[durable_objects.bindings]]
