@@ -9,9 +9,9 @@ const STAGE_LABELS = ["依頼と要項の確認", "ファイルの鑑定", "本�
 
 export function createMission2State() {
 const genuineDay = randInt(16, 24);
-const genuineTime = pick(["06:12", "07:05", "16:48", "17:42", "18:03"]);
+const genuineTime = pick(["16:21", "16:47", "17:08"]); // 田村の申告「夕方の公園で夕焼け」と整合する時刻だけ
 const oldDay = randInt(3, 27);
-const oldTime = pick(["13:20", "14:05", "15:44"]);
+const oldTime = pick(["17:52", "18:18", "18:41"]); // sunset.jpg（去年の夏の夕景）と整合する時刻だけ
 const files = shuffle(M2.files).map((f, i) => ({
 id: `f${i + 1}`,
 key: f.key,

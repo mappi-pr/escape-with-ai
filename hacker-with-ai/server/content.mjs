@@ -335,7 +335,7 @@ export const M2 = {
       genuine: false,
     },
     {
-      key: "old", name: "sunset.jpg", size: "2.9 MB", entrant: "瀬戸 海",
+      key: "old", name: "sunset.jpg", size: "6.8 MB", entrant: "瀬戸 海",
       header: "FF D8 FF E1 12 40 45 78 69 66",
       headerNote: "JPEG形式の画像データ",
       exif: "撮影日時 2025年8月{DAY}日 {TIME}／撮影機器 一眼カメラ",
