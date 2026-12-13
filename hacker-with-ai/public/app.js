@@ -600,6 +600,18 @@ function fillCastSlot(div, member) {
   div.append(name, role);
 }
 
+// castが1人だけの場面では、元のslotに関わらず中央に立たせる。
+// 2人以上は従来の左右配置（slot指定）を維持する。
+function castBySlot(cast) {
+  const list = cast ?? [];
+  if (list.length === 1) return { center: list[0] };
+  const bySlot = {};
+  for (const member of list) {
+    if (!(member.slot in bySlot)) bySlot[member.slot] = member;
+  }
+  return bySlot;
+}
+
 function renderStage(state) {
   if (!state.scene) return;
   if (novel) return; // ノベルパート再生中はステージをノベル側が管理する
@@ -611,8 +623,9 @@ function renderStage(state) {
   stage.className = `stage bg-${sc.bg} mood-${sc.mood}`;
   const cast = $("stage-cast");
   cast.innerHTML = "";
+  const bySlot = castBySlot(sc.cast);
   for (const slot of ["left", "center", "right"]) {
-    const member = (sc.cast ?? []).find((c) => c.slot === slot);
+    const member = bySlot[slot];
     const div = document.createElement("div");
     div.className = `cast-slot slot-${slot}` + (member ? "" : " empty");
     if (member) fillCastSlot(div, member);
@@ -643,8 +656,9 @@ function renderNovelCast() {
   const line = novel.lines[novel.idx];
   const cast = $("stage-cast");
   cast.innerHTML = "";
+  const bySlot = castBySlot(novel.cast);
   for (const slot of ["left", "center", "right"]) {
-    const member = novel.cast.find((c) => c.slot === slot);
+    const member = bySlot[slot];
     const div = document.createElement("div");
     div.className = `cast-slot slot-${slot}` + (member ? "" : " empty");
     if (member) {
