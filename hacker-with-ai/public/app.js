@@ -220,9 +220,9 @@ function render(state) {
   latestState = state;
   if (state.mission) {
     $("mission-title").textContent = `ミッション${state.mission.no}：${state.mission.title}`;
-    $("mission-goal").textContent = `依頼内容：${state.mission.goal} 手がかりは画面の中、組み立て方と照合は相方のAIが知っている。`;
+    $("mission-goal").textContent = `${state.mission.goal} 手がかりは画面の中、組み立て方と照合は相方のAIが知っている。`;
   }
-  $("player-line").textContent = `探偵：${state.name} ／ 事件 ${state.mission ? state.mission.no : 1}`;
+  $("player-line").textContent = `${state.name} と相方AI`;
 
   $("badend-banner").hidden = !state.badEnd;
   if (state.badEnd) $("badend-line").textContent = state.badEndText ?? "";
@@ -301,7 +301,7 @@ function render(state) {
       if (sp.badge) {
         const badge = document.createElement("span");
         badge.className = "badge" + (sp.done ? " done" : "");
-        badge.textContent = sp.done ? `✓ ${sp.badge}` : sp.badge;
+        badge.textContent = sp.done ? "✓" : sp.badge;
         b.appendChild(badge);
       }
       if (prevNotes[sp.id] !== undefined && prevNotes[sp.id] !== sp.note) {
@@ -483,7 +483,7 @@ function renderCasebook(state) {
     title.textContent = `${c.no}. ${c.title}`;
     const st = document.createElement("span");
     st.className = "case-status";
-    st.textContent = c.status === "cleared" ? "解決済み" : c.status === "current" ? "対応中" : c.status === "locked" ? "未解放" : c.started ? "進行中" : "新しい依頼";
+    st.textContent = c.status === "cleared" ? "解決" : c.status === "current" ? "調査中" : c.status === "locked" ? "" : c.started ? "途中" : "NEW";
     b.append(title, st);
     b.addEventListener("click", async () => {
       for (const d of ["mail-dialog", "files-dialog", "images-dialog", "doc-dialog", "accuse-dialog", "material-dialog"]) closeDialog(d);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>相方AI探偵事務所 〜病院からの依頼〜（仮題） | hacker-with-ai</title>
+<title>相方AI探偵事務所 〜病院からの依頼〜</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -12,13 +12,8 @@
     <span class="brand-mark" aria-hidden="true"></span>
     <div class="brand-text">
       <span class="brand-title">相方AI探偵事務所</span>
-      <span class="brand-sub">あすなろ探偵事務所 <span class="tag">仮題</span></span>
+      <span class="brand-sub">あすなろ探偵事務所</span>
     </div>
-  </div>
-  <div class="status-meta">
-    <span class="meta-item">あすなろ探偵事務所・事件簿</span>
-    <span class="meta-item hide-sm">調査コンソール</span>
-    <span class="chip chip-alert">事件簿・調査中</span>
   </div>
 </header>
 
@@ -61,19 +56,19 @@
           <span class="step-num">3</span>
           <div class="step-body">
             <h2>調査をはじめる</h2>
-            <button id="go-room-btn" type="button" class="primary big" disabled>調査コンソールへ</button>
+            <button id="go-room-btn" type="button" class="primary big" disabled>事件現場へ</button>
           </div>
         </li>
       </ol>
     </div>
   </section>
 
-  <!-- 調査コンソール画面 -->
+  <!-- 調査画面 -->
   <section id="view-room" hidden>
     <div class="mission-head">
       <div>
         <h1 class="mission-title" id="mission-title">ミッション1：病院からの依頼</h1>
-        <p class="goal" id="mission-goal">依頼内容：乗っ取られた病院のシステムを調べて、取り戻すこと。手がかりは画面の中、組み立て方と照合は相方のAIが知っている。</p>
+        <p class="goal" id="mission-goal">乗っ取られた病院のシステムを調べて、取り戻すこと。手がかりは画面の中、組み立て方と照合は相方のAIが知っている。</p>
       </div>
       <p id="player-line" class="player-line"></p>
     </div>
@@ -99,7 +94,7 @@
         <div class="panel">
           <h2 class="panel-title">事件簿</h2>
           <ul id="casebook" class="casebook"></ul>
-          <p class="note">事件を解決すると、次の依頼が開きます。解決済みの事件は読み返せます（手がかりと報告書は事件ごとに残ります）。</p>
+          <p class="note">解決すると次の依頼が届きます。</p>
         </div>
 
         <div class="panel">
@@ -117,7 +112,7 @@
       <div class="col col-main">
         <div class="panel stage-panel">
           <div class="stage-head">
-            <h2 class="panel-title">ステージ</h2>
+            <h2 class="panel-title">現場</h2>
             <div class="stage-tools">
               <button id="msg-toggle" type="button" class="stage-tool" aria-label="文言ウィンドウを隠す" title="文言ウィンドウを隠す" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
               <button id="backlog-open" type="button" class="backlog-open stage-tool" aria-label="読み直し" title="読み直し"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg></button>
@@ -155,7 +150,7 @@
 
       <div class="col col-log">
         <div class="panel">
-          <h2 class="panel-title">調べられる場所・システム</h2>
+          <h2 class="panel-title">調べる</h2>
           <div class="stage-grid" id="spots"></div>
           <div class="inventory-bar">
             <span class="inv-label">集めた手がかり</span>
