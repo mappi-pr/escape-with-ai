@@ -68,7 +68,9 @@ check("解決後の brief に次の章の案内が入る（章が増える方式
 console.log("== ミッション2（拡張子改ざん＋EXIF） ==");
 texts = applyAction(c, { spot: "select_mission", mission: "m2" });
 check("m2 の intro が返る", texts.join("").includes("あおぞら写真会"));
-check("m2 はプロローグから始まり固定表示は無い", texts[0].startsWith("「私の応募した写真が") && guiView(c).scene.caption === "");
+check("m2 はプロローグから始まり固定表示は無い", texts[0].startsWith("「私の写真まで") && guiView(c).scene.caption === "");
+check("m2 導入で精査する理由（審査が始められない）と手順が伝わる", texts.join("").includes("このままでは審査を始められない") && texts.join("").includes("応募フォルダを1件ずつ精査し"));
+check("m2 初期場面に導入の話者2人（大場・田村）が出る", guiView(c).scene.cast.map((x) => x.name).join(",") === "大場 恒夫,田村 さくら");
 check("事件切り替え時の現場文言に brief 表記が出ない", !texts.join("").includes("brief"));
 check("m2 の brief に汚染文が入らない", !brief(c).includes(POISON_DOC));
 applyAction(c, { spot: "guide" });
@@ -317,7 +319,7 @@ console.log("== 操作不可・前提条件の案内は現場・バックログ�
     check(label, texts.length > 0 && texts.join("").includes(part) && texts.every((t) => eventKindForText(t) === "notice"), JSON.stringify(texts));
   notice("未解放の事件の案内が残る", applyAction(nc, { spot: "select_mission", mission: "m2" }), "まだ解放されていない");
   notice("M1: 文書が調査対象でない案内が残る", applyAction(nc, { spot: "doc" }), "まだ調査対象になっていない");
-  notice("M1: ログインID不明の案内が残る", applyAction(nc, { spot: "terminal" }), "ログインIDが分からない");
+  notice("M1: ログイン画面URL不明の案内が残る", applyAction(nc, { spot: "terminal" }), "ログイン画面のURLが分からない");
   notice("M1: バックアップはログインが先の案内が残る", applyAction(nc, { spot: "backup" }), "まず端末にログインする必要がある");
   notice("M1: 認証ゲートは復号が先の案内が残る", applyAction(nc, { spot: "twofa" }), "先にバックアップを復号する必要がある");
   notice("M1: 復旧コンソールは認証が先の案内が残る", applyAction(nc, { spot: "recover" }), "復旧コンソールはまだ押せない");
@@ -361,6 +363,23 @@ console.log("== デバッグモード ==");
   check("デバッグ: 全事件を解決できる", allCleared(dc));
   applyDebug(dc, { command: "reset", mission: "m1" });
   check("デバッグ: リセットできる", guiView(dc).recovered === false);
+}
+{
+  // 即解決で次事件が解放されても、導入は未配信のままにすること。
+  // 表示済み扱いになると、事件を開いても場面区切りしか出なくなる。
+  const dc = createCaseState();
+  applyDebug(dc, { command: "clear", mission: "m1" });
+  check("デバッグ: 即解決しても次事件の導入は未配信（NEW）",
+    guiView(dc).casebook[1].status === "open" && guiView(dc).casebook[1].started === false);
+  const introTexts = applyAction(dc, { spot: "select_mission", mission: "m2" });
+  check("デバッグ: 即解決後に開いた次事件で導入が出る",
+    introTexts[0]?.startsWith("「私の写真まで") === true);
+  // デバッグ移動で現在の事件になった場合も、選び直しで導入が出ること
+  const dc2 = createCaseState();
+  applyDebug(dc2, { command: "goto", mission: "m2" });
+  const introTexts2 = applyAction(dc2, { spot: "select_mission", mission: "m2" });
+  check("デバッグ: 移動先の事件を選び直すと導入が出る",
+    introTexts2[0]?.startsWith("「私の写真まで") === true);
 }
 
 console.log("== HTTP スモーク（scene イベントと事件簿 state） ==");

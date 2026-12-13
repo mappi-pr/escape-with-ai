@@ -132,8 +132,9 @@ export class Session {
       const wasGameOver = !!guiView(s.case).gameOver;
       const texts = applyAction(s.case, body);
       const after = sceneKeyOf(s.case);
-      if (body?.spot === "select_mission" && after !== before) {
-        // 次の事件へ切り替わったら、相方が brief を取り直した時点で一度だけ画面に知らせる
+      if (body?.spot === "select_mission" && (after !== before || texts.length > 1)) {
+        // 次の事件へ切り替わったら、相方が brief を取り直した時点で一度だけ画面に知らせる。
+        // texts が複数なのは導入の配信（現在の事件の選び直しでも場面区切り＋導入で出す）
         s.pendingBriefNotice = guiView(s.case).mission?.title ?? "";
         this.pushEvent("scene", sceneLabelOf(this.state.case));
         texts.forEach((t, i) => this.pushEvent(i === 0 && texts.length > 1 ? "intro" : eventKindForText(t), t));

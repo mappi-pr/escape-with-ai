@@ -130,7 +130,10 @@ if (stage === 1) {
 return {
 key: "m2-s1", bg: "photo", mood,
 caption: "", // 固定表示は出さない。プロローグは導入シナリオ文で読む。目標文は事件簿側
-cast: [{ slot: "left", name: "大場 恒夫", role: "写真サークル「あおぞら写真会」主催", color: "#8fd0a0"}],
+cast: [
+{ slot: "left", name: "大場 恒夫", role: "写真サークル「あおぞら写真会」主催", color: "#8fd0a0"},
+{ slot: "right", name: "田村 さくら", role: "応募者の一人", color: "#d98fb2"},
+],
 };
 }
 if (stage === 2) {
@@ -318,7 +321,7 @@ function describeState(s) {
 const lines = [];
 lines.push(
 `依頼人：${M2.clientName}（${M2.clientRole}）。`,
-`状況：写真コンテストの応募フォルダに、開けないファイルや様子のおかしいファイルが混ざっている。本物の応募作品は1点だけのはずで、その鑑定が依頼です。`,
+`状況：明日の審査に向け応募フォルダを開いたところ、開けないファイルや様子のおかしいファイルが見つかり、どれが条件を満たす応募なのか分からず審査を始められない。本物の応募作品は1点だけのはずで、要項と申告を確かめたうえでフォルダを1件ずつ精査する鑑定が依頼です。`,
 `進行：${STAGE_LABELS[currentStage(s) - 1]}（${currentStage(s)} / 4）。`
 );
 if (s.readGuide) lines.push(`応募要項は確認済み（内容は下の資料）。`);
@@ -418,7 +421,7 @@ export const mission2 = {
 id: "m2",
 no: 2,
 title: "写真コンテストの鑑定",
-goal: "応募ファイルの中から、本物の応募作品を鑑定で特定すること。",
+goal: "審査を始められるよう、応募フォルダを精査して本物の応募作品を特定すること。",
 introText: M2.intro,
 createState: createMission2State,
 guiView,
