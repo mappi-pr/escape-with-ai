@@ -46,8 +46,11 @@ function claimsDialogue() {
     .filter((line) => line.length > 0)
     .map((line) => {
       const m = line.match(/^・(.+?)：(「.*」)$/);
-      if (m) return { speaker: m[1].replace(/さん$/, ""), text: m[2] };
-      return { speaker: null, text: line };
+      // 話者の形（・名前：「…」）でない行は地の文・記録として出す。
+      // 匿名の応募は喋る人ではなく、出所不明の混入物に添えられたメモなので、
+      // 話者ラベルを付けず記録の行として読ませる（立ち絵3人はそのまま、誰も発言中にならない）。
+      if (!m) return { speaker: null, text: line };
+      return { speaker: m[1].replace(/さん$/, ""), text: m[2] };
     });
   return {
     title: "応募者の申告",
