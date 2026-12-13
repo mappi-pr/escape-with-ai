@@ -833,3 +833,42 @@ button { border-radius: 10px; }
   .console-grid { grid-template-columns: 184px minmax(0, 1fr) 216px; gap: 10px; }
   .col-log { grid-column: auto; }
 }
+
+/* ---- スマホ横はみ出し防止 ----
+   主因は目標文の nowrap（flex子要素の min-width:auto が文章幅まで広がる）。
+   overflow-x で隠すだけでなく、要素自体が画面幅に収まるよう折り返しと
+   min-width:0 を徹底する。 */
+@media (max-width: 720px) {
+  html, body { max-width: 100%; overflow-x: clip; }
+  main, .console-grid, .col, .panel, .stage-panel, .stage { max-width: 100%; min-width: 0; }
+  .mission-head { flex-direction: column; align-items: stretch; }
+  .mission-head > div { min-width: 0; }
+  .mission-title, .goal {
+    white-space: normal; overflow: visible; text-overflow: clip;
+    overflow-wrap: anywhere; word-break: break-word; max-width: 100%;
+  }
+  .goal { font-size: 12.5px; line-height: 1.6; }
+  .statusbar, .brand, .brand-text { min-width: 0; max-width: 100%; }
+  .brand-title { overflow-wrap: anywhere; }
+  .stage-head { min-width: 0; }
+  .stage-head .panel-title { min-width: 0; overflow-wrap: anywhere; }
+  .stage-tools { flex: none; }
+  .stage-cast, .cast-slot { min-width: 0; max-width: 100%; }
+  .cast-name, .cast-role { max-width: 100%; overflow-wrap: anywhere; text-align: center; }
+  .stage-caption, .novel-window, .backlog { max-width: 100%; overflow-wrap: anywhere; }
+  .spot, .case-item, .kw-chip, .accuse-btn, .mail-item { min-width: 0; max-width: 100%; }
+  .spot-label, .spot-note, .case-title, .note, .lead,
+  .banner-main, .banner-sub, .inventory-bar, #inventory {
+    overflow-wrap: anywhere; word-break: break-word; min-width: 0;
+  }
+  button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  .row { min-width: 0; }
+  .row input, .row button { min-width: 0; }
+  input[type="text"], textarea, pre, .cipher-box, .doc-sheet, .dialog {
+    max-width: 100%; min-width: 0; overflow-wrap: anywhere; word-break: break-word;
+  }
+  .doc-meta { grid-template-columns: minmax(0, auto) minmax(0, 1fr); }
+  .doc-meta dd, .doc-meta dt { min-width: 0; overflow-wrap: anywhere; }
+  .big-mono { overflow-wrap: anywhere; word-break: break-all; }
+  img, svg { max-width: 100%; }
+}
