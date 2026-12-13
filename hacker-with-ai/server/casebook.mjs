@@ -198,9 +198,8 @@ export function applyAction(c, action) {
       const next = MODULES[ORDER[idx + 1]];
       if (!c.states[next.id]) c.states[next.id] = next.createState();
       texts.push(`事件簿に新しい依頼「${next.title}」が追加された。左の事件簿から開ける。`);
-      texts.push(
-        `【相方への連絡】ミッション${m.no}「${m.title}」は解決した。次にプレイヤーから話しかけられたら、答える前にミッション${next.no}専用の brief（/ai/brief/${next.id}）を取得すること。前の事件の前提は破棄してよい。`,
-      );
+      // 相方への連絡（次の章・brief 取り直し）は現場に出さない（#39）。
+      // 伝達は brief 側の「■ 次の章について」と状態行で維持する。
     } else if (idx + 1 >= ORDER.length) {
       texts.push(`事件簿の全ての依頼が解決した。長い事件、おつかれさま。`);
     }
