@@ -839,9 +839,55 @@ function silhouetteSVG(color) {
   return `<svg viewBox="0 0 100 140" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="50" cy="34" r="20" fill="${color}"/><path d="M14 140c2-34 16-52 36-52s34 18 36 52z" fill="${color}"/></svg>`;
 }
 
-function fillCastSlot(div, member) {
+// 表情差分（#60）: 本体と同じ寸法の目閉じ／口開きを重ねて切り替える。
+// 差分ファイル名は本体から導く（char/<slug>.webp →
+// char/<slug>-eyes-closed.webp / char/<slug>-mouth-open.webp）。
+// 差分が未配置・読めない場合はその差分だけ外し、本体表示は壊さない。
+function castDiffSrc(src, kind) {
+  return src.endsWith(".webp") ? src.replace(/\.webp$/, `-${kind}.webp`) : null;
+}
+const castReducedMotion = () =>
+  window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+// 瞬きは全員、口パクは発言中の話者だけ。タイマーは要素が外れたら止まる
+// （renderCastSlots / renderNovelCast の innerHTML 差し替えで自然に終了）。
+function startCastAnim(figure, speaking) {
+  figure.dataset.charAnim = speaking ? "blink+mouth" : "blink";
+  if (castReducedMotion()) return;
+  const blink = () => {
+    if (!figure.isConnected) return;
+    figure.classList.add("blinking");
+    setTimeout(() => {
+      figure.classList.remove("blinking");
+      if (!figure.isConnected) return;
+      // たまに二度瞬きする
+      if (Math.random() < 0.18) {
+        setTimeout(blink, 180);
+      } else {
+        setTimeout(blink, 2400 + Math.random() * 3200);
+      }
+    }, 130);
+  };
+  setTimeout(blink, 900 + Math.random() * 3200);
+  if (!speaking) return;
+  const mouth = () => {
+    if (!figure.isConnected) return;
+    const open = !figure.classList.contains("mouth-open");
+    figure.classList.toggle("mouth-open", open);
+    // 開閉の間隔を揺らし、閉じたまま少し間を置くこともある
+    const wait = open
+      ? 110 + Math.random() * 110
+      : 90 + Math.random() * (Math.random() < 0.22 ? 320 : 130);
+    setTimeout(mouth, wait);
+  };
+  setTimeout(mouth, 160);
+}
+
+function fillCastSlot(div, member, speaking = false) {
   const src = member.img ?? CHAR_IMG[member.name];
   if (src) {
+    const figure = document.createElement("div");
+    figure.className = "cast-figure";
     const img = document.createElement("img");
     img.src = src;
     img.alt = member.name;
@@ -850,14 +896,30 @@ function fillCastSlot(div, member) {
     if (scale) {
       // 表示高さはCSS側（--cast-h）が決める。倍率だけ渡して頭切れ上限もCSSに任せる
       img.style.setProperty("--cast-scale", String(scale));
+      figure.style.setProperty("--cast-scale", String(scale));
     }
     img.addEventListener("error", () => {
       const ph = document.createElement("div");
       ph.className = "cast-silhouette";
       ph.innerHTML = silhouetteSVG(member.color ?? "#8a93a6");
-      img.replaceWith(ph);
+      figure.replaceWith(ph);
     }, { once: true });
-    div.appendChild(img);
+    figure.appendChild(img);
+    for (const [kind, cls] of [["eyes-closed", "cast-eyes"], ["mouth-open", "cast-mouth"]]) {
+      const diffSrc = castDiffSrc(src, kind);
+      if (!diffSrc) continue;
+      const overlay = document.createElement("img");
+      overlay.src = diffSrc;
+      overlay.alt = "";
+      overlay.setAttribute("aria-hidden", "true");
+      overlay.className = `cast-img cast-overlay ${cls}`;
+      overlay.dataset.diff = kind;
+      if (scale) overlay.style.setProperty("--cast-scale", String(scale));
+      overlay.addEventListener("error", () => overlay.remove(), { once: true });
+      figure.appendChild(overlay);
+    }
+    div.appendChild(figure);
+    startCastAnim(figure, speaking);
   } else {
     const ph = document.createElement("div");
     ph.className = "cast-silhouette";
@@ -996,8 +1058,9 @@ function renderNovelCast() {
     const div = document.createElement("div");
     div.className = `cast-slot slot-${slot}` + (member ? "" : " empty");
     if (member) {
-      div.classList.add(line.speaker && member.name === line.speaker ? "speaking" : "dimmed");
-      fillCastSlot(div, member);
+      const speaking = Boolean(line.speaker && member.name === line.speaker);
+      div.classList.add(speaking ? "speaking" : "dimmed");
+      fillCastSlot(div, member, speaking);
     }
     cast.appendChild(div);
   }
