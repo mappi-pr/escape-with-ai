@@ -115,18 +115,48 @@ function appendLog(ev, isNewest) {
   if (ev.kind === "scene") {
     li.className = "scene-divider";
     li.textContent = `―― ${ev.text} ――`;
-    const log0 = $("log");
-    log0.appendChild(li);
-    log0.scrollTop = log0.scrollHeight;
+    $("log").appendChild(li);
+    scrollLogIfOpen();
     return;
   }
   if (isNewest) li.classList.add("new");
   li.textContent = ev.text;
   // ノベル的な読み：時系列に下へ積み、読み返せるようにする
+  $("log").appendChild(li);
+  scrollLogIfOpen();
+}
+
+// ---- 読み直し（バックログ）: メインウィンドウのオーバーレイとして開く ----
+function scrollLogIfOpen() {
+  if ($("backlog").hidden) return;
   const log = $("log");
-  log.appendChild(li);
   log.scrollTop = log.scrollHeight;
 }
+function openBacklog() {
+  $("backlog").hidden = false;
+  scrollLogIfOpen();
+  $("backlog-close").focus();
+}
+function closeBacklog() { $("backlog").hidden = true; }
+$("backlog-open").addEventListener("click", openBacklog);
+$("backlog-close").addEventListener("click", closeBacklog);
+// オーバーレイの余白（文言エリア以外）クリックで閉じる
+$("backlog").addEventListener("click", (e) => { if (e.target === $("backlog")) closeBacklog(); });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("backlog").hidden) closeBacklog();
+});
+// ステージ上でホイール上／上スワイプでも読み直しを開く（エロゲーのバックログ操作）
+$("stage").addEventListener("wheel", (e) => {
+  if (e.deltaY < 0 && $("backlog").hidden) openBacklog();
+}, { passive: true });
+let touchStartY = null;
+$("stage").addEventListener("touchstart", (e) => { touchStartY = e.touches[0].clientY; }, { passive: true });
+$("stage").addEventListener("touchend", (e) => {
+  if (touchStartY === null) return;
+  const dy = e.changedTouches[0].clientY - touchStartY;
+  touchStartY = null;
+  if (dy < -60 && $("backlog").hidden) openBacklog();
+}, { passive: true });
 
 function render(state) {
   latestState = state;

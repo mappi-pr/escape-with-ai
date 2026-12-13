@@ -134,14 +134,18 @@
                 <button id="novel-next" type="button">▼ 次へ</button>
               </div>
             </div>
+            <button id="backlog-open" type="button" class="backlog-open">読み直し</button>
+            <!-- 読み直し（バックログ）: メインウィンドウと同じ半透明レイヤーで過去文言を遡る -->
+            <div id="backlog" class="backlog" hidden>
+              <div class="backlog-head">
+                <span class="backlog-title">読み直し</span>
+                <button id="backlog-close" type="button">閉じる</button>
+              </div>
+              <ul id="log" class="log story"></ul>
+            </div>
           </div>
         </div>
 
-        <div class="panel story-panel">
-          <h2 class="panel-title">バックログ</h2>
-          <p class="note">物語と調査の記録はここに時系列で残ります。読み返して、証拠や証言を確かめられます。</p>
-          <ul id="log" class="log story"></ul>
-        </div>
 
         <div class="panel" id="debrief-panel" hidden>
           <h2 class="panel-title">事件の報告書 ― 実はこれ、セキュリティの話でした</h2>
@@ -376,7 +380,7 @@
       <button id="material-close" type="button" class="ghost">閉じる</button>
     </div>
     <pre id="material-body" class="mail-body"></pre>
-    <p class="note">この内容はバックログにも残っています。閉じたあとも読み返せます。</p>
+    <p class="note">この内容は読み直しにも残っています。閉じたあとも読み返せます。</p>
   </div>
 </div>
 
