@@ -795,24 +795,51 @@ let novel = null; // { spotId, title, cast, lines, idx }
 // ステージ内でスクロールなしに収まる量（プロローグと同じ上限）まで
 // 1ページにまとめる。冒頭の見出し（地の文）は最初の台詞ページに含める。
 // 話者が変わる行と、台詞の後の注記（地の文）はまとめない。
-// 文言そのものは変えない（改行でつなぐだけ）ので、手がかりは不変。
+// まとめた台詞は「…」「…」と鉤括弧を並べず、1つの鉤括弧の中で
+// 改行して読ませる。表示だけの整形で、手がかりの文言は変えない。
+function unwrapDialogue(text) {
+  const s = String(text);
+  if (!s.startsWith("「") || !s.endsWith("」")) return null;
+  let depth = 0;
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === "「") depth++;
+    else if (s[i] === "」") depth--;
+    // 途中で閉じ切る文（「…」…「…」）は外側だけを剥がさない。
+    if (depth === 0 && i < s.length - 1) return null;
+  }
+  return depth === 0 ? s.slice(1, -1) : null;
+}
+function renderNovelPage(parts) {
+  const speaker = parts.find((p) => p.speaker)?.speaker ?? null;
+  const narration = parts.filter((p) => !p.speaker).map((p) => p.text);
+  const dialogue = parts.filter((p) => p.speaker).map((p) => p.text);
+  const unwrapped = dialogue.map(unwrapDialogue);
+  const dialogueText =
+    dialogue.length === 0
+      ? ""
+      : unwrapped.every((t) => t !== null)
+        ? `「${unwrapped.join("\n")}」`
+        : dialogue.join("\n");
+  return {
+    speaker,
+    text: [...narration, dialogueText].filter(Boolean).join("\n"),
+  };
+}
 function packNovelLines(lines) {
   const limit = stagePageChars("intro");
   const pages = [];
   for (const line of lines) {
     const cur = pages[pages.length - 1];
+    const curSpeaker = cur ? renderNovelPage(cur).speaker : null;
+    const candidate = cur ? [...cur, line] : null;
     const mergeable =
-      cur &&
-      (cur.speaker === line.speaker || (cur.speaker === null && line.speaker)) &&
-      cur.text.length + 1 + line.text.length <= limit;
-    if (mergeable) {
-      cur.text += `\n${line.text}`;
-      if (!cur.speaker) cur.speaker = line.speaker;
-    } else {
-      pages.push({ speaker: line.speaker ?? null, text: line.text });
-    }
+      candidate &&
+      (curSpeaker === line.speaker || (curSpeaker === null && line.speaker)) &&
+      renderNovelPage(candidate).text.length <= limit;
+    if (mergeable) cur.push(line);
+    else pages.push([line]);
   }
-  return pages;
+  return pages.map(renderNovelPage);
 }
 
 function startNovel(spotId, dlg) {

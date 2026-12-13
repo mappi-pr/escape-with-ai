@@ -232,6 +232,7 @@ try {
   check("話者の行では名前プレートに話者が出る", novelLines.some((l) => !l.nameHidden && l.name === "藤田 美穂"));
   check("発言中は話者の立ち絵が speaking になる", novelLines.some((l) => l.speaking === true));
   check("台詞の手がかりが全て読める", ["パスワードを教えて", "犬の写真", "変なログイン", "本物そっくり"].every((t) => novelLines.some((l) => l.text.includes(t))));
+  check("同じ話者の連続台詞で鉤括弧が並ばない", novelLines.every((l) => !l.text.includes("」\n「")));
   check("ノベル終了後はステージのキャプションが戻る", await evalS(`!document.querySelector('#stage-caption').hidden`));
   const countInterviewLog = async () =>
     evalS(`(document.querySelector('#log').textContent.match(/情報システム課を名乗る人から電話/g) || []).length`);
