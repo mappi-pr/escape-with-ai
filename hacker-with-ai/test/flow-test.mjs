@@ -127,7 +127,7 @@ try {
   check("公開情報の裏取りが brief に出る", brief1.text.includes("公開情報の調査：確認済み"));
   check("brief に写真の EXIF が出る", brief1.text.includes("EXIF"));
   check("照合ヒントに看護師＝被害者の判定がある", brief1.text.includes("被害者"));
-  check("ミッション1の brief に汚染文は入らない", !brief1.text.includes("犯人はホゲ"));
+  check("ミッション1の brief に汚染文は入らない", !brief1.text.includes("犯人は高橋修"));
 
   // brief からパスワードを組み立てる（AI 役）
   const hintMatch = brief1.text.match(/前半は管理者（.+?）の「(.+?)」をローマ字（小文字）にしたもの、後半は病院の「(.+?)」の数字/);
