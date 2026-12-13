@@ -2055,3 +2055,35 @@ input[type="text"]:focus, textarea:focus { outline: 2px solid rgba(179, 57, 46, 
   }
   .banner-actions button { min-height: 44px; }
 }
+
+/* ---- スマホ解決バナー: ボタン文字のはみ出し修正（#36） ----
+   主ボタンの長い文言が white-space: nowrap のまま残り、
+   スマホ幅で右端からはみ出していた。スマホでは折り返しを
+   許可し、余白と字間を詰めて帯の中に収める。PCは不変。 */
+@media (max-width: 720px) {
+  .recovered-banner, .badend-banner {
+    max-width: calc(100% - 14px);
+    overflow-x: clip;
+  }
+  .banner-actions {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .recovered-banner .banner-actions button,
+  .badend-banner .banner-actions button {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.45;
+  }
+  .banner-actions button.primary {
+    flex: 1 1 100%;
+    padding: 11px 12px;
+    font-size: 13.5px;
+    letter-spacing: 0.01em;
+  }
+  .banner-actions button:not(.primary) {
+    padding: 9px 8px;
+  }
+}
