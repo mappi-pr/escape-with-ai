@@ -199,6 +199,8 @@ check("解毒は画面側だけ：brief に出所の照合結果（院外の不�
 check("中立の整理ヒントは brief にある", b4.includes("事件の整理") && b4.includes("収集状況"));
 texts = applyAction(c, { spot: "accuse", suspect: "kobayashi" });
 check("ユイさん強制告発でゲームオーバーになる", guiView(c).gameOver === true && guiView(c).resolved === false);
+check("ゲームオーバー時は固定キャプションを出さない（シナリオ→相方の怒り→帯に寄せる）",
+  guiView(c).scene.caption === "");
 check("ユイさん告発でバッドエンドシナリオが出来事として届く（現場＋読み直しで読む）",
   texts.join("").includes("被害者を疑うことは") && texts.join("").includes("真犯人を助けてしまう")
   && texts[0].split("\n\n").length >= 3);
