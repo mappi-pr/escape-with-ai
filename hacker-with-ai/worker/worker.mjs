@@ -15,6 +15,7 @@ import {
   firstIntro,
   currentWord,
   missionImagePng,
+  eventKindForText,
 } from "../server/casebook.mjs";
 import { buildJoinPrompt, buildRejoinPrompt, isMobileUA } from "../server/prompt.mjs";
 import { handleMcp } from "../server/mcp.mjs";
@@ -135,9 +136,9 @@ export class Session {
         // 次の事件へ切り替わったら、相方が brief を取り直した時点で一度だけ画面に知らせる
         s.pendingBriefNotice = guiView(s.case).mission?.title ?? "";
         this.pushEvent("scene", sceneLabelOf(this.state.case));
-        texts.forEach((t, i) => this.pushEvent(i === 0 && texts.length > 1 ? "intro" : "game", t));
+        texts.forEach((t, i) => this.pushEvent(i === 0 && texts.length > 1 ? "intro" : eventKindForText(t), t));
       } else {
-        for (const t of texts) this.pushEvent("game", t);
+        for (const t of texts) this.pushEvent(eventKindForText(t), t);
         if (after !== before) this.pushEvent("scene", sceneLabelOf(s.case));
         // ユイさん告発のゲームオーバーでは、相方の怒りをAI発言として最後に出す
         if (!wasGameOver && guiView(s.case).gameOver) this.pushEvent("ai", guiView(s.case).gameOverPartnerText);

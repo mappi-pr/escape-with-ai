@@ -239,13 +239,23 @@ $("stage").addEventListener("click", () => {
 function loadStageMessage(ev) {
   setMsgHidden(false); // 新しい文言が来たら自動で再表示
   stageCurrentEvent = ev;
-  stageMessageKind = ev.kind === "ai" ? "ai" : ev.kind === "celebration" ? "celebration" : ev.kind === "scene" ? "scene-divider" : ev.kind === "intro" ? "intro" : "";
+  stageMessageKind = ev.kind === "ai" ? "ai" : ev.kind === "celebration" ? "celebration" : ev.kind === "scene" ? "scene-divider" : ev.kind === "intro" ? "intro" : ev.kind === "notice" ? "notice" : "";
   const text = ev.kind === "scene" ? `―― ${ev.text} ――` : ev.text;
   stagePages = splitStagePages(text);
   stagePageIdx = 0;
   renderStageMessage();
 }
 function showStageMessage(ev, queueIfUnread = false) {
+  // 操作不可・前提条件の案内（notice）は、読みかけの後ろで待たせず現場にすぐ出す。
+  // 読みかけは順番待ちの先頭へ戻し、案内を読み切ったら続きから読めるようにする。
+  if (ev.kind === "notice") {
+    if (stageCurrentEvent && stageCurrentEvent !== ev && stagePages.length > 0 &&
+        (stagePageIdx < stagePages.length - 1 || stageQueue.length > 0)) {
+      stageQueue.unshift(stageCurrentEvent);
+    }
+    loadStageMessage(ev);
+    return;
+  }
   // 読みかけ（未読ページあり／順番待ちあり）の文言は上書きせず、後ろに並べる。
   // バッドエンドシナリオを現場でページ送りして読み切ってから、
   // 相方の怒りの発言へ進めるようにするため。
@@ -273,6 +283,7 @@ function appendLog(ev, isNewest, queueIfUnread = false, opts = {}) {
   const li = document.createElement("li");
   if (ev.kind === "ai") li.className = "ai";
   if (ev.kind === "celebration") li.className = "celebration";
+  if (ev.kind === "notice") li.className = "notice";
   if (ev.kind === "scene") {
     li.className = "scene-divider";
     li.textContent = `―― ${ev.text} ――`;
@@ -566,13 +577,15 @@ function showSelectedMail(state) {
   }
   $("mail-meta").textContent = `差出人：${mail.from}\n件名：${mail.subject}`;
   $("mail-body").textContent = mail.body;
-  $("mail-judge-btn").disabled = state.judged || state.mailLockSeconds > 0;
+  // 確認済み／ロック中でも押せるようにし、操作不可の案内を現場に出す（#34）。
+  $("mail-judge-btn").disabled = false;
   $("mail-judge-btn").textContent = state.judged ? "本物の院内通知は確認済み" : "このメールを本物として採用";
 }
 
 async function selectMail(id) {
   selectedMailId = id;
-  await postAction({ spot: "mail_open", id });
+  const { newest } = await postAction({ spot: "mail_open", id });
+  if (newest?.kind === "notice") $("mail-message").textContent = newest.text;
   if (latestState) showSelectedMail(latestState);
 }
 
@@ -599,7 +612,8 @@ function renderCasebook(state) {
     const li = document.createElement("li");
     const b = document.createElement("button");
     b.className = "case-item" + (c.status === "current" ? " is-current" : c.status === "cleared" ? " is-cleared" : c.status === "locked" ? " is-locked" : c.started ? "" : " is-new");
-    b.disabled = c.status === "locked" || c.status === "current";
+    // 未解放の事件も押せるようにし、操作不可の案内を現場に出す（#34）。
+    b.disabled = c.status === "current";
     const title = document.createElement("span");
     title.className = "case-title";
     title.textContent = `${c.no}. ${c.title}`;
@@ -843,7 +857,8 @@ function showSelectedFile(state) {
     ? `先頭バイト（ヘッダ）：${f.detail.header}
 メタデータ：${f.detail.exif}`
     : "（未開封です。選ぶと開封します）";
-  $("file-verdict-btn").disabled = !f.opened || state.identified || state.filesLockSeconds > 0;
+  // 未開封／特定済み／ロック中でも押せるようにし、操作不可の案内を現場に出す（#34）。
+  $("file-verdict-btn").disabled = false;
   $("file-verdict-btn").textContent = state.identified ? "本物の応募作品は特定済み" : "これが本物の応募作品だと特定する";
 }
 
@@ -851,7 +866,10 @@ async function selectFile(id) {
   selectedFileId = id;
   const st = latestState;
   const f = st?.files?.find((x) => x.id === id);
-  if (f && !f.opened) await postAction({ spot: "file_open", id });
+  if (f && !f.opened) {
+    const { newest } = await postAction({ spot: "file_open", id });
+    if (newest?.kind === "notice") $("file-message").textContent = newest.text;
+  }
   if (latestState) showSelectedFile(latestState);
 }
 
@@ -980,7 +998,7 @@ async function onSpot(spotId) {
   // ノベルパート再生中に別のスポットを押したら、ノベルを畳んで通常表示に戻す
   if (novel && spotId !== novel.spotId) endNovel();
   // 資料スポット（UI基準）：既読なら再投稿せず、汎用モーダルで即表示する。
-  // バックログには初回表示時にイベントとして全文が残っている。
+  // モーダルで読める全文は現場・バックログに出さない（#34）。
   if (st.materials?.[spotId]) {
     openMaterialDialog(st.materials[spotId]);
     return;
@@ -1009,7 +1027,7 @@ async function onSpot(spotId) {
     $("backup-message").textContent = "";
     $("backup-dialog").hidden = false;
     $("backup-answer").value = "";
-    // 暗号文をログにも残す（相方へ伝える材料）
+    // 暗号文はモーダル表示とbrief資料で相方へ渡る（現場には出さない）
     await postAction({ spot: "backup" });
     return;
   }
@@ -1051,11 +1069,13 @@ async function onSpot(spotId) {
       $("doc-message").textContent = "";
       $("doc-dialog").hidden = false;
       renderDocDialog(state);
+    } else if (state?.materials?.doc) {
+      openMaterialDialog(state.materials.doc);
     }
     return;
   }
   if (spotId === "accuse") {
-    if (st.resolved) return;
+    if (st.resolved) { await postAction({ spot: "accuse" }); return; }
     $("accuse-message").textContent = "";
     $("accuse-dialog").hidden = false;
     render.prevAccuseSig = null;
@@ -1063,7 +1083,7 @@ async function onSpot(spotId) {
     return;
   }
   const { state: afterState } = await postAction({ spot: spotId });
-  // 初回表示：資料ならモーダル、聞き込みならノベルパートを開く（全文はイベントとしてバックログにも残る）
+  // 初回表示：資料ならモーダル、聞き込みならノベルパートを開く（全文は現場・バックログに出さない）
   if (afterState?.materials?.[spotId]) {
     openMaterialDialog(afterState.materials[spotId]);
     return;

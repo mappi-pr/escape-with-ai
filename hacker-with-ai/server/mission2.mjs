@@ -201,14 +201,14 @@ export function applyAction(s, action) {
 const spot = action?.spot;
 switch (spot) {
 case "guide": {
-if (s.readGuide) return ["応募要項は確認済みだ。"];
+if (s.readGuide) return []; // 操作ログは残さない（#34）
 s.readGuide = true;
-return [M2.guide];
+return []; // 全文はモーダル／brief資料で渡る（#34）
 }
 case "claims": {
-if (s.readClaims) return ["応募者の申告は確認済みだ。"];
+if (s.readClaims) return [];
 s.readClaims = true;
-return [M2.claims];
+return []; // 全文はノベル表示／brief資料で渡る（#34）
 }
 case "file_open": {
 if (lockLeft(s.filesLockedUntil) > 0) {
@@ -216,10 +216,10 @@ return [`鑑定アラートでロック中だ。あと ${lockLeft(s.filesLockedU
 }
 const f = s.files.find((x) => x.id === action.id);
 if (!f) return ["そのファイルは応募フォルダに無い。"];
-if (f.opened) return [`「${f.name}」は開封済みだ。`];
+if (f.opened) return [];
 f.opened = true;
 return [
-`ファイル「${f.name}」を開いた。先頭バイト（ヘッダ）：${f.header}／メタデータ：${f.exif}。形式の判定と条件の照合は、相方AIに相談できる（キーワード「ファイルの鑑定方法」）。`,
+`形式の判定と条件の照合は、相方AIに相談できる（キーワード「ファイルの鑑定方法」）。`, // ヘッダ／メタデータはモーダル／brief資料で渡る（#34）
 ];
 }
 case "file_verdict": {
