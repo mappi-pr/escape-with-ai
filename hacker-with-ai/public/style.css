@@ -2185,3 +2185,8 @@ input[type="text"]:focus, textarea:focus { outline: 2px solid rgba(179, 57, 46, 
 @media (prefers-reduced-motion: reduce) {
   .cast-figure { animation: none; }
 }
+
+/* ---- ゲームオーバーの終幕文字列（#66） ----
+   「――ゲームオーバー。」だけを全部赤太字にする。現場・読み直し・
+   ノベルはいずれも暗い文言レイヤーの上なので、明るい赤で読めるようにする。 */
+.gameover-text { color: #ff5a4e; font-weight: 700; }

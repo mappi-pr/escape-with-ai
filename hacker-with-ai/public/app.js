@@ -326,10 +326,27 @@ function splitStagePages(text, kind) {
   if (cur || pages.length === 0) pages.push(cur);
   return pages;
 }
+// 「――ゲームオーバー。」は終幕の合図として、どこに出ても全部赤太字にする（#66）。
+// シナリオ文言そのものは変えず、表示側で該当文字列だけを span で包む。
+// 現場・読み直し・ノベル表示の共通経路にして、後から増える
+// ゲームオーバーシナリオ（ミッション2のMZドボン等）でも自動で効くようにする。
+function setGameOverHighlightedText(el, text) {
+  const marker = "――ゲームオーバー。";
+  el.textContent = "";
+  String(text ?? "").split(marker).forEach((part, i) => {
+    if (i > 0) {
+      const span = document.createElement("span");
+      span.className = "gameover-text";
+      span.textContent = marker;
+      el.appendChild(span);
+    }
+    if (part) el.appendChild(document.createTextNode(part));
+  });
+}
 function renderStageMessage() {
   const box = $("stage-message");
   box.className = "stage-message" + (stageMessageKind ? ` ${stageMessageKind}` : "");
-  box.textContent = stagePages[stagePageIdx] ?? "";
+  setGameOverHighlightedText(box, stagePages[stagePageIdx] ?? "");
   $("stage-next").hidden = stagePageIdx >= stagePages.length - 1 && stageQueue.length === 0;
   // 導入文言を最後のページまで読んだら既読にする
   if (stageCurrentEvent?.kind === "intro" && stagePageIdx >= stagePages.length - 1) {
@@ -449,7 +466,7 @@ function appendLog(ev, isNewest, queueIfUnread = false, opts = {}) {
     return;
   }
   if (isNewest) li.classList.add("new");
-  li.textContent = ev.text;
+  setGameOverHighlightedText(li, ev.text);
   // ノベル的な読み：時系列に下へ積み、読み返せるようにする
   $("log").appendChild(li);
   scrollLogIfOpen();
@@ -1078,7 +1095,7 @@ function showNovelLine() {
   } else {
     nameEl.hidden = true;
   }
-  $("novel-text").textContent = line.text;
+  setGameOverHighlightedText($("novel-text"), line.text);
   $("novel-progress").textContent = `${novel.title}　${novel.idx + 1} / ${novel.lines.length}`;
   $("novel-next").textContent = novel.idx >= novel.lines.length - 1 ? "閉じる" : "▼ 次へ";
 }

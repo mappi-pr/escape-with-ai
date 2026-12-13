@@ -468,6 +468,7 @@ try {
   await readThroughToBanner("gameover-banner", "ゲームオーバーバナー");
   check("ユイさんを告発するとゲームオーバーバナーが出る", true);
   check("ゲームオーバーバナーにスタンプ演出が付く", await evalS(`document.querySelector('#gameover-banner').classList.contains('stamp-in')`));
+  check("「――ゲームオーバー。」が赤太字で表示される（#66）", await evalS(`(() => { const s = document.querySelector('#log .gameover-text'); if (!s || s.textContent !== '――ゲームオーバー。') return false; const cs = getComputedStyle(s); return Number(cs.fontWeight) >= 700 && cs.color === 'rgb(255, 90, 78)'; })()`));
   await evalS(`document.querySelector('[data-spot="reconsider"]').click()`);
   await waitS(`document.querySelector('#gameover-banner').hidden`, "再挑戦でゲームオーバーバナー消去", 15000);
   check("再挑戦するとゲームオーバーから回復できる（詰みなし）", true);
