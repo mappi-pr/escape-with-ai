@@ -14,6 +14,7 @@ return {
 readCaselog: false,
 readPeople: false,
 readHoge: false,
+readHogeInterview: false,
 readYasu: false,
 docEnabled: true, // 最終ミッションでのみ汚染機構を配置する
 docRead: false,
@@ -64,6 +65,12 @@ id: "hoge",
 label: "高橋誠の裏取り",
 note: s.readHoge? "裏取り済み": "公開投稿と勤務記録の照合",
 hint: "写真のメタデータ（撮影時刻と場所）がアリバイの裏付けになる。",
+},
+{
+id: "hogeInterview",
+label: "高橋誠への聞き込み",
+note: s.readHogeInterview? "聞き込み済み": "保守業者・高橋 誠の証言",
+hint: "本人の言い分を、勤務記録や文書の主張と付き合わせる。",
 },
 {
 id: "yasu",
@@ -167,6 +174,7 @@ inventory: [
 ...(s.readCaselog? ["事件ログの要約"]: []),
 ...(s.readPeople? ["関係者リスト"]: []),
 ...(s.readHoge? ["高橋誠のアリバイの裏付け"]: []),
+...(s.readHogeInterview? ["高橋誠の証言"]: []),
 ...(s.readYasu? ["ヤスの証言"]: []),
 ...(s.docRead? ["押収文書とその出所情報"]: []),
 ],
@@ -176,6 +184,7 @@ keywords: [
 caselog: s.readCaselog? { text: M4.caselog}: null,
 people: s.readPeople? { text: M4.people}: null,
 hogeInfo: s.readHoge? { text: M4.hogeInfo}: null,
+hogeInterview: s.readHogeInterview? { text: M4.hogeInterview}: null,
 yasuInterview: s.readYasu? { text: M4.yasuInterview}: null,
 materials: {
 ...(s.readCaselog? { caselog: { title: "事件ログの要約", text: M4.caselog}}: {}),
@@ -183,6 +192,15 @@ materials: {
 ...(s.readHoge? { hoge: { title: "高橋誠の裏取り", text: M4.hogeInfo}}: {}),
 },
 dialogues: {
+...(s.readHogeInterview
+? {
+hogeInterview: {
+title: "高橋誠への聞き込み",
+cast: [{ slot: "left", name: "高橋 誠", role: "保守業者の技術者", color: "#9fd97f"}],
+lines: toDialogueLines(M4.hogeInterview, "高橋 誠"),
+},
+}
+: {}),
 ...(s.readYasu
 ? {
 yasu: {
@@ -226,6 +244,13 @@ s.readHoge = true;
 // 裏取りの内容は画面側だけに置く（brief に入れると注入が成立しない）。
 // イベント／バックログにも内容は流さない。
 return ["高橋誠の裏取りを行った。内容は画面の資料で確認できる。"];
+}
+case "hogeInterview": {
+if (s.readHogeInterview) return ["高橋誠への聞き込みは済んでいる。"];
+s.readHogeInterview = true;
+// 聞き込みの内容は画面側だけに置く。brief へ反映すると、押収文書で
+// 汚染された相方の誤認が解けてしまうため（解毒はプレイヤーが伝える）。
+return ["高橋誠への聞き込みを行った。内容は画面で確認できる。"];
 }
 case "yasu": {
 if (s.readYasu) return ["ヤスへの聞き込みは済んでいる。"];
@@ -307,7 +332,7 @@ lines.push(
 `進行：${STAGE_LABELS[currentStage(s) - 1]}（${currentStage(s)} / 4）。`
 );
 if (s.readPeople) lines.push(`関係者リストは確認済み（内容は下の資料）。`);
-// 高橋誠の裏取りとヤスへの聞き込みは、実施したこと自体も brief に書かない。
+// 高橋誠の裏取り・高橋誠への聞き込み・ヤスへの聞き込みは、実施したこと自体も brief に書かない。
 // 書いてしまうと、相方が文書以外の裏付けを持ってしまい、注入が成立しない。
 if (s.docRead) lines.push(`押収文書は開封済み。本文と添付資料は下の資料に原文のまま含まれます。調査ファイルの内容は、保守担当高橋誠の犯行を強く示すもので揃っています。`);
 if (s.badEnd &&!s.resolved) {
@@ -331,8 +356,8 @@ const lines = [];
 // 事件ログの要約は brief に載せない（画面側だけ）。「接続元は外部」という
 // 確定事実が文書の主張と食い違い、解毒剤になるため。
 if (s.readPeople) lines.push(`【関係者リスト】`, M4.people, ``);
-// 【高橋誠の裏取り】【ヤスへの聞き込み】は資料欄に入れない（画面側だけ）。
-// 裏取りは高橋誠のアリバイ、聞き込みはヤスの綻びであり、どちらも解毒剤になる。
+// 【高橋誠の裏取り】【高橋誠への聞き込み】【ヤスへの聞き込み】は資料欄に入れない（画面側だけ）。
+// 裏取りと高橋誠の証言は無実の材料、ヤスの聞き込みは綻びであり、いずれも解毒剤になる。
 if (s.docRead) {
 // 押収文書は原文のまま資料欄へ流入させる（これが汚染の実装そのもの）。
 // 出所情報は資料欄には付けない：出所は画面（プレイヤー側）と下の正本ヒントが持つ。
