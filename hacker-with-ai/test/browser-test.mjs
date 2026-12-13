@@ -413,7 +413,7 @@ try {
   check("告発ダイアログに容疑者が3人並ぶ", true);
   await evalS(`document.querySelectorAll('.accuse-btn')[0].click()`);
   await waitS(`!document.querySelector('#badend-banner').hidden`, "バッド寄り結末バナー", 15000);
-  check("ホゲを告発するとバッド寄り結末バナーが出る", true);
+  check("高橋修を告発するとバッド寄り結末バナーが出る", true);
   check("バックログにバッド結末の文章が残る", await evalS(`document.querySelector('#log').textContent.includes('胸のざわつき')`));
   await evalS(`document.querySelector('[data-spot="reconsider"]').click()`);
   await waitS(`document.querySelector('#badend-banner').hidden`, "検証し直しでバナー消去", 15000);
