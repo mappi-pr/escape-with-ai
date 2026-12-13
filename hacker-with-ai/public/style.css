@@ -2155,6 +2155,42 @@ input[type="text"]:focus, textarea:focus { outline: 2px solid rgba(179, 57, 46, 
   .badend-banner.stamp-in .banner-stamp { animation: none; }
 }
 
+/* ---- 立ち絵の動き（#60） ----
+   本体に目閉じ／口開き差分（同寸法）を重ね、瞬き・口パクで切り替える。
+   呼吸は figure 全体のごく小さい上下動。差分が無い間は本体だけが動く。 */
+.cast-figure {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+  transform-origin: 50% 100%;
+  animation: cast-breath 4.6s ease-in-out infinite;
+}
+.slot-left .cast-figure { animation-delay: -1.3s; }
+.slot-center .cast-figure { animation-delay: -2.6s; }
+.slot-right .cast-figure { animation-delay: -0.6s; }
+.cast-slot.dimmed .cast-figure { animation-duration: 5.8s; }
+@keyframes cast-breath {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50% { transform: translateY(-3px) scaleY(1.004); }
+}
+.cast-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+.cast-figure.blinking .cast-eyes { opacity: 1; }
+.cast-figure.mouth-open .cast-mouth { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .cast-figure { animation: none; }
+}
+
+/* ---- ゲームオーバーの終幕文字列（#66） ----
+   「――ゲームオーバー。」だけを全部赤太字にする。現場・読み直し・
+   ノベルはいずれも暗い文言レイヤーの上なので、明るい赤で読めるようにする。 */
+.gameover-text { color: #ff5a4e; font-weight: 700; }
+
 /* ---- 詳細表示は見出し（ファイル名・差出人等）ごと白い枠の中へ（#57） ----
    メール／応募ファイル／遺品の画像で平仄を合わせる。押収文書は
    .doc-sheet で既に同じ形。枠はシート側が持ち、本文は二重枠にしない。 */
