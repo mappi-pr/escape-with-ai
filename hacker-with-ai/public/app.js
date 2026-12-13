@@ -230,6 +230,37 @@ $("backlog").addEventListener("click", (e) => { if (e.target === $("backlog")) c
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !$("backlog").hidden) closeBacklog();
 });
+// 最下部（最新）でさらに下へスクロールしようとしたら読み直しを終了する（エロゲーの挙動）。
+// 到達しただけでは閉じず、しきい値を超えた分だけ蓄積してから閉じる（誤操作防止）。
+let backlogOverScroll = 0;
+let backlogOverScrollAt = 0;
+function logAtBottom() {
+  const log = $("log");
+  return log.scrollTop + log.clientHeight >= log.scrollHeight - 2;
+}
+function backlogOverScrollBy(amount) {
+  const now = Date.now();
+  if (now - backlogOverScrollAt > 800) backlogOverScroll = 0;
+  backlogOverScrollAt = now;
+  backlogOverScroll += amount;
+  if (backlogOverScroll >= 140) { backlogOverScroll = 0; closeBacklog(); }
+}
+$("log").addEventListener("wheel", (e) => {
+  if ($("backlog").hidden) return;
+  if (e.deltaY > 0 && logAtBottom()) { e.preventDefault(); backlogOverScrollBy(e.deltaY); }
+  else backlogOverScroll = 0;
+}, { passive: false });
+let backlogTouchY = null;
+$("log").addEventListener("touchstart", (e) => { backlogTouchY = e.touches[0].clientY; }, { passive: true });
+$("log").addEventListener("touchmove", (e) => {
+  if (backlogTouchY === null || $("backlog").hidden) return;
+  const y = e.touches[0].clientY;
+  const dy = backlogTouchY - y; // 上スワイプ（下方向へ進む）で正
+  backlogTouchY = y;
+  if (dy > 0 && logAtBottom()) backlogOverScrollBy(dy * 1.5);
+  else if (dy < 0) backlogOverScroll = 0;
+}, { passive: true });
+$("log").addEventListener("touchend", () => { backlogTouchY = null; }, { passive: true });
 // ステージ上でホイール上／上スワイプでも読み直しを開く（エロゲーのバックログ操作）
 $("stage").addEventListener("wheel", (e) => {
   // 読み直しを開く時はページ/カラムのスクロールへ伝播させない
