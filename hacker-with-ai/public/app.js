@@ -261,19 +261,12 @@ $("log").addEventListener("touchmove", (e) => {
   else if (dy < 0) backlogOverScroll = 0;
 }, { passive: true });
 $("log").addEventListener("touchend", () => { backlogTouchY = null; }, { passive: true });
-// ステージ上でホイール上／上スワイプでも読み直しを開く（エロゲーのバックログ操作）
+// ステージ上でホイール上でも読み直しを開く（デスクトップのみ。タッチは誤操作防止のため無効）
 $("stage").addEventListener("wheel", (e) => {
   // 読み直しを開く時はページ/カラムのスクロールへ伝播させない
   if (e.deltaY < 0 && $("backlog").hidden) { e.preventDefault(); openBacklog(); }
 }, { passive: false });
-let touchStartY = null;
-$("stage").addEventListener("touchstart", (e) => { touchStartY = e.touches[0].clientY; }, { passive: true });
-$("stage").addEventListener("touchend", (e) => {
-  if (touchStartY === null) return;
-  const dy = e.changedTouches[0].clientY - touchStartY;
-  touchStartY = null;
-  if (dy < -60 && $("backlog").hidden) openBacklog();
-}, { passive: true });
+// タッチの上スワイプでは読み直しを開かない（誤操作防止。開くのはdocアイコンのみ）
 
 function render(state) {
   latestState = state;
