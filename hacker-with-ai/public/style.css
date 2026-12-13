@@ -759,3 +759,21 @@ button { border-radius: 10px; }
 }
 .mail-item.selected .m-subject { font-weight: 700; color: #f2e7cf; }
 .mail-item.selected .m-from { color: var(--text); }
+
+/* ---- カラム配分: 現場を主役に（調べる・事件簿を絞る） ---- */
+@media (min-width: 721px) {
+  .console-grid {
+    grid-template-columns: 220px minmax(0, 1fr) 252px;
+    gap: 12px;
+  }
+  .stage-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .spot { padding: 8px 10px 7px; min-height: 64px; gap: 2px; }
+  .spot::before { top: 9px; right: 9px; }
+  .spot-label { font-size: 14px; }
+  .spot-note { font-size: 11.5px; }
+  .case-item { padding: 7px 9px; }
+  .case-title { font-size: 13px; }
+}
+@media (min-width: 721px) and (max-width: 1100px) {
+  .console-grid { grid-template-columns: 200px minmax(0, 1fr); }
+}
