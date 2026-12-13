@@ -717,7 +717,9 @@ function renderMailDialog(state) {
   if (state.mailLockSeconds > 0) {
     $("mail-lock-note").textContent = `セキュリティ部門がメール確認を一時停止しています（あと約${state.mailLockSeconds}秒）。`;
   }
-  const sig = state.mails.map((m) => `${m.id}:${m.read ? 1 : 0}`).join("|") + `#${state.judged}`;
+  // 選択中IDも判定に入れる。入れないと既読メールを選び直した時に
+  // 一覧が再描画されず、選択マーカーが前の項目に残る（#62）。
+  const sig = state.mails.map((m) => `${m.id}:${m.read ? 1 : 0}`).join("|") + `#${state.judged}#${selectedMailId ?? ""}`;
   if (sig === render.prevMailSig) return;
   render.prevMailSig = sig;
   const list = $("mail-list");
@@ -759,7 +761,7 @@ async function selectMail(id) {
   selectedMailId = id;
   const { newest } = await postAction({ spot: "mail_open", id });
   if (newest?.kind === "notice") $("mail-message").textContent = newest.text;
-  if (latestState) showSelectedMail(latestState);
+  if (latestState) renderMailDialog(latestState);
 }
 
 function renderDialogFields(state) {
@@ -1119,7 +1121,10 @@ function renderFilesDialog(state) {
   if (state.filesLockSeconds > 0) {
     $("files-lock-note").textContent = `鑑定アラートのため、応募フォルダは一時ロックされています（あと約${state.filesLockSeconds}秒）。`;
   }
-  const sig = state.files.map((f) => `${f.id}:${f.opened ? 1 : 0}`).join("|") + `#${state.identified}`;
+  // 選択中IDも判定に入れる（病院編メールと同じ仕組み。#62）。
+  // 開封済みファイルの再選択は送信しないため、ここで拾わないと
+  // 選択マーカーが前の項目に残り続ける。
+  const sig = state.files.map((f) => `${f.id}:${f.opened ? 1 : 0}`).join("|") + `#${state.identified}#${selectedFileId ?? ""}`;
   if (sig === render.prevFilesSig) return;
   render.prevFilesSig = sig;
   const list = $("file-list");
@@ -1168,14 +1173,16 @@ async function selectFile(id) {
     const { newest } = await postAction({ spot: "file_open", id });
     if (newest?.kind === "notice") $("file-message").textContent = newest.text;
   }
-  if (latestState) showSelectedFile(latestState);
+  // 開封済みの再選択でもその場で一覧を描き直し、マーカーを移す（#62）。
+  if (latestState) renderFilesDialog(latestState);
 }
 
 // ---- 画像データダイアログ（ミッション3） ----
 
 function renderImagesDialog(state) {
   if ($("images-dialog").hidden || !state.images) return;
-  const sig = state.images.map((i) => `${i.id}:${i.opened ? 1 : 0}`).join("|");
+  // 選択中IDも判定に入れる（病院編メール・応募フォルダと同じ仕組み。#62）。
+  const sig = state.images.map((i) => `${i.id}:${i.opened ? 1 : 0}`).join("|") + `#${selectedImageId ?? ""}`;
   if (sig === render.prevImagesSig) return;
   render.prevImagesSig = sig;
   const list = $("image-list");
@@ -1225,7 +1232,8 @@ async function selectImage(id) {
   const st = latestState;
   const im = st?.images?.find((x) => x.id === id);
   if (im && !im.opened) await postAction({ spot: "image_open", id });
-  if (latestState) showSelectedImage(latestState);
+  // 開封済みの再選択でもその場で一覧を描き直し、マーカーを移す（#62）。
+  if (latestState) renderImagesDialog(latestState);
 }
 
 // ---- 押収文書ダイアログ（ミッション4） ----
