@@ -1017,3 +1017,10 @@ input[type="text"]:focus, textarea:focus { outline: 1px solid var(--accent); bor
 *::-webkit-scrollbar-thumb { background: rgba(201,162,39,.35); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
 *::-webkit-scrollbar-thumb:hover { background: rgba(201,162,39,.6); background-clip: padding-box; }
 *::-webkit-scrollbar-corner { background: transparent; }
+
+/* デバッグパネル（?debug=1 の時だけ。通常導線には出さない） */
+.debug-panel { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 8px 12px; margin-bottom: 8px; border: 1px dashed rgba(201,162,39,.55); border-radius: 12px; font-size: 13px; }
+.debug-panel[hidden] { display: none; }
+.debug-title { font-weight: 700; letter-spacing: .12em; color: #c9a227; }
+.debug-group { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.debug-panel button { padding: 4px 10px; font-size: 13px; min-height: 32px; }

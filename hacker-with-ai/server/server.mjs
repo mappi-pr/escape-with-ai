@@ -11,6 +11,7 @@ import {
   createCaseState,
   guiView,
   applyAction,
+  applyDebug,
   applyCelebrate,
   buildBrief,
   sceneKeyOf,
@@ -23,6 +24,11 @@ import { buildJoinPrompt, buildRejoinPrompt, isMobileUA } from "./prompt.mjs";
 import { handleMcp } from "./mcp.mjs";
 
 const PORT = process.env.PORT ?? 8788;
+// デバッグモードの有効化可否。既定は有効。DEBUG_MODE=off（false/0/no でも可）で
+// ?debug=1 でも有効化できなくなる（本番デプロイ時に止める用）。
+export const DEBUG_ENABLED = !["off", "false", "0", "no"].includes(
+  String(process.env.DEBUG_MODE ?? "on").trim().toLowerCase()
+);
 const PUBLIC_DIR = fileURLToPath(new URL("../public/", import.meta.url));
 
 const sessions = new Map();
@@ -57,7 +63,7 @@ function publicBase(req) {
 }
 
 function guiState(s) {
-  return { sessionId: s.id, name: s.name, ...guiView(s.case), lastSeq: s.seq };
+  return { sessionId: s.id, name: s.name, ...guiView(s.case), debugEnabled: DEBUG_ENABLED, lastSeq: s.seq };
 }
 
 function aiBrief(s, baseUrl) {
@@ -167,6 +173,15 @@ const server = createServer(async (req, res) => {
         // ユイさん告発のゲームオーバーでは、相方の怒りをAI発言として最後に出す
         if (!wasGameOver && guiView(s.case).gameOver) pushEvent(s, "ai", guiView(s.case).gameOverPartnerText);
       }
+      return sendJson(res, 200, guiState(s));
+    }
+
+    if (sub === "/debug" && req.method === "POST") {
+      if (!DEBUG_ENABLED) return sendJson(res, 404, { error: "debug mode is disabled" });
+      const body = await readJson(req);
+      const texts = applyDebug(s.case, body);
+      pushEvent(s, "scene", sceneLabelOf(s.case));
+      for (const t of texts) pushEvent(s, "game", t);
       return sendJson(res, 200, guiState(s));
     }
 

@@ -2,6 +2,11 @@ name = "escape-with-ai"
 main = "hacker-with-ai/worker/worker.mjs"
 compatibility_date = "2025-01-15"
 
+# デバッグモード（?debug=1）の有効化可否。既定は "on"。
+# 本番で止めたい時は "off" に変えて再デプロイする。
+[vars]
+DEBUG_MODE = "on"
+
 [assets]
 directory = "./hacker-with-ai/public"
 run_worker_first = ["/api/*", "/mcp", "/mcp/*"]
