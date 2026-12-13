@@ -2087,3 +2087,13 @@ input[type="text"]:focus, textarea:focus { outline: 2px solid rgba(179, 57, 46, 
     padding: 9px 8px;
   }
 }
+
+/* ---- PC: バナー帯をエリアごと中央寄せ（#36） ----
+   解決・ゲームオーバー・告発検証の帯は、PCでは左右の
+   余白を均等にして中央に置く。スマホは現状維持。 */
+@media (min-width: 721px) {
+  .recovered-banner, .badend-banner {
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
