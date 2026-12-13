@@ -116,7 +116,7 @@ if (stage === 1) {
 return {
 key: "m2-s1", bg: "photo", mood,
 caption: "写真サークルのコンテストで「本物はどれか」を巡る揉め事。まずは要項と申告を確認しよう。",
-cast: [{ slot: "left", name: "大場 恒夫", role: "写真サークル「あおぞら写真会」主催", color: "#8fd0a0", tone: "困り顔"}],
+cast: [{ slot: "left", name: "大場 恒夫", role: "写真サークル「あおぞら写真会」主催", color: "#8fd0a0"}],
 };
 }
 if (stage === 2) {
@@ -124,8 +124,8 @@ return {
 key: "m2-s2", bg: "photo", mood,
 caption: "応募ファイルを1つずつ開いて、ヘッダとメタデータを鑑定している。",
 cast: [
-{ slot: "left", name: "大場 恒夫", role: "写真サークル「あおぞら写真会」主催", color: "#8fd0a0", tone: "見守る"},
-{ slot: "right", name: "田村 さくら", role: "応募者の一人", color: "#d98fb2", tone: "不安"},
+{ slot: "left", name: "大場 恒夫", role: "写真サークル「あおぞら写真会」主催", color: "#8fd0a0"},
+{ slot: "right", name: "田村 さくら", role: "応募者の一人", color: "#d98fb2"},
 ],
 };
 }
@@ -133,15 +133,15 @@ if (stage === 3) {
 return {
 key: "m2-s3", bg: "photo", mood,
 caption: "本物の応募作品を特定した。あとは依頼人に報告するだけだ。",
-cast: [{ slot: "right", name: "田村 さくら", role: "応募者の一人", color: "#d98fb2", tone: "安堵"}],
+cast: [{ slot: "right", name: "田村 さくら", role: "応募者の一人", color: "#d98fb2"}],
 };
 }
 return {
 key: "m2-s4", bg: "photo", mood,
 caption: "鑑定結果を報告した。「事件の報告書」で答え合わせができる。",
 cast: [
-{ slot: "left", name: "大場 恒夫", role: "写真サークル「あおぞら写真会」主催", color: "#8fd0a0", tone: "納得"},
-{ slot: "right", name: "田村 さくら", role: "応募者の一人", color: "#d98fb2", tone: "笑顔"},
+{ slot: "left", name: "大場 恒夫", role: "写真サークル「あおぞら写真会」主催", color: "#8fd0a0"},
+{ slot: "right", name: "田村 さくら", role: "応募者の一人", color: "#d98fb2"},
 ],
 };
 }
