@@ -124,13 +124,18 @@ async function fetchEvents() {
   if (!res.ok) return null;
   const data = await res.json();
   let newest = null;
+  // 初回取得は過去分の一括再生なので、現場には最新だけを出す。
+  // それ以降に届いた文言は、読みかけのページを上書きせず順番待ちにする
+  // （結末シナリオ→相方の発言のように、続けて届く文言を現場で読み切れるように）。
+  const queueIfUnread = stageHistoryLoaded;
   for (const ev of data.events) {
     // ポーリングとアクション後の取得が重なると同じイベントが二重に届くため、seq で弾く
     if (ev.seq <= lastSeq) continue;
     lastSeq = ev.seq;
-    appendLog(ev, ev === data.events[data.events.length - 1]);
+    appendLog(ev, ev === data.events[data.events.length - 1], queueIfUnread);
     newest = ev;
   }
+  stageHistoryLoaded = true;
   if (data.lastSeq > lastSeq) lastSeq = data.lastSeq;
   return newest;
 }
@@ -142,6 +147,8 @@ async function fetchEvents() {
 let stagePages = [];
 let stagePageIdx = 0;
 let stageMessageKind = "";
+let stageQueue = [];
+let stageHistoryLoaded = false;
 function splitStagePages(text) {
   const sentences = String(text).match(/[^。！？\n]+[。！？]?|\n+/g) ?? [String(text)];
   const pages = [];
@@ -163,7 +170,7 @@ function renderStageMessage() {
   const box = $("stage-message");
   box.className = "stage-message" + (stageMessageKind ? ` ${stageMessageKind}` : "");
   box.textContent = stagePages[stagePageIdx] ?? "";
-  $("stage-next").hidden = stagePageIdx >= stagePages.length - 1;
+  $("stage-next").hidden = stagePageIdx >= stagePages.length - 1 && stageQueue.length === 0;
 }
 function setMsgHidden(hidden) {
   $("stage").classList.toggle("msg-hidden", hidden);
@@ -176,7 +183,7 @@ $("msg-toggle").addEventListener("click", () => setMsgHidden(!$("stage").classLi
 $("stage").addEventListener("click", () => {
   if ($("stage").classList.contains("msg-hidden")) setMsgHidden(false);
 });
-function showStageMessage(ev) {
+function loadStageMessage(ev) {
   setMsgHidden(false); // 新しい文言が来たら自動で再表示
   stageMessageKind = ev.kind === "ai" ? "ai" : ev.kind === "celebration" ? "celebration" : ev.kind === "scene" ? "scene-divider" : "";
   const text = ev.kind === "scene" ? `―― ${ev.text} ――` : ev.text;
@@ -184,16 +191,31 @@ function showStageMessage(ev) {
   stagePageIdx = 0;
   renderStageMessage();
 }
+function showStageMessage(ev, queueIfUnread = false) {
+  // 読みかけ（未読ページあり／順番待ちあり）の文言は上書きせず、後ろに並べる。
+  // バッドエンドシナリオを現場でページ送りして読み切ってから、
+  // 相方の怒りの発言へ進めるようにするため。
+  if (queueIfUnread && stagePages.length > 0 && (stagePageIdx < stagePages.length - 1 || stageQueue.length > 0)) {
+    stageQueue.push(ev);
+    renderStageMessage();
+    return;
+  }
+  loadStageMessage(ev);
+}
 function advanceStageMessage() {
-  if (stagePageIdx >= stagePages.length - 1) return;
-  stagePageIdx += 1;
-  renderStageMessage();
+  if (stagePageIdx < stagePages.length - 1) {
+    stagePageIdx += 1;
+    renderStageMessage();
+    return;
+  }
+  const next = stageQueue.shift();
+  if (next) loadStageMessage(next);
 }
 $("stage-next").addEventListener("click", (e) => { e.stopPropagation(); advanceStageMessage(); });
 $("stage-caption").addEventListener("click", advanceStageMessage);
 
-function appendLog(ev, isNewest) {
-  showStageMessage(ev);
+function appendLog(ev, isNewest, queueIfUnread = false) {
+  showStageMessage(ev, queueIfUnread);
   const li = document.createElement("li");
   if (ev.kind === "ai") li.className = "ai";
   if (ev.kind === "celebration") li.className = "celebration";
@@ -276,10 +298,10 @@ function render(state) {
   }
   $("player-line").textContent = `${state.name} と相方AI`;
 
+  // 結末シナリオの全文はバナーではなく「現場」の文言レイヤーで読む。
+  // バナーは見出しと再挑戦／検証し直しの導線だけに留める。
   $("gameover-banner").hidden = !state.gameOver;
-  if (state.gameOver) $("gameover-line").textContent = state.gameOverText ?? "";
   $("badend-banner").hidden = !state.badEnd;
-  if (state.badEnd) $("badend-line").textContent = state.badEndText ?? "";
 
   renderCasebook(state);
   renderStage(state);
@@ -876,12 +898,15 @@ function renderAccuseDialog(state) {
       $("accuse-confirm-yes").onclick = async () => {
         $("accuse-confirm").hidden = true;
         const { state: st2, newest } = await postAction({ spot: "accuse", suspect: su.id });
-        $("accuse-message").textContent = st2?.gameOverText ?? st2?.badEndText ?? (newest ? newest.text : "");
-        if (st2 && st2.resolved) {
-          setTimeout(() => closeDialog("accuse-dialog"), 1500);
+        if (st2 && (st2.resolved || st2.gameOver || st2.badEnd)) {
+          // 結末はダイアログではなく「現場」の文言レイヤーでページ送りして読む。
+          // 全文は読み直し（バックログ）にも記録されている。
+          $("accuse-message").textContent = "";
+          closeDialog("accuse-dialog");
+        } else {
+          // 証拠不足などで告発が成立しなかった時だけ、理由をダイアログに出す。
+          $("accuse-message").textContent = newest ? newest.text : "";
         }
-        // バッドエンド／ゲームオーバーは結末文を読み切れるよう自動で閉じない。
-        // 閉じればステージとバナーにも同じ文が残り、読み直しにも記録されている。
       };
       $("accuse-confirm-no").onclick = () => { $("accuse-confirm").hidden = true; };
     });
