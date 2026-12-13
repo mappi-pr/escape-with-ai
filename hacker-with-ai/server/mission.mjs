@@ -252,7 +252,7 @@ function sceneFor(s) {
   }
   return {
     key: "m1-s6", bg: "hospital-night", mood,
-    caption: "病院システムは復旧した。「事件の報告書」で答え合わせができる。",
+    caption: "病院システムは復旧した。",
     cast: [
       { slot: "left", name: "小林 ユイ", role: "看護師", color: "#7fb2d9" },
       { slot: "right", name: "佐伯 恒一", role: "情報システム課 課長", color: "#d9b27f" },
@@ -484,7 +484,7 @@ export function applyAction(s, action) {
       if (!s.authDone) { out.push("復旧コンソールはまだ押せない。認証を完了させる必要がある。"); break; }
       s.recovered = true;
       out.push(
-        `復旧を実行した。暗号化されていたシステムが次々と戻っていく。電子カルテが開き、オーダリングが再開した。${GAME.hospitalName}のシステムは復旧した！ 依頼、解決だね。クリア後は「事件の報告書」で答え合わせができるよ。`
+        `復旧を実行した。暗号化されていたシステムが次々と戻っていく。電子カルテが開き、オーダリングが再開した。${GAME.hospitalName}のシステムは復旧した！ 依頼、解決だね。`
       );
       out.push(EPILOGUE_TEXT);
       break;

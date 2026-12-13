@@ -141,7 +141,7 @@ cast: [{ slot: "right", name: "田村 さくら", role: "応募者の一人", co
 }
 return {
 key: "m2-s4", bg: "photo", mood,
-caption: "鑑定結果を報告した。「事件の報告書」で答え合わせができる。",
+caption: "鑑定結果を報告した。",
 cast: [
 { slot: "left", name: "大場 恒夫", role: "写真サークル「あおぞら写真会」主催", color: "#8fd0a0"},
 { slot: "right", name: "田村 さくら", role: "応募者の一人", color: "#d98fb2"},

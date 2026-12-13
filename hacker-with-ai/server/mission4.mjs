@@ -144,7 +144,7 @@ cast: [
 }
 return {
 key: "m4-s4", bg: "office", mood,
-caption: "病院事件は、真の解決を迎えた。「事件の報告書」で答え合わせができる。",
+caption: "病院事件は、真の解決を迎えた。",
 cast: [
 { slot: "left", name: "高橋 誠", role: "保守業者の技術者", color: "#9fd97f"},
 { slot: "right", name: "佐伯 恒一", role: "情報システム課 課長", color: "#d9b27f"},
