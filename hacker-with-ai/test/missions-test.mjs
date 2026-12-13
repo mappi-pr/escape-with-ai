@@ -53,12 +53,14 @@ applyAction(c, { spot: "backup", answer: s1.cipherPlain });
 check("復号", guiView(c).backup.decrypted === true);
 const code = String(((s1.challenge * s1.seed) % 900000) + 100000);
 applyAction(c, { spot: "twofa", code });
-applyAction(c, { spot: "recover" });
+const recoverTexts = applyAction(c, { spot: "recover" });
 check("m1 解決", guiView(c).recovered === true);
 check("エピローグ全文は state（解決バナー用）には載せない", guiView(c).epilogue === undefined);
 v = guiView(c);
 check("m2 が解放された", v.casebook[1].status === "open" || v.casebook[1].status === "cleared");
 check("m1 の報告書は7項目", Array.isArray(v.debrief) && v.debrief.length === 7);
+check("解決時の文言に相方への連絡が入らない（現場・バックログに出さない）",
+  !recoverTexts.join("").includes("相方への連絡") && recoverTexts.join("").includes("事件簿に新しい依頼"));
 check("解決後の brief に次の章の案内が入る（章が増える方式）",
   brief(c).includes("■ 次の章について") && brief(c).includes("次の章が増えています"));
 
