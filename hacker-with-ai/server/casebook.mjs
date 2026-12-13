@@ -89,6 +89,8 @@ export function guiView(c) {
     // 達成キーワード（お祝いの合言葉）は、全事件解決までは画面に出さない。
     clearWord: all ? v.clearWord : null,
     mission: { id: m.id, no: m.no, title: m.title, goal: m.goal },
+    // デバッグ有効化可否はサーバー（環境変数 DEBUG_MODE）が上書きする。既定は無効表示。
+    debugEnabled: false,
     casebook: casebookView(c),
     allCleared: all,
   };
@@ -245,6 +247,106 @@ export function missionUnlocked(c, id) {
   return idx >= 0 && idx + 1 <= c.unlocked;
 }
 
+
+// ---- デバッグモード（?debug=1 の画面からだけ叩かれる想定） ----
+// 有効化可否そのものはサーバー側の環境変数 DEBUG_MODE で止められる。
+// ここではセッション内の状態だけを書き換える（他セッションには触らない）。
+function debugEnsure(c, id) {
+  if (!c.states[id]) c.states[id] = MODULES[id].createState();
+  c.opened[id] = true;
+  return c.states[id];
+}
+function debugGoto(c, id) {
+  const idx = ORDER.indexOf(id);
+  if (idx < 0) return null;
+  c.unlocked = Math.max(c.unlocked, idx + 1);
+  for (let i = 0; i <= idx; i++) debugEnsure(c, ORDER[i]);
+  c.current = id;
+  return c.states[id];
+}
+function debugEvidence(c, id = c.current) {
+  const s = debugEnsure(c, id);
+  if (id === "m1") {
+    s.readRoster = s.readMemo = s.readOverview = s.readSns = s.readInterview = true;
+    for (const mail of s.mails) mail.read = true;
+    s.judged = true;
+  } else if (id === "m2") {
+    s.readGuide = s.readClaims = true;
+    for (const f of s.files) f.opened = true;
+  } else if (id === "m3") {
+    s.readWill = s.readFamily = true;
+    for (const im of s.images) im.opened = true;
+  } else if (id === "m4") {
+    s.readCaselog = s.readPeople = s.readHoge = s.readHogeInterview = s.readYasu = true;
+    s.docRead = true;
+  }
+  return s;
+}
+function debugClear(c, id = c.current) {
+  const s = debugEvidence(c, id);
+  if (id === "m1") {
+    s.loggedIn = s.backupSeen = s.decrypted = s.authDone = s.recovered = true;
+  } else if (id === "m2") {
+    s.identified = s.reported = true;
+  } else if (id === "m3") {
+    s.extracted = s.reported = true;
+  } else if (id === "m4") {
+    s.gameOver = s.badEnd = false;
+    s.resolved = true;
+  }
+  const idx = ORDER.indexOf(id);
+  if (idx + 1 < ORDER.length) {
+    c.unlocked = Math.max(c.unlocked, idx + 2);
+    debugEnsure(c, ORDER[idx + 1]);
+  }
+  return s;
+}
+export function applyDebug(c, body = {}) {
+  const command = String(body.command ?? "");
+  const mission = String(body.mission ?? c.current);
+  if (command === "goto") {
+    if (!debugGoto(c, mission)) return ["（デバッグ）その事件は事件簿に無い。"];
+    return [`（デバッグ）ミッション${MODULES[mission].no}「${MODULES[mission].title}」へ移動した。`];
+  }
+  if (command === "evidence") {
+    if (!MODULES[mission]) return ["（デバッグ）その事件は事件簿に無い。"];
+    debugGoto(c, mission);
+    debugEvidence(c, mission);
+    return [`（デバッグ）ミッション${MODULES[mission].no}の証拠・資料を全部集めた状態にした。`];
+  }
+  if (command === "clear") {
+    if (!MODULES[mission]) return ["（デバッグ）その事件は事件簿に無い。"];
+    debugGoto(c, mission);
+    debugClear(c, mission);
+    return [`（デバッグ）ミッション${MODULES[mission].no}「${MODULES[mission].title}」を即解決状態にした。`];
+  }
+  if (command === "clear-all") {
+    for (const id of ORDER) { debugGoto(c, id); debugClear(c, id); }
+    return ["（デバッグ）全事件を解決状態にした。"];
+  }
+  if (command === "gameover") {
+    const s = debugGoto(c, "m4");
+    debugEvidence(c, "m4");
+    s.resolved = false;
+    s.badEnd = false;
+    s.gameOver = true;
+    s.yuiAccused = true;
+    return ["（デバッグ）ゲームオーバー状態にした。「再挑戦する」から戻れる。"];
+  }
+  if (command === "report") {
+    if (!MODULES[mission]) return ["（デバッグ）その事件は事件簿に無い。"];
+    debugGoto(c, mission);
+    debugClear(c, mission);
+    return [`（デバッグ）ミッション${MODULES[mission].no}の報告書を読める状態にした。`];
+  }
+  if (command === "reset") {
+    if (!MODULES[mission]) return ["（デバッグ）その事件は事件簿に無い。"];
+    debugGoto(c, mission);
+    c.states[mission] = MODULES[mission].createState();
+    return [`（デバッグ）ミッション${MODULES[mission].no}を最初からにリセットした。`];
+  }
+  return ["（デバッグ）不明なコマンド。"];
+}
 
 // ミッション3の遺品画像（開封済みのみ）を PNG バイナリで返す。
 export function missionImagePng(c, imageId) {

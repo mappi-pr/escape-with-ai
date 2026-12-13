@@ -7,6 +7,7 @@ import {
   createCaseState,
   guiView,
   applyAction,
+  applyDebug,
   applyCelebrate,
   buildBrief,
   sceneKeyOf,
@@ -32,9 +33,19 @@ function newSessionId() {
   return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+// デバッグモードの有効化可否。既定は有効。環境変数 DEBUG_MODE=off
+// （false/0/no でも可）で ?debug=1 でも有効化できなくなる。
+// 本番で止めたい時は wrangler.toml の [vars] DEBUG_MODE を "off" にして再デプロイ。
+function debugEnabled(env) {
+  return !["off", "false", "0", "no"].includes(
+    String(env?.DEBUG_MODE ?? "on").trim().toLowerCase()
+  );
+}
+
 export class Session {
-  constructor(ctx) {
+  constructor(ctx, env) {
     this.ctx = ctx;
+    this.env = env;
     this.state = null; // { id, name, case, events, seq, createdAt }
     this.origin = "";
   }
@@ -57,7 +68,7 @@ export class Session {
 
   guiState() {
     const s = this.state;
-    return { sessionId: s.id, name: s.name, ...guiView(s.case), lastSeq: s.seq };
+    return { sessionId: s.id, name: s.name, ...guiView(s.case), debugEnabled: debugEnabled(this.env), lastSeq: s.seq };
   }
 
   aiBrief() {
@@ -131,6 +142,16 @@ export class Session {
         // ユイさん告発のゲームオーバーでは、相方の怒りをAI発言として最後に出す
         if (!wasGameOver && guiView(s.case).gameOver) this.pushEvent("ai", guiView(s.case).gameOverPartnerText);
       }
+      await this.save();
+      return json(this.guiState());
+    }
+
+    if (sub === "/debug" && req.method === "POST") {
+      if (!debugEnabled(this.env)) return json({ error: "debug mode is disabled" }, 404);
+      const body = await req.json().catch(() => ({}));
+      const texts = applyDebug(s.case, body);
+      this.pushEvent("scene", sceneLabelOf(s.case));
+      for (const t of texts) this.pushEvent("game", t);
       await this.save();
       return json(this.guiState());
     }

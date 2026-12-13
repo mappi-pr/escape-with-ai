@@ -73,6 +73,27 @@
       <p id="player-line" class="player-line"></p>
     </div>
 
+    <!-- デバッグパネル（?debug=1 の時だけ表示。通常導線には出さない） -->
+    <div id="debug-panel" class="debug-panel" hidden>
+      <span class="debug-title">DEBUG</span>
+      <span class="debug-group">移動:
+        <button type="button" data-debug="goto" data-mission="m1">M1</button>
+        <button type="button" data-debug="goto" data-mission="m2">M2</button>
+        <button type="button" data-debug="goto" data-mission="m3">M3</button>
+        <button type="button" data-debug="goto" data-mission="m4">M4</button>
+      </span>
+      <span class="debug-group">現在の事件:
+        <button type="button" data-debug="evidence">証拠を全部集める</button>
+        <button type="button" data-debug="clear">即解決</button>
+        <button type="button" data-debug="report">報告書を見る</button>
+        <button type="button" data-debug="reset">リセット</button>
+      </span>
+      <span class="debug-group">
+        <button type="button" data-debug="clear-all">全事件を解決</button>
+        <button type="button" data-debug="gameover">ゲームオーバー</button>
+      </span>
+    </div>
+
     <div id="recovered-banner" class="recovered-banner" hidden>
       <span class="banner-main" id="banner-main">事件解決！</span>
       <div id="clear-word-line" class="banner-sub"></div>

@@ -13,6 +13,9 @@ let latestState = null;
 let selectedMailId = null;
 let selectedFileId = null;
 let selectedImageId = null;
+// デバッグモードは ?debug=1 の時だけ。サーバー側で無効化（DEBUG_MODE=off）
+// されている場合は state.debugEnabled が false になり、パネルは出ない。
+const debugRequested = new URLSearchParams(location.search).get("debug") === "1";
 
 function setStep(n, mode) {
   const el = $(`step${n}`);
@@ -34,7 +37,7 @@ $("join-form").addEventListener("submit", async (e) => {
     if (!res.ok) throw new Error("create failed");
     const data = await res.json();
     sessionId = data.sessionId;
-    history.replaceState(null, "", `?session=${sessionId}`);
+    history.replaceState(null, "", `?session=${sessionId}${debugRequested ? "&debug=1" : ""}`);
     $("prompt-text").value = data.joinPrompt;
     $("copy-btn").disabled = false;
     $("go-room-btn").disabled = false;
@@ -293,6 +296,7 @@ $("stage").addEventListener("wheel", (e) => {
 
 function render(state) {
   latestState = state;
+  $("debug-panel").hidden = !(debugRequested && state.debugEnabled);
   if (state.mission) {
     $("mission-title").textContent = `ミッション${state.mission.no}：${state.mission.title}`;
     $("mission-goal").textContent = `${state.mission.goal} 手がかりは画面の中、組み立て方と照合は相方のAIが知っている。`;
@@ -1121,6 +1125,24 @@ $("twofa-form").addEventListener("submit", async (e) => {
 });
 
 // ---- 共通 ----
+
+// デバッグパネル（?debug=1 かつサーバーで有効な時だけ表示される）
+for (const b of document.querySelectorAll("[data-debug]")) {
+  b.addEventListener("click", async () => {
+    if (!sessionId) return;
+    const command = b.dataset.debug;
+    const mission = b.dataset.mission ?? latestState?.mission?.id;
+    const res = await fetch(`/api/sessions/${sessionId}/debug`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ command, mission }),
+    });
+    const state = res.ok ? await res.json() : null;
+    await refresh(state);
+    if (command === "report" && state?.debrief) location.hash = "report";
+    else if (location.hash === "#report") { history.pushState(null, "", location.pathname + location.search); showRoom(); }
+  });
+}
 
 async function postAction(action) {
   const res = await fetch(`/api/sessions/${sessionId}/action`, {
