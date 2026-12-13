@@ -339,6 +339,7 @@ try {
   await waitS(`!document.querySelector('#view-room').hidden`, "第2セッションのコンソール表示");
   await waitS(`!document.querySelector('#next-case-btn').hidden`, "次の事件へボタンの表示");
   check("解決バナーに次の事件へのボタンが出る", await evalS(`document.querySelector('#next-case-btn').textContent.includes('写真コンテストの鑑定')`));
+  check("個別ミッション解決時はX投稿ボタンが出ない", await evalS(`document.querySelector('#x-share-btn').hidden`));
   check("事件簿でミッション2が「新しい依頼」になっている", await evalS(`document.querySelector('#casebook').textContent.includes('新しい依頼')`));
   await evalS(`document.querySelector('#next-case-btn').click()`);
   await waitS(`document.querySelector('#mission-title').textContent.includes('写真コンテストの鑑定')`, "ミッション2のタイトル");
@@ -432,7 +433,7 @@ try {
   await waitS(`!document.querySelector('#recovered-banner').hidden`, "真結末バナー", 15000);
   check("ヤスを告発すると真結末（解決バナー）になる", true);
   await waitS(`!document.querySelector('#report-btn').hidden`, "報告書への入口ボタン", 15000);
-  check("解決バナーにX投稿ボタンが出る", await evalS(`!document.querySelector('#x-share-btn').hidden`));
+  check("完全クリア時にX投稿ボタンが出る", await evalS(`!document.querySelector('#x-share-btn').hidden`));
   check("ページタイトルが正式タイトル", await evalS(`document.title === 'あすなろ探偵事務所 〜いつものAIと〜'`));
   await evalS(`document.querySelector('#report-btn').click()`);
   await waitS(`!document.querySelector('#view-report').hidden && document.querySelector('#debrief').textContent.includes('プロンプトインジェクション')`, "最終報告書（別ビュー）", 15000);

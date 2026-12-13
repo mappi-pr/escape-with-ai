@@ -92,14 +92,12 @@ function showRoom() {
 }
 $("report-btn").addEventListener("click", () => { location.hash = "report"; });
 
-// Xシェア（解決バナー）。投稿文はネタバレなし、投稿前にプレイヤーが編集できる。
-const X_SHARE_TEXT = {
-  cleared: "いつものAIと一緒に事件を解決した！『あすなろ探偵事務所 〜いつものAIと〜』は、いつものAIと相談しながら推理する探偵ゲーム。 https://escape-with-ai.musehoshimiya.workers.dev/ #あすなろ探偵事務所",
-  allCleared: "いつものAIと一緒に、事件簿の依頼をすべて解決した！『あすなろ探偵事務所 〜いつものAIと〜』は、いつものAIと相談しながら推理する探偵ゲーム。 https://escape-with-ai.musehoshimiya.workers.dev/ #あすなろ探偵事務所",
-};
+// Xシェアは完全クリア（全事件解決）した時だけ。投稿文はネタバレなしで、
+// 投稿前にプレイヤーが編集できる。
+const X_SHARE_TEXT = "いつものAIと一緒に、事件簿の依頼をすべて解決した！『あすなろ探偵事務所 〜いつものAIと〜』は、いつものAIと相談しながら推理する探偵ゲーム。 https://escape-with-ai.musehoshimiya.workers.dev/ #あすなろ探偵事務所";
 $("x-share-btn").addEventListener("click", () => {
-  const text = latestState?.allCleared ? X_SHARE_TEXT.allCleared : X_SHARE_TEXT.cleared;
-  window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+  if (!latestState?.allCleared) return;
+  window.open(`https://x.com/intent/post?text=${encodeURIComponent(X_SHARE_TEXT)}`, "_blank", "noopener");
 });
 $("report-btn-gameover").addEventListener("click", () => { location.hash = "report"; });
 for (const b of document.querySelectorAll(".report-back")) {
@@ -449,7 +447,7 @@ function render(state) {
   // 報告書（クリア後のみ）は別ビュー #report で読む。本編には入口ボタンだけ出す。
   // ミッションごとに内容が違うので、署名は内容で作る
   $("report-btn").hidden = !state.debrief;
-  $("x-share-btn").hidden = banner !== "recovered";
+  $("x-share-btn").hidden = banner !== "recovered" || !state.allCleared;
   $("report-btn-gameover").hidden = !state.debrief;
   $("report-empty").hidden = !!state.debrief;
   if (state.mission) $("report-mission").textContent = `ミッション${state.mission.no}：${state.mission.title}`;
