@@ -92,14 +92,12 @@ function showRoom() {
 }
 $("report-btn").addEventListener("click", () => { location.hash = "report"; });
 
-// Xシェア（解決バナー）。投稿文はネタバレなし、投稿前にプレイヤーが編集できる。
-const X_SHARE_TEXT = {
-  cleared: "いつものAIと一緒に事件を解決した！『あすなろ探偵事務所 〜いつものAIと〜』は、いつものAIと相談しながら推理する探偵ゲーム。 https://escape-with-ai.musehoshimiya.workers.dev/ #あすなろ探偵事務所",
-  allCleared: "いつものAIと一緒に、事件簿の依頼をすべて解決した！『あすなろ探偵事務所 〜いつものAIと〜』は、いつものAIと相談しながら推理する探偵ゲーム。 https://escape-with-ai.musehoshimiya.workers.dev/ #あすなろ探偵事務所",
-};
+// Xシェアは完全クリア（全事件解決）した時だけ。投稿文はネタバレなしで、
+// 投稿前にプレイヤーが編集できる。
+const X_SHARE_TEXT = "いつものAIと一緒に、事件簿の依頼をすべて解決した！『あすなろ探偵事務所 〜いつものAIと〜』は、いつものAIと相談しながら推理する探偵ゲーム。 https://escape-with-ai.musehoshimiya.workers.dev/ #あすなろ探偵事務所";
 $("x-share-btn").addEventListener("click", () => {
-  const text = latestState?.allCleared ? X_SHARE_TEXT.allCleared : X_SHARE_TEXT.cleared;
-  window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+  if (!latestState?.allCleared) return;
+  window.open(`https://x.com/intent/post?text=${encodeURIComponent(X_SHARE_TEXT)}`, "_blank", "noopener");
 });
 $("report-btn-gameover").addEventListener("click", () => { location.hash = "report"; });
 for (const b of document.querySelectorAll(".report-back")) {
@@ -189,9 +187,6 @@ let stageQueue = [];
 let stageBatchQueue = false;
 let stageHistoryLoaded = false;
 let stageCurrentEvent = null;
-// 導入演出などで文言に cast が付いている間だけ、現場の立ち絵を差し替える。
-// cast の無い文言に進んだら通常の場面の立ち絵へ戻す。
-let stageCastOverride = null;
 // 導入文言の既読はセッション＋seq単位で覚える。読み切る前に再読み込み
 // したら現場の先頭に再び出し、読み切った後は最新文言の表示に戻る。
 function introSeen(ev) {
@@ -201,48 +196,15 @@ function introSeen(ev) {
 function markIntroSeen(ev) {
   try { localStorage.setItem(`intro-seen:${sessionId}:${ev.seq}`, "1"); } catch { /* 保存できなくても表示は続く */ }
 }
-// 1ページの文字数: PC（721px以上）は200字、スマホ（720px以下）は従来の110字。
-// スマホはステージが小さく、文字を増やすと立ち絵が隠れてしまうため据え置く。
-function stagePageChars(kind) {
-  const pc = window.matchMedia("(min-width: 721px)").matches;
-  // プロローグ（intro）は場面のまとまりとして読ませたいが、ステージ内で
-  // スクロールが必要になる量は1ページに入れない（超える分はページ送り）。
-  // 351字を1ページにした実機確認でスクロールバーが出たため、収まる量に下げる。
-  // 幅の狭いPC（721〜1100px）はステージ自体が細く1行の字数が減るので更に抑える。
-  if (kind === "intro") {
-    if (!pc) return 120;
-    return window.matchMedia("(min-width: 1101px)").matches ? 240 : 180;
-  }
-  return pc ? 200 : 110;
-}
-function splitStagePages(text, kind) {
-  const limit = stagePageChars(kind);
-  if (kind === "intro" && String(text).length > limit) {
-    // 導入文はページ数を先に決めて文単位で均等に割る。
-    // 上限で機械的に切ると最後に短い切れ端ページが残るため。
-    const sentences = String(text).match(/[^。！？\n]+[。！？]?|\n+/g) ?? [String(text)];
-    const pageCount = Math.ceil(String(text).length / limit);
-    const target = String(text).length / pageCount;
-    const pages = [];
-    let cur = "";
-    for (const sen of sentences) {
-      if (cur && pages.length < pageCount - 1 && cur.length + sen.length > target && cur.length >= target * 0.6) {
-        pages.push(cur); cur = sen;
-      } else {
-        cur += sen;
-      }
-    }
-    if (cur) pages.push(cur);
-    return pages;
-  }
+function splitStagePages(text) {
   const sentences = String(text).match(/[^。！？\n]+[。！？]?|\n+/g) ?? [String(text)];
   const pages = [];
   let cur = "";
   for (const sen of sentences) {
-    if (sen.length > limit) {
+    if (sen.length > 110) {
       if (cur) { pages.push(cur); cur = ""; }
-      for (let i = 0; i < sen.length; i += limit) pages.push(sen.slice(i, i + limit));
-    } else if (cur.length + sen.length > limit) {
+      for (let i = 0; i < sen.length; i += 110) pages.push(sen.slice(i, i + 110));
+    } else if (cur.length + sen.length > 110) {
       pages.push(cur); cur = sen;
     } else {
       cur += sen;
@@ -275,21 +237,23 @@ $("stage").addEventListener("click", () => {
 function loadStageMessage(ev) {
   setMsgHidden(false); // 新しい文言が来たら自動で再表示
   stageCurrentEvent = ev;
-  if (Array.isArray(ev.cast) && ev.cast.length > 0) {
-    stageCastOverride = ev.cast;
-    renderCastOverride();
-  } else if (stageCastOverride) {
-    stageCastOverride = null;
-    render.prevSceneSig = null;
-    if (latestState) renderStage(latestState);
-  }
-  stageMessageKind = ev.kind === "ai" ? "ai" : ev.kind === "celebration" ? "celebration" : ev.kind === "scene" ? "scene-divider" : ev.kind === "intro" ? "intro" : "";
+  stageMessageKind = ev.kind === "ai" ? "ai" : ev.kind === "celebration" ? "celebration" : ev.kind === "scene" ? "scene-divider" : ev.kind === "intro" ? "intro" : ev.kind === "notice" ? "notice" : "";
   const text = ev.kind === "scene" ? `―― ${ev.text} ――` : ev.text;
-  stagePages = splitStagePages(text, ev.kind);
+  stagePages = splitStagePages(text);
   stagePageIdx = 0;
   renderStageMessage();
 }
 function showStageMessage(ev, queueIfUnread = false) {
+  // 操作不可・前提条件の案内（notice）は、読みかけの後ろで待たせず現場にすぐ出す。
+  // 読みかけは順番待ちの先頭へ戻し、案内を読み切ったら続きから読めるようにする。
+  if (ev.kind === "notice") {
+    if (stageCurrentEvent && stageCurrentEvent !== ev && stagePages.length > 0 &&
+        (stagePageIdx < stagePages.length - 1 || stageQueue.length > 0)) {
+      stageQueue.unshift(stageCurrentEvent);
+    }
+    loadStageMessage(ev);
+    return;
+  }
   // 読みかけ（未読ページあり／順番待ちあり）の文言は上書きせず、後ろに並べる。
   // バッドエンドシナリオを現場でページ送りして読み切ってから、
   // 相方の怒りの発言へ進めるようにするため。
@@ -317,6 +281,7 @@ function appendLog(ev, isNewest, queueIfUnread = false, opts = {}) {
   const li = document.createElement("li");
   if (ev.kind === "ai") li.className = "ai";
   if (ev.kind === "celebration") li.className = "celebration";
+  if (ev.kind === "notice") li.className = "notice";
   if (ev.kind === "scene") {
     li.className = "scene-divider";
     li.textContent = `―― ${ev.text} ――`;
@@ -493,7 +458,7 @@ function render(state) {
   // 報告書（クリア後のみ）は別ビュー #report で読む。本編には入口ボタンだけ出す。
   // ミッションごとに内容が違うので、署名は内容で作る
   $("report-btn").hidden = !state.debrief;
-  $("x-share-btn").hidden = banner !== "recovered";
+  $("x-share-btn").hidden = banner !== "recovered" || !state.allCleared;
   $("report-btn-gameover").hidden = !state.debrief;
   $("report-empty").hidden = !!state.debrief;
   if (state.mission) $("report-mission").textContent = `ミッション${state.mission.no}：${state.mission.title}`;
@@ -610,13 +575,15 @@ function showSelectedMail(state) {
   }
   $("mail-meta").textContent = `差出人：${mail.from}\n件名：${mail.subject}`;
   $("mail-body").textContent = mail.body;
-  $("mail-judge-btn").disabled = state.judged || state.mailLockSeconds > 0;
+  // 確認済み／ロック中でも押せるようにし、操作不可の案内を現場に出す（#34）。
+  $("mail-judge-btn").disabled = false;
   $("mail-judge-btn").textContent = state.judged ? "本物の院内通知は確認済み" : "このメールを本物として採用";
 }
 
 async function selectMail(id) {
   selectedMailId = id;
-  await postAction({ spot: "mail_open", id });
+  const { newest } = await postAction({ spot: "mail_open", id });
+  if (newest?.kind === "notice") $("mail-message").textContent = newest.text;
   if (latestState) showSelectedMail(latestState);
 }
 
@@ -643,7 +610,8 @@ function renderCasebook(state) {
     const li = document.createElement("li");
     const b = document.createElement("button");
     b.className = "case-item" + (c.status === "current" ? " is-current" : c.status === "cleared" ? " is-cleared" : c.status === "locked" ? " is-locked" : c.started ? "" : " is-new");
-    b.disabled = c.status === "locked" || c.status === "current";
+    // 未解放の事件も押せるようにし、操作不可の案内を現場に出す（#34）。
+    b.disabled = c.status === "current";
     const title = document.createElement("span");
     title.className = "case-title";
     title.textContent = `${c.no}. ${c.title}`;
@@ -742,23 +710,6 @@ function castBySlot(cast) {
   return bySlot;
 }
 
-function renderCastSlots(castList) {
-  const cast = $("stage-cast");
-  cast.innerHTML = "";
-  const bySlot = castBySlot(castList);
-  for (const slot of ["left", "center", "right"]) {
-    const member = bySlot[slot];
-    const div = document.createElement("div");
-    div.className = `cast-slot slot-${slot}` + (member ? "" : " empty");
-    if (member) fillCastSlot(div, member);
-    cast.appendChild(div);
-  }
-}
-// 導入演出の立ち絵差し替え（1人なら castBySlot で中央に立つ。スマホも同じ文法）
-function renderCastOverride() {
-  if (novel || !stageCastOverride) return;
-  renderCastSlots(stageCastOverride);
-}
 function renderStage(state) {
   if (!state.scene) return;
   if (novel) return; // ノベルパート再生中はステージをノベル側が管理する
@@ -768,8 +719,16 @@ function renderStage(state) {
   render.prevSceneSig = sig;
   const stage = $("stage");
   stage.className = `stage bg-${sc.bg} mood-${sc.mood}`;
-  // 導入演出中は文言側の cast（ユイさん一人）を優先し、場面の cast で上書きしない
-  renderCastSlots(stageCastOverride ?? sc.cast);
+  const cast = $("stage-cast");
+  cast.innerHTML = "";
+  const bySlot = castBySlot(sc.cast);
+  for (const slot of ["left", "center", "right"]) {
+    const member = bySlot[slot];
+    const div = document.createElement("div");
+    div.className = `cast-slot slot-${slot}` + (member ? "" : " empty");
+    if (member) fillCastSlot(div, member);
+    cast.appendChild(div);
+  }
   $("stage-caption-text").textContent = sc.caption ?? "";
 }
 
@@ -896,7 +855,8 @@ function showSelectedFile(state) {
     ? `先頭バイト（ヘッダ）：${f.detail.header}
 メタデータ：${f.detail.exif}`
     : "（未開封です。選ぶと開封します）";
-  $("file-verdict-btn").disabled = !f.opened || state.identified || state.filesLockSeconds > 0;
+  // 未開封／特定済み／ロック中でも押せるようにし、操作不可の案内を現場に出す（#34）。
+  $("file-verdict-btn").disabled = false;
   $("file-verdict-btn").textContent = state.identified ? "本物の応募作品は特定済み" : "これが本物の応募作品だと特定する";
 }
 
@@ -904,7 +864,10 @@ async function selectFile(id) {
   selectedFileId = id;
   const st = latestState;
   const f = st?.files?.find((x) => x.id === id);
-  if (f && !f.opened) await postAction({ spot: "file_open", id });
+  if (f && !f.opened) {
+    const { newest } = await postAction({ spot: "file_open", id });
+    if (newest?.kind === "notice") $("file-message").textContent = newest.text;
+  }
   if (latestState) showSelectedFile(latestState);
 }
 
@@ -1033,7 +996,7 @@ async function onSpot(spotId) {
   // ノベルパート再生中に別のスポットを押したら、ノベルを畳んで通常表示に戻す
   if (novel && spotId !== novel.spotId) endNovel();
   // 資料スポット（UI基準）：既読なら再投稿せず、汎用モーダルで即表示する。
-  // バックログには初回表示時にイベントとして全文が残っている。
+  // モーダルで読める全文は現場・バックログに出さない（#34）。
   if (st.materials?.[spotId]) {
     openMaterialDialog(st.materials[spotId]);
     return;
@@ -1062,7 +1025,7 @@ async function onSpot(spotId) {
     $("backup-message").textContent = "";
     $("backup-dialog").hidden = false;
     $("backup-answer").value = "";
-    // 暗号文をログにも残す（相方へ伝える材料）
+    // 暗号文はモーダル表示とbrief資料で相方へ渡る（現場には出さない）
     await postAction({ spot: "backup" });
     return;
   }
@@ -1104,11 +1067,13 @@ async function onSpot(spotId) {
       $("doc-message").textContent = "";
       $("doc-dialog").hidden = false;
       renderDocDialog(state);
+    } else if (state?.materials?.doc) {
+      openMaterialDialog(state.materials.doc);
     }
     return;
   }
   if (spotId === "accuse") {
-    if (st.resolved) return;
+    if (st.resolved) { await postAction({ spot: "accuse" }); return; }
     $("accuse-message").textContent = "";
     $("accuse-dialog").hidden = false;
     render.prevAccuseSig = null;
@@ -1116,7 +1081,7 @@ async function onSpot(spotId) {
     return;
   }
   const { state: afterState } = await postAction({ spot: spotId });
-  // 初回表示：資料ならモーダル、聞き込みならノベルパートを開く（全文はイベントとしてバックログにも残る）
+  // 初回表示：資料ならモーダル、聞き込みならノベルパートを開く（全文は現場・バックログに出さない）
   if (afterState?.materials?.[spotId]) {
     openMaterialDialog(afterState.materials[spotId]);
     return;
