@@ -186,9 +186,9 @@ lockLeft(s.extractLockedUntil) > 0
 : s.extracted
 ? "抽出済み"
 : s.images.some((i) => i.opened)
-? "画像を開封済み。入力できる"
+? "画像を開封済み。ローマ字で入力できる"
 : "先に画像を開く",
-hint: "抽出の手順そのものは相方AIが得意な仕事。キーワードで聞いてみる。",
+hint: "抽出の手順そのものは相方AIが得意な仕事。キーワードで聞いてみる。読み取れた言葉は、訳さずローマ字のまま入力する。",
 },
 {
 id: "deliver",
@@ -205,7 +205,7 @@ const mood = s.reported? "clear": lockLeft(s.extractLockedUntil) > 0? "alert": "
 if (stage === 1) {
 return {
 key: "m3-s1", bg: "home", mood,
-caption: "写真館を営んだ祖父の遺品整理。遺言メモには「写真の中に手紙を隠した」とある。",
+caption: "", // 固定表示は出さない。プロローグは導入シナリオ文で読む。目標文は事件簿側
 cast: [{ slot: "right", name: "森川 楓", role: "依頼人・孫", color: "#a0c8e8"}],
 };
 }
@@ -219,13 +219,13 @@ cast: [{ slot: "right", name: "森川 楓", role: "依頼人・孫", color: "#a0
 if (stage === 3) {
 return {
 key: "m3-s3", bg: "home", mood,
-caption: "隠されていた手紙の言葉を読み解いた。あとは楓さんに届けるだけだ。",
+caption: "隠されていた手紙の言葉を読み解いた。あとは楓に届けるだけだ。",
 cast: [{ slot: "right", name: "森川 楓", role: "依頼人・孫", color: "#a0c8e8"}],
 };
 }
 return {
 key: "m3-s4", bg: "home", mood,
-caption: "祖父の手紙は、孫の手に渡った。「事件の報告書」で答え合わせができる。",
+caption: "祖父の手紙は、孫の手に渡った。",
 cast: [{ slot: "right", name: "森川 楓", role: "依頼人・孫", color: "#a0c8e8"}],
 };
 }
@@ -311,7 +311,7 @@ return [`入力がロック中だ。あと ${lockLeft(s.extractLockedUntil)} 秒
 }
 if (!s.images.some((i) => i.opened)) return ["先に遺品の画像を開いて、データを確認してほしい。"];
 const answer = String(action.answer?? "").trim().toUpperCase();
-if (!answer) return ["言葉が入力されていない。"];
+if (!answer) return ["言葉が入力されていない。読み取れた言葉をローマ字（英字）で入力してほしい。"];
 if (answer === s.message) {
 s.extracted = true;
 return [
@@ -333,7 +333,7 @@ if (s.reported) return ["手紙は届け済みだ。事件は解決済みだ。"
 if (!s.extracted) return ["手紙の言葉を抽出してからでないと、届けることはできない。"];
 s.reported = true;
 return [
-`楓さんに、祖父の手紙の言葉を伝えた。楓さんはしばらく黙って写真を見つめ、それから小さく笑った。事件解決！事件簿に次の依頼が開いている。`,
+`楓に、祖父の手紙の言葉を伝えた。楓はしばらく黙って写真を見つめ、それから小さく笑った。事件解決！事件簿に次の依頼が開いている。`,
 ];
 }
 default:
