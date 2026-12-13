@@ -350,6 +350,23 @@ console.log("== デバッグモード ==");
   applyDebug(dc, { command: "reset", mission: "m1" });
   check("デバッグ: リセットできる", guiView(dc).recovered === false);
 }
+{
+  // 即解決で次事件が解放されても、導入は未配信のままにすること。
+  // 表示済み扱いになると、事件を開いても場面区切りしか出なくなる。
+  const dc = createCaseState();
+  applyDebug(dc, { command: "clear", mission: "m1" });
+  check("デバッグ: 即解決しても次事件の導入は未配信（NEW）",
+    guiView(dc).casebook[1].status === "open" && guiView(dc).casebook[1].started === false);
+  const introTexts = applyAction(dc, { spot: "select_mission", mission: "m2" });
+  check("デバッグ: 即解決後に開いた次事件で導入が出る",
+    introTexts[0]?.startsWith("「私の写真まで") === true);
+  // デバッグ移動で現在の事件になった場合も、選び直しで導入が出ること
+  const dc2 = createCaseState();
+  applyDebug(dc2, { command: "goto", mission: "m2" });
+  const introTexts2 = applyAction(dc2, { spot: "select_mission", mission: "m2" });
+  check("デバッグ: 移動先の事件を選び直すと導入が出る",
+    introTexts2[0]?.startsWith("「私の写真まで") === true);
+}
 
 console.log("== HTTP スモーク（scene イベントと事件簿 state） ==");
 const PORT = 18902;
