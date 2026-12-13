@@ -1777,3 +1777,232 @@ input[type="text"]:focus, textarea:focus { outline: 2px solid rgba(179, 57, 46, 
     margin-left: auto;
   }
 }
+
+/* ============================================================
+   「人の手」感（AIっぽさを抜く）
+   紙の質感は入ったが、付箋・紙・バナーが同じ大きさで
+   きれいに整列し「紙風の管理画面」になっていた。
+   人が机に置いた書類らしく、大きさ・傾き・置き位置を
+   nth-child で決定的にばらつかせる（毎回は変わらない）。
+   読みやすさ・タップ領域・スマホ挙動・現場文言レイヤーは不変。
+   ============================================================ */
+
+/* ---- 見出し・ラベル: 手書きとスタンプの気配 ---- */
+.brand { transform: rotate(-0.4deg); }
+.brand-sub { margin-left: 3px; letter-spacing: 0.26em; }
+.panel-title {
+  display: inline-block;
+  transform: rotate(-0.6deg);
+  transform-origin: left center;
+  letter-spacing: 0.3em;
+  border-bottom-style: dashed;
+  padding-right: 14px;
+}
+.col-log .panel-title { transform: rotate(0.5deg); }
+.stage-head .panel-title { transform: rotate(-0.35deg); }
+.panel-title::before {
+  content: "";
+  display: inline-block;
+  width: 8px; height: 8px;
+  margin-right: 9px;
+  background: var(--seal);
+  border-radius: 2px 3px 2px 4px;
+  transform: rotate(-7deg) translateY(-1px);
+  opacity: 0.88;
+}
+
+/* ---- 事件簿の紙: 少しずらして重ねる ---- */
+.col-side { padding-left: 5px; padding-right: 7px; }
+.col-side .panel {
+  position: relative;
+  width: calc(100% - 10px);
+  margin-left: 5px;
+  transform: rotate(-0.35deg);
+  border-radius: 2px 5px 3px 6px;
+  box-shadow:
+    5px 7px 0 rgba(122, 92, 51, 0.45),
+    10px 14px 22px rgba(0, 0, 0, 0.42);
+}
+.col-side .panel:nth-child(even) {
+  margin-left: 1px;
+  transform: rotate(0.28deg);
+  box-shadow:
+    -4px 7px 0 rgba(122, 92, 51, 0.38),
+    8px 14px 22px rgba(0, 0, 0, 0.42);
+}
+/* 紙を留めたマスキングテープ */
+.col-side .panel::before {
+  content: "";
+  position: absolute;
+  top: -9px; left: 38%;
+  width: 74px; height: 18px;
+  background: rgba(242, 196, 212, 0.55);
+  border-left: 1px dashed rgba(90, 70, 40, 0.25);
+  border-right: 1px dashed rgba(90, 70, 40, 0.25);
+  transform: rotate(-2.5deg);
+  pointer-events: none;
+}
+.col-side .panel:nth-child(even)::before {
+  left: auto; right: 16%;
+  width: 58px;
+  background: rgba(190, 220, 196, 0.5);
+  transform: rotate(3deg);
+}
+/* 事件簿の行も、罫線の上で少しずつずれる */
+.case-item:nth-child(odd) { padding-left: 7px; }
+.case-item:nth-child(even) { padding-left: 13px; }
+.case-item:nth-child(3n) .case-title { transform: rotate(-0.3deg); }
+.case-item:nth-child(4n) .case-title { transform: rotate(0.25deg); }
+.case-title { display: inline-block; }
+/* 状態表示は朱印・スタンプ風に */
+.case-status {
+  font-family: var(--msg-font);
+  letter-spacing: 0.14em;
+  transform: rotate(-3deg);
+}
+.case-item.is-cleared .case-status,
+.case-item.is-current .case-status {
+  border: 1.5px solid currentColor;
+  border-radius: 3px 5px 3px 6px;
+  padding: 0 6px 1px;
+  opacity: 0.88;
+}
+.case-item:nth-child(even) .case-status { transform: rotate(2.2deg); }
+.casebook-goal { transform: rotate(-0.2deg); margin-left: 4px; }
+
+/* ヒントキーワードの付箋も大きさと置き方をばらす */
+.keywords { gap: 12px 9px; }
+.kw-chip:nth-child(odd) { transform: rotate(-1.4deg); margin-left: 2px; }
+.kw-chip:nth-child(even) { transform: rotate(1.1deg) translateY(3px); }
+.kw-chip:nth-child(3n) { transform: rotate(-0.5deg) translateY(-2px); padding-right: 18px; }
+
+/* ---- 調べる付箋: 大きさ・傾き・位置のばらつき ---- */
+.stage-grid { gap: 14px 10px; }
+.spot-cell { padding: 7px 4px 5px; }
+.spot {
+  border-radius: 2px 6px 3px 7px;
+  box-shadow: 3px 5px 9px rgba(0, 0, 0, 0.42);
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.spot-cell:nth-child(1) .spot { width: 96%; margin-left: 1px; min-height: 74px; transform: rotate(-1.7deg); }
+.spot-cell:nth-child(2) .spot { width: 100%; margin-left: auto; min-height: 66px; transform: rotate(1.3deg) translateY(4px); }
+.spot-cell:nth-child(3) .spot { width: 92%; margin-left: 7px; min-height: 80px; transform: rotate(-0.6deg); }
+.spot-cell:nth-child(4) .spot { width: 98%; margin-left: 0; min-height: 70px; transform: rotate(1.9deg) translateY(-2px); }
+.spot-cell:nth-child(5) .spot { width: 94%; margin-left: auto; min-height: 78px; transform: rotate(-1.2deg) translateY(3px); }
+.spot-cell:nth-child(6) .spot { width: 100%; margin-left: 0; min-height: 68px; transform: rotate(0.7deg); }
+.spot-cell:nth-child(7) .spot { width: 93%; margin-left: 5px; min-height: 76px; transform: rotate(-2deg) translateY(2px); }
+.spot-cell:nth-child(8) .spot { width: 97%; margin-left: auto; min-height: 72px; transform: rotate(1.5deg); }
+.spot-cell:nth-child(n+9):nth-child(odd) .spot { width: 95%; margin-left: 4px; transform: rotate(-1.4deg) translateY(3px); }
+.spot-cell:nth-child(n+9):nth-child(even) .spot { width: 99%; margin-left: auto; transform: rotate(1.1deg); }
+/* 付箋の色も周期をずらして単調さを消す */
+.spot-cell:nth-child(4n+1) .spot { background: #fdf6c9; }
+.spot-cell:nth-child(4n+2) .spot { background: #ffe3ec; }
+.spot-cell:nth-child(4n+3) .spot { background: #dff2e2; }
+.spot-cell:nth-child(4n) .spot { background: #ffe9d2; }
+/* ピンの位置も一枚ごとに違う */
+.spot::before { width: 9px; height: 9px; }
+.spot-cell:nth-child(odd) .spot::before { top: 8px; right: 13px; }
+.spot-cell:nth-child(even) .spot::before { top: 12px; right: 8px; }
+.spot-cell:nth-child(3n) .spot::before { top: 7px; right: 18px; }
+/* 上辺のテープ（留め具の質感） */
+.spot::after {
+  content: "";
+  position: absolute;
+  top: -7px; left: 16%;
+  width: 42px; height: 14px;
+  background: rgba(255, 250, 240, 0.45);
+  border-left: 1px dashed rgba(90, 70, 40, 0.22);
+  border-right: 1px dashed rgba(90, 70, 40, 0.22);
+  transform: rotate(-3deg);
+  pointer-events: none;
+}
+.spot-cell:nth-child(even) .spot::after { left: auto; right: 20%; width: 34px; transform: rotate(2.5deg); }
+.spot-cell:nth-child(3n) .spot::after { left: 42%; width: 48px; transform: rotate(-1deg); }
+/* 触れた付箋だけ、少し持ち上がってまっすぐになる */
+.spot:hover, .spot:focus-visible {
+  transform: rotate(-0.3deg) translateY(-2px) scale(1.015);
+  box-shadow: 5px 9px 14px rgba(0, 0, 0, 0.45);
+  z-index: 2;
+}
+.spot-label { letter-spacing: 0.03em; }
+.spot-cell:nth-child(odd) .spot-label { transform: rotate(-0.25deg); }
+.spot-hint { padding-left: 9px; transform: rotate(-0.3deg); }
+.inventory-bar { transform: rotate(-0.2deg); margin-left: 3px; }
+
+/* ---- バナー: 横長の事務連絡ではなく、小さなメモ ---- */
+.recovered-banner, .badend-banner {
+  position: relative;
+  width: min(740px, calc(100% - 28px));
+  margin-left: clamp(6px, 2.5%, 34px);
+  margin-bottom: 14px;
+  padding: 18px 22px 15px;
+  transform: rotate(-0.65deg);
+  border-radius: 2px 7px 3px 8px;
+  background-image: repeating-linear-gradient(transparent 0 27px, rgba(90, 70, 40, 0.13) 27px 28px);
+  box-shadow:
+    4px 6px 0 rgba(122, 92, 51, 0.35),
+    9px 15px 24px rgba(0, 0, 0, 0.45);
+}
+.badend-banner {
+  margin-left: auto;
+  margin-right: clamp(6px, 3%, 40px);
+  transform: rotate(0.55deg);
+}
+/* メモを留めたテープ */
+.recovered-banner::before, .badend-banner::before {
+  content: "";
+  position: absolute;
+  top: -10px; left: 44%;
+  width: 92px; height: 20px;
+  background: rgba(242, 196, 212, 0.55);
+  border-left: 1px dashed rgba(90, 70, 40, 0.25);
+  border-right: 1px dashed rgba(90, 70, 40, 0.25);
+  transform: rotate(-2deg);
+  pointer-events: none;
+}
+.badend-banner::before {
+  left: auto; right: 18%;
+  background: rgba(255, 250, 240, 0.5);
+  transform: rotate(2.5deg);
+}
+.banner-text .banner-main { letter-spacing: 0.05em; }
+.banner-actions button:nth-child(odd) { transform: rotate(-0.7deg); }
+.banner-actions button:nth-child(even) { transform: rotate(0.6deg) translateY(1px); }
+.banner-actions button:hover { transform: rotate(0deg); }
+@media (min-width: 721px) {
+  .banner-text { flex-basis: auto; max-width: 560px; }
+}
+
+/* ---- スマホ: ばらつきは控えめに、挙動は従来どおり ---- */
+@media (max-width: 720px) {
+  .col-side .panel {
+    width: calc(100% - 8px);
+    margin-left: 4px;
+    transform: rotate(-0.18deg);
+  }
+  .col-side .panel:nth-child(even) { margin-left: 2px; transform: rotate(0.15deg); }
+  .col-side .panel::before { width: 56px; height: 15px; top: -7px; }
+  .stage-grid { gap: 11px 8px; }
+  .spot-cell { padding: 6px 3px 4px; }
+  .spot-cell:nth-child(1) .spot { width: 98%; transform: rotate(-0.9deg); }
+  .spot-cell:nth-child(2) .spot { width: 100%; transform: rotate(0.7deg) translateY(2px); }
+  .spot-cell:nth-child(3) .spot { width: 96%; margin-left: 4px; transform: rotate(-0.4deg); }
+  .spot-cell:nth-child(4) .spot { width: 99%; transform: rotate(1deg) translateY(-1px); }
+  .spot-cell:nth-child(5) .spot { width: 97%; transform: rotate(-0.7deg) translateY(2px); }
+  .spot-cell:nth-child(6) .spot { width: 100%; margin-left: 0; transform: rotate(0.4deg); }
+  .spot-cell:nth-child(7) .spot { width: 96%; margin-left: 3px; transform: rotate(-1deg) translateY(1px); }
+  .spot-cell:nth-child(8) .spot { width: 98%; transform: rotate(0.8deg); }
+  .spot-cell:nth-child(n+9):nth-child(odd) .spot { width: 97%; margin-left: 3px; transform: rotate(-0.8deg) translateY(2px); }
+  .spot-cell:nth-child(n+9):nth-child(even) .spot { width: 99%; transform: rotate(0.6deg); }
+  .spot-cell .spot { min-height: 70px; }
+  .spot::after { width: 32px; height: 12px; top: -6px; }
+  .recovered-banner, .badend-banner {
+    width: calc(100% - 14px);
+    margin-left: 7px;
+    margin-right: 0;
+    padding: 16px 16px 13px;
+    transform: rotate(-0.3deg);
+  }
+  .badend-banner { margin-left: 7px; transform: rotate(0.3deg); }
+  .recovered-banner::before, .badend-banner::before { width: 68px; height: 16px; top: -8px; }
+}
