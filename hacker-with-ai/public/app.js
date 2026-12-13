@@ -109,25 +109,52 @@ async function fetchEvents() {
 }
 
 // 新しい文言はまずステージ（メインウィンドウ）に出し、同じ内容をバックログにも積む。
-// ステージ側は直近の文言だけを残してスクロールで読めるようにする。
-function appendStageMessage(ev) {
-  const li = document.createElement("li");
-  if (ev.kind === "ai") li.className = "ai";
-  if (ev.kind === "celebration") li.className = "celebration";
-  if (ev.kind === "scene") {
-    li.className = "scene-divider";
-    li.textContent = `―― ${ev.text} ――`;
-  } else {
-    li.textContent = ev.text;
+// ステージ側は最新の文言だけを表示する（エロゲーのメインウィンドウ方式）。
+// 長い文言は文単位でページに分け、「▼ 次へ」で送って読む（入れ子スクロールは使わない）。
+// 過去分は読み直し（バックログ）で遡る。
+let stagePages = [];
+let stagePageIdx = 0;
+let stageMessageKind = "";
+function splitStagePages(text) {
+  const sentences = String(text).match(/[^。！？\n]+[。！？]?|\n+/g) ?? [String(text)];
+  const pages = [];
+  let cur = "";
+  for (const sen of sentences) {
+    if (sen.length > 110) {
+      if (cur) { pages.push(cur); cur = ""; }
+      for (let i = 0; i < sen.length; i += 110) pages.push(sen.slice(i, i + 110));
+    } else if (cur.length + sen.length > 110) {
+      pages.push(cur); cur = sen;
+    } else {
+      cur += sen;
+    }
   }
-  const box = $("stage-message");
-  box.appendChild(li);
-  while (box.children.length > 8) box.removeChild(box.firstChild);
-  box.scrollTop = box.scrollHeight;
+  if (cur || pages.length === 0) pages.push(cur);
+  return pages;
 }
+function renderStageMessage() {
+  const box = $("stage-message");
+  box.className = "stage-message" + (stageMessageKind ? ` ${stageMessageKind}` : "");
+  box.textContent = stagePages[stagePageIdx] ?? "";
+  $("stage-next").hidden = stagePageIdx >= stagePages.length - 1;
+}
+function showStageMessage(ev) {
+  stageMessageKind = ev.kind === "ai" ? "ai" : ev.kind === "celebration" ? "celebration" : ev.kind === "scene" ? "scene-divider" : "";
+  const text = ev.kind === "scene" ? `―― ${ev.text} ――` : ev.text;
+  stagePages = splitStagePages(text);
+  stagePageIdx = 0;
+  renderStageMessage();
+}
+function advanceStageMessage() {
+  if (stagePageIdx >= stagePages.length - 1) return;
+  stagePageIdx += 1;
+  renderStageMessage();
+}
+$("stage-next").addEventListener("click", (e) => { e.stopPropagation(); advanceStageMessage(); });
+$("stage-caption").addEventListener("click", advanceStageMessage);
 
 function appendLog(ev, isNewest) {
-  appendStageMessage(ev);
+  showStageMessage(ev);
   const li = document.createElement("li");
   if (ev.kind === "ai") li.className = "ai";
   if (ev.kind === "celebration") li.className = "celebration";
@@ -428,7 +455,7 @@ function showSelectedMail(state) {
   $("mail-meta").textContent = `差出人：${mail.from}\n件名：${mail.subject}`;
   $("mail-body").textContent = mail.body;
   $("mail-judge-btn").disabled = state.judged || state.mailLockSeconds > 0;
-  $("mail-judge-btn").textContent = state.judged ? "本物の通知は特定済み" : "この通知を本物として採用";
+  $("mail-judge-btn").textContent = state.judged ? "本物の院内通知は確認済み" : "このメールを本物として採用";
 }
 
 async function selectMail(id) {
