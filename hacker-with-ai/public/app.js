@@ -440,7 +440,7 @@ const CHAR_IMG = {
   "小林 ユイ": ["char/kobayashi-yui.webp", 160],
   "高田 美咲": ["char/takada-misaki.webp", 160],
   "大野 隆": ["char/ono-takashi.webp", 168],
-  "中村 健": ["char/nakamura-ken.webp", 182],
+  "中村 健": ["char/nakamura-ken.webp", 178],
   "伊藤 葵": ["char/ito-aoi.webp", 165],
   "大場 恒夫": ["char/oba-tsuneo.webp", 167],
   "岡本 健": ["char/okamoto-ken.webp", 170],
