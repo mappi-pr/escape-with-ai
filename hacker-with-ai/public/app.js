@@ -635,6 +635,7 @@ function render(state) {
   $("report-btn").hidden = !state.debrief;
   $("x-share-btn").hidden = banner !== "recovered" || !state.allCleared;
   $("report-btn-gameover").hidden = !state.debrief;
+  if (state.gameOverReportLabel) $("report-btn-gameover").textContent = state.gameOverReportLabel;
   $("report-empty").hidden = !!state.debrief;
   if (state.mission) $("report-mission").textContent = `ミッション${state.mission.no}：${state.mission.title}`;
   if (state.debrief) {
@@ -1439,6 +1440,10 @@ $("file-verdict-btn").addEventListener("click", async () => {
   if (state && state.identified) {
     window.GameSound?.play("correct");
     setTimeout(() => closeDialog("files-dialog"), 1200);
+  }
+  if (state && state.gameOver) {
+    // MZドボン（#64）：モーダルを閉じて、現場のゲームオーバーシナリオを読ませる。
+    setTimeout(() => closeDialog("files-dialog"), 600);
   }
 });
 

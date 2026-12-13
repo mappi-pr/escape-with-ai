@@ -33,6 +33,8 @@ verdictFails: 0,
 filesLockedUntil: 0,
 identified: false,
 reported: false,
+gameOver: false,
+exeVerdicted: false, // MZ実行ファイルを本物と特定してドボンしたか（報告書の当該項目を先に読めるように）
 celebrated: false,
 clearWord: pick(CLEAR_WORDS),
 };
@@ -96,8 +98,9 @@ hint: "申告はあくまで自己申告。ファイルの中身と付き合わ�
 {
 id: "files",
 label: "応募フォルダ",
-note:
-lockLeft(s.filesLockedUntil) > 0
+note: s.gameOver
+? "ゲームオーバー。再挑戦できる"
+: lockLeft(s.filesLockedUntil) > 0
 ? `鑑定アラートでロック中（残り ${lockLeft(s.filesLockedUntil)} 秒）`
 : `開封 ${s.files.filter((f) => f.opened).length} / ${s.files.length} 件`,
 hint: "ファイル名の拡張子は信じない。先頭バイト（ヘッダ）とメタデータを見る。",
@@ -109,12 +112,20 @@ note: s.reported? "報告済み（解決）": s.identified? "本物を特定済�
 hint: "3つの条件（形式・日時・申告との一致）をすべて満たすファイルだけが本物。",
 },
 ];
+if (s.gameOver && !s.reported) {
+spots.push({
+id: "reconsider",
+label: "再挑戦する",
+note: "ゲームオーバーから事件をやり直す",
+hint: "詰みではない。開封済みの鑑定結果は残っている。ヘッダを確かめ直せる。",
+});
+}
 return spots;
 }
 
 function sceneFor(s) {
 const stage = currentStage(s);
-const mood = s.reported? "clear": lockLeft(s.filesLockedUntil) > 0? "alert": "normal";
+const mood = s.reported? "clear": (s.gameOver || lockLeft(s.filesLockedUntil) > 0)? "alert": "normal";
 if (stage === 1) {
 return {
 key: "m2-s1", bg: "photo", mood,
@@ -125,7 +136,7 @@ cast: [{ slot: "left", name: "大場 恒夫", role: "写真サークル「あお
 if (stage === 2) {
 return {
 key: "m2-s2", bg: "photo", mood,
-caption: "応募ファイルを1つずつ開いて、ヘッダとメタデータを鑑定している。",
+caption: s.gameOver ? "" : "応募ファイルを1つずつ開いて、ヘッダとメタデータを鑑定している。", // ゲームオーバーはシナリオ→相方の怒り→帯で伝える
 cast: [
 { slot: "left", name: "大場 恒夫", role: "写真サークル「あおぞら写真会」主催", color: "#8fd0a0"},
 { slot: "right", name: "田村 さくら", role: "応募者の一人", color: "#d98fb2"},
@@ -160,6 +171,9 @@ currentSpot: STAGE_SPOT[currentStage(s)],
 scene: sceneFor(s),
 clearMessage: "事件解決！本物の応募作品を特定して、コンテストの揉め事を収めたよ。",
 badEnd: false,
+gameOver: !!s.gameOver && !s.reported,
+gameOverPartnerText: s.gameOver && !s.reported ? M2.partnerScoldText : null,
+gameOverReportLabel: "報告書を読む（MZの罠の件）",
 inventory: [
 ...(s.readGuide? ["応募要項"]: []),
 ...(s.readClaims? ["応募者の申告"]: []),
@@ -192,8 +206,17 @@ reported: s.reported,
 recovered: s.reported,
 clearWord: s.reported ? s.clearWord : null,
 celebrated: s.celebrated,
-debrief: s.reported ? M2_DEBRIEF : null,
-debriefIntro: s.reported ? M2_DEBRIEF_INTRO : null,
+// 報告書は解決後に全項目。ただしMZドボンを経験した場合は、その教訓の項目だけ先に読める。
+debrief: s.reported
+? M2_DEBRIEF
+: (s.gameOver || s.exeVerdicted)
+? M2_DEBRIEF.filter((d) => d.title.includes("MZの罠"))
+: null,
+debriefIntro: s.reported
+? M2_DEBRIEF_INTRO
+: (s.gameOver || s.exeVerdicted)
+? "実行ファイルを本物の作品と特定してしまった結末についての報告書だよ。事件全体の報告書は、鑑定を解決したあとに届くね。"
+: null,
 };
 }
 
@@ -211,6 +234,7 @@ s.readClaims = true;
 return []; // 全文はノベル表示／brief資料で渡る（#34）
 }
 case "file_open": {
+if (s.gameOver) return ["ゲームオーバーだ。「再挑戦する」から事件をやり直してほしい。"];
 if (lockLeft(s.filesLockedUntil) > 0) {
 return [`鑑定アラートでロック中だ。あと ${lockLeft(s.filesLockedUntil)} 秒待ってほしい。`];
 }
@@ -223,6 +247,7 @@ return [
 ];
 }
 case "file_verdict": {
+if (s.gameOver) return ["ゲームオーバーだ。「再挑戦する」から事件をやり直してほしい。"];
 if (s.identified) return ["本物の応募作品は特定済みだ。"];
 if (lockLeft(s.filesLockedUntil) > 0) {
 return [`鑑定アラートでロック中だ。あと ${lockLeft(s.filesLockedUntil)} 秒待ってほしい。`];
@@ -230,6 +255,14 @@ return [`鑑定アラートでロック中だ。あと ${lockLeft(s.filesLockedU
 const f = s.files.find((x) => x.id === action.id);
 if (!f) return ["そのファイルは応募フォルダに無い。"];
 if (!f.opened) return ["まずファイルを開いて、中身を確かめてから特定してほしい。"];
+if (f.key === "exe") {
+// 一発ドボン（#64）。鑑定の開封は安全だが、MZ（実行ファイル）と分かったうえで
+// 本物の応募作品と特定すると、審査で開かれて実行されゲームオーバーになる。
+// 再挑戦で回復でき、開封済みの鑑定結果は保持する（詰みにしない）。
+s.gameOver = true;
+s.exeVerdicted = true;
+return [M2.gameOverText];
+}
 if (f.genuine) {
 s.identified = true;
 return [
@@ -248,7 +281,18 @@ return [
 `「${f.name}」は本物の応募作品ではなかった（不一致 ${s.verdictFails} 回目）。あと1回間違えると、応募フォルダが1分間ロックされる。`,
 ];
 }
+case "reconsider": {
+if (!s.gameOver || s.reported) return ["いまは再挑戦する必要はない。"];
+s.gameOver = false;
+s.exeVerdicted = true; // 再挑戦後も報告書のMZ項目を読めるよう記録
+s.verdictFails = 0;
+s.filesLockedUntil = 0;
+return [
+"事件をやり直す。開封済みの鑑定結果は残っている。特定する前に、先頭バイト（ヘッダ）をもう一度ひとつずつ確かめ直そう。",
+];
+}
 case "report": {
+if (s.gameOver) return ["ゲームオーバーだ。「再挑戦する」から事件をやり直してほしい。"];
 if (s.reported) return ["報告は済んでいる。事件は解決済みだ。"];
 if (!s.identified) return ["本物の応募作品を特定してからでないと、報告はできない。"];
 s.reported = true;
@@ -282,6 +326,13 @@ if (s.readClaims) lines.push(`応募者の申告は確認済み（内容は下�
 const opened = s.files.filter((f) => f.opened);
 lines.push(`応募ファイル：全 ${s.files.length} 件中、開封済み ${opened.length} 件。`);
 if (s.identified) lines.push(`本物の応募作品は特定済み。あとは依頼人への報告だけです。`);
+lines.push(`特定の仕組み：プレイヤーは画面の応募フォルダからファイルを「本物の応募作品」と特定できます。先頭バイトが 4D 5A（MZ）の実行ファイルを本物と特定すると、審査で開かれて実行され、ゲームオーバーになります。ヘッダを確かめてから特定するよう案内してください。`);
+if (s.gameOver && !s.reported) {
+lines.push(
+`注意：プレイヤーはMZ（実行ファイル）を本物の応募作品と特定してしまい、ゲームオーバーになりました。プレイヤーには「再挑戦する」スポットから事件をやり直す導線があり、開封済みの鑑定結果は保持されます。詰みではありません。`,
+`演出：次にプレイヤーと話す時は、まず相方として本気で叱ってください。先頭バイト 4D 5A（MZ）はプログラムの印なのに本物と特定したことへの怒りと呆れを、普段の口調のまま短くぶつけてください（説教を長くしないこと）。その上で、終わりではないことと「再挑戦する」からやり直せることを伝え、次はヘッダを確かめてから特定するよう促してください。画面側にも相方の怒りの発言が表示されています。`
+);
+}
 if (s.reported) lines.push(`依頼人への報告が済み、この事件は解決済みです。`);
 return lines.join("\n");
 }
@@ -313,7 +364,7 @@ text: [
 `・FF D8 → JPEG形式の画像`,
 `・89 50 4E 47 → PNG形式の画像`,
 `・50 4B → ZIP形式（圧縮ファイル）`,
-`・4D 5A → Windowsの実行ファイル（プログラム）`,
+`・4D 5A → Windowsの実行ファイル（プログラム）。写真の拡張子でも中身はプログラムで、本物の応募作品と特定して審査で開かれると実行されてしまう。絶対に本物として通してはいけない`,
 `・文字として読める並び（82 B1…のような和文の文字コード等）→ 文章データの可能性`,
 `進め方（大事）：このキーワードで聞かれたら、表を説明するだけでは不十分です。brief の「資料」にある開封済みファイル全件について、1件ずつ「ファイル名 → ヘッダの値 → 形式の判定」を、その場で言い切ってください。判定は推測でぼかさず、表のどの行に当たるかで断定してください。まだ開いていないファイルは判定できないので、残りも開くよう促してください。そのうえで、メタデータの撮影日時が応募要項の期間（2026年11月15日〜11月25日）に収まるかも、ファイルごとに照合してください。`,
 ].join("\n"),
