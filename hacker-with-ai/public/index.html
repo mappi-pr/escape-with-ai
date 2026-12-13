@@ -66,14 +66,6 @@
 
   <!-- 調査画面 -->
   <section id="view-room" hidden>
-    <div class="mission-head">
-      <div>
-        <h1 class="mission-title" id="mission-title">ミッション1：病院からの依頼</h1>
-        <p class="goal" id="mission-goal">乗っ取られた病院のシステムを調べて、取り戻すこと。手がかりは画面の中、組み立て方と照合は相方のAIが知っている。</p>
-      </div>
-      <p id="player-line" class="player-line"></p>
-    </div>
-
     <!-- デバッグパネル（?debug=1 の時だけ表示。通常導線には出さない） -->
     <div id="debug-panel" class="debug-panel" hidden>
       <span class="debug-title">DEBUG</span>
@@ -121,6 +113,7 @@
         <div class="panel">
           <h2 class="panel-title">事件簿</h2>
           <ul id="casebook" class="casebook"></ul>
+          <p class="goal casebook-goal" id="mission-goal"></p>
           <p class="note">解決すると次の依頼が届きます。</p>
         </div>
 
