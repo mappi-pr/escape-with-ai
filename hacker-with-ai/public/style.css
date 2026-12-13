@@ -651,3 +651,21 @@ textarea {
 .stage:has(.novel-window:not([hidden])) .cast-role {
   visibility: hidden;
 }
+
+/* ステージのツールボタン（アイコン）: 文言ウィンドウ消去・読み直し・閉じる */
+.stage-tools { display: flex; gap: 8px; align-items: center; }
+.stage-tool {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; padding: 0;
+  background: transparent; color: var(--muted);
+  border: 1px solid var(--border-strong); border-radius: 999px;
+}
+.stage-tool:hover { color: var(--text); border-color: var(--info); }
+.stage-tool[hidden] { display: none; }
+.stage-tool[aria-pressed="true"] { color: var(--text); border-color: var(--info); }
+/* 文言ウィンドウ消去中は背景・立ち絵だけ見せる（読み直しとは独立） */
+.stage.msg-hidden .stage-caption,
+.stage.msg-hidden .novel-window {
+  visibility: hidden;
+}
+#backlog-close.stage-tool { padding: 0; }

@@ -138,7 +138,19 @@ function renderStageMessage() {
   box.textContent = stagePages[stagePageIdx] ?? "";
   $("stage-next").hidden = stagePageIdx >= stagePages.length - 1;
 }
+function setMsgHidden(hidden) {
+  $("stage").classList.toggle("msg-hidden", hidden);
+  $("msg-toggle").setAttribute("aria-pressed", String(hidden));
+  $("msg-toggle").setAttribute("aria-label", hidden ? "文言ウィンドウを表示" : "文言ウィンドウを隠す");
+  $("msg-toggle").title = hidden ? "文言ウィンドウを表示" : "文言ウィンドウを隠す";
+}
+$("msg-toggle").addEventListener("click", () => setMsgHidden(!$("stage").classList.contains("msg-hidden")));
+// 消している間はステージのタップ/クリックで戻す
+$("stage").addEventListener("click", () => {
+  if ($("stage").classList.contains("msg-hidden")) setMsgHidden(false);
+});
 function showStageMessage(ev) {
+  setMsgHidden(false); // 新しい文言が来たら自動で再表示
   stageMessageKind = ev.kind === "ai" ? "ai" : ev.kind === "celebration" ? "celebration" : ev.kind === "scene" ? "scene-divider" : "";
   const text = ev.kind === "scene" ? `―― ${ev.text} ――` : ev.text;
   stagePages = splitStagePages(text);
@@ -210,7 +222,7 @@ function render(state) {
     $("mission-title").textContent = `ミッション${state.mission.no}：${state.mission.title}`;
     $("mission-goal").textContent = `依頼内容：${state.mission.goal} 手がかりは画面の中、組み立て方と照合は相方のAIが知っている。`;
   }
-  $("player-line").textContent = `探偵：${state.name} ／ 事件 ${state.mission ? state.mission.no : 1} ・ 進行 ${state.stage} / ${state.stages.length}`;
+  $("player-line").textContent = `探偵：${state.name} ／ 事件 ${state.mission ? state.mission.no : 1}`;
 
   $("badend-banner").hidden = !state.badEnd;
   if (state.badEnd) $("badend-line").textContent = state.badEndText ?? "";
@@ -263,28 +275,6 @@ function render(state) {
     nextLine.textContent = "";
     nextBtn.hidden = true;
     $("partner-note-btn").hidden = true;
-  }
-
-  // 対応手順（ステッパー）
-  const stagesSig = state.stages.map((x) => x.state).join("|");
-  if (stagesSig !== render.prevStagesSig) {
-    render.prevStagesSig = stagesSig;
-    const ol = $("stages");
-    ol.innerHTML = "";
-    state.stages.forEach((st, i) => {
-      const li = document.createElement("li");
-      li.className = st.state;
-      const num = document.createElement("span");
-      num.className = "st-num";
-      num.textContent = `STEP ${i + 1}`;
-      const label = document.createElement("span");
-      label.textContent = st.label;
-      const mark = document.createElement("span");
-      mark.className = "st-state";
-      mark.textContent = st.state === "done" ? "完了" : st.state === "current" ? "対応中" : "";
-      li.append(num, label, mark);
-      ol.appendChild(li);
-    });
   }
 
   // システム一覧（スポット）。状態が変わった時だけ作り直す（クリック中の差し替え防止）。
@@ -603,6 +593,7 @@ function startNovel(spotId, dlg) {
   // ダイアログに bg があれば、再生中だけステージ背景をその場所に切り替える。
   // 終了時は endNovel → renderStage が場面の背景に戻す。
   if (dlg.bg) $("stage").className = `stage bg-${dlg.bg}`;
+  setMsgHidden(false);
   $("novel-window").hidden = false;
   $("stage-caption").hidden = true;
   showNovelLine();
