@@ -652,6 +652,7 @@ function render(state) {
   $("report-btn").hidden = !state.debrief;
   $("x-share-btn").hidden = banner !== "recovered" || !state.allCleared;
   $("report-btn-gameover").hidden = !state.debrief;
+  if (state.gameOverReportLabel) $("report-btn-gameover").textContent = state.gameOverReportLabel;
   $("report-empty").hidden = !!state.debrief;
   if (state.mission) $("report-mission").textContent = `ミッション${state.mission.no}：${state.mission.title}`;
   if (state.debrief) {
@@ -1452,6 +1453,13 @@ $("mail-judge-btn").addEventListener("click", async () => {
 $("file-verdict-btn").addEventListener("click", async () => {
   if (!selectedFileId) return;
   const { state, newest } = await postAction({ spot: "file_verdict", id: selectedFileId });
+  if (state && state.gameOver) {
+    // MZドボン（#64）：モーダル側にコメントを出さず、まずモーダルを消す。
+    // ゲームオーバーシナリオは「現場」の文言レイヤーで読ませる（告発と同じ形）。
+    $("file-message").textContent = "";
+    closeDialog("files-dialog");
+    return;
+  }
   $("file-message").textContent = newest ? newest.text : "";
   if (state && state.identified) {
     window.GameSound?.play("correct");
