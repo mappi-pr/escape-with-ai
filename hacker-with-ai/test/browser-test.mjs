@@ -501,6 +501,13 @@ try {
   await evalS(`document.querySelector('#sound-toggle').click()`);
   check("音声ボタンでオフに戻り状態が保存される", await evalS(`window.GameSound.enabled === false && localStorage.getItem('sound-enabled') === '0'`));
   check("BGMの場面が設定されている", await evalS(`['office','field','tension','clear'].includes(window.GameSound.scene)`));
+  // iPhone対策: オン操作で AudioContext が running になり、対応環境では
+  // サイレントスイッチに消されない playback セッションになること
+  await evalS(`document.querySelector('#sound-toggle').click()`);
+  await new Promise((r) => setTimeout(r, 500));
+  check("オンでAudioContextがrunningになる", await evalS(`window.GameSound.state === 'running'`));
+  check("対応環境ではplaybackセッションになる", await evalS(`!('audioSession' in navigator) || navigator.audioSession.type === 'playback'`));
+  await evalS(`document.querySelector('#sound-toggle').click()`);
 
   console.log("== 例外チェック ==");
   check("ページ内で未捕捉例外が出ていない", exceptions.length === 0, exceptions.join(" | ").slice(0, 400));
