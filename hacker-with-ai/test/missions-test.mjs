@@ -55,6 +55,7 @@ const code = String(((s1.challenge * s1.seed) % 900000) + 100000);
 applyAction(c, { spot: "twofa", code });
 applyAction(c, { spot: "recover" });
 check("m1 解決", guiView(c).recovered === true);
+check("エピローグ全文は state（解決バナー用）には載せない", guiView(c).epilogue === undefined);
 v = guiView(c);
 check("m2 が解放された", v.casebook[1].status === "open" || v.casebook[1].status === "cleared");
 check("m1 の報告書は7項目", Array.isArray(v.debrief) && v.debrief.length === 7);

@@ -327,7 +327,6 @@ export function guiView(s) {
     celebrated: s.celebrated,
     debrief: s.recovered ? DEBRIEF : null,
     debriefIntro: s.recovered ? DEBRIEF_INTRO : null,
-    epilogue: s.recovered ? EPILOGUE_TEXT : null,
   };
 }
 

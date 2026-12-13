@@ -313,7 +313,6 @@ function render(state) {
       ? ""
       : `達成キーワードは「${state.clearWord}」。AIに「ゲームのお祝い：${state.clearWord}」と話しかけてみよう。`;
     $("celebrated-line").textContent = state.celebrated ? "🎉 AIからお祝いが届いたよ" : "";
-    $("epilogue-line").textContent = state.epilogue ?? "";
   }
 
   // 次の事件への導線（解決バナーの中に明示する）
