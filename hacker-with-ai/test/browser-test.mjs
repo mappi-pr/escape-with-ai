@@ -493,6 +493,22 @@ try {
   await waitS(`document.querySelector('#view-report').hidden && !document.querySelector('#view-room').hidden`, "報告書から事件現場へ戻る", 15000);
   check("報告書ページから事件現場へ戻れる", true);
 
+  console.log("== デバッグ即解決（#58） ==");
+  // 未読の導入が残った状態で即解決を押しても、クリアの帯がすぐ出ること
+  await sendS("Page.navigate", { url: `${BASE}/?debug=1` });
+  await waitS(`!!document.querySelector('#name-input')`, "デバッグ用参加画面の表示");
+  await evalS(`document.querySelector('#name-input').value = '検証探偵'`);
+  await evalS(`document.querySelector('#join-form').requestSubmit()`);
+  await waitS(`document.querySelector('#prompt-text').value.length > 100`, "デバッグ用プロンプト生成");
+  await evalS(`document.querySelector('#go-room-btn').click()`);
+  await waitS(`!document.querySelector('#view-room').hidden && !document.querySelector('#debug-panel').hidden`, "デバッグパネル表示");
+  await waitS(`document.querySelector('#stage-message').textContent.includes('キャー')`, "未読の導入表示");
+  check("即解決前は解決バナーが出ていない", await evalS(`document.querySelector('#recovered-banner').hidden`));
+  await evalS(`document.querySelector('[data-debug="clear"]').click()`);
+  await waitS(`!document.querySelector('#recovered-banner').hidden`, "即解決で解決バナー表示", 15000);
+  check("デバッグ即解決で未読文言があってもクリアの帯がすぐ出る", true);
+  check("即解決の帯にスタンプ演出が付く", await evalS(`document.querySelector('#recovered-banner').classList.contains('stamp-in')`));
+
   console.log("== 音（#12） ==");
   check("音声ボタンがある", await evalS(`!!document.querySelector('#sound-toggle')`));
   check("初期状態は音なし（aria-pressed=false）", await evalS(`document.querySelector('#sound-toggle').getAttribute('aria-pressed') === 'false' && window.GameSound.enabled === false`));
