@@ -224,7 +224,7 @@ function sceneFor(s) {
       key: "m1-s1", bg: "hospital-alert", mood,
       caption: "病院は全システム停止中。まずは手がかりを集めて、本物の通知を特定しよう。",
       cast: [
-        { slot: "left", name: "山田", role: "病院の受付", color: "#b2d97f" },
+        { slot: "left", name: "山田 美穂", role: "病院の受付", color: "#b2d97f" },
         { slot: "right", name: "小林 ユイ", role: "看護師", color: "#7fb2d9" },
       ],
     };
@@ -307,8 +307,8 @@ export function guiView(s) {
             interview: {
               title: "聞き込み",
               bg: "hospital-lobby",
-              cast: [{ slot: "left", name: "山田", role: "病院の受付", color: "#b2d97f" }],
-              lines: toDialogueLines(INTERVIEW_TEXT, "山田"),
+              cast: [{ slot: "left", name: "山田 美穂", role: "病院の受付", color: "#b2d97f" }],
+              lines: toDialogueLines(INTERVIEW_TEXT, "山田 美穂"),
             },
           }
         : {}),

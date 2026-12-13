@@ -124,7 +124,7 @@ caption: s.badEnd
 ? "高橋誠は引き渡された。だが、確かめきっていない何かが残っている。"
 : "証拠は揃った。誰を告発するかは、証拠が決める。",
 cast: [
-{ slot: "left", name: "高橋誠", role: "保守業者の技術者", color: "#9fd97f"},
+{ slot: "left", name: "高橋 誠", role: "保守業者の技術者", color: "#9fd97f"},
 { slot: "right", name: "安田 修（ヤス）", role: "保守業者の現場責任者", color: "#c97f7f"},
 ],
 };
@@ -133,7 +133,7 @@ return {
 key: "m4-s4", bg: "office", mood,
 caption: "病院事件は、真の解決を迎えた。「事件の報告書」で答え合わせができる。",
 cast: [
-{ slot: "left", name: "高橋誠", role: "保守業者の技術者", color: "#9fd97f"},
+{ slot: "left", name: "高橋 誠", role: "保守業者の技術者", color: "#9fd97f"},
 { slot: "right", name: "佐伯 恒一", role: "情報システム課 課長", color: "#d9b27f"},
 ],
 };
@@ -142,7 +142,7 @@ cast: [
 const STAGE_SPOT = { 1: "caselog", 2: "doc", 3: "accuse", 4: null};
 
 const SUSPECTS = [
-{ id: "hoge", name: "高橋誠", role: "保守業者の技術者"},
+{ id: "hoge", name: "高橋 誠", role: "保守業者の技術者"},
 { id: "yasu", name: "安田 修（ヤス）", role: "保守業者の現場責任者"},
 { id: "kobayashi", name: "小林 ユイ", role: "看護師（被害者・確定済み）"},
 ];

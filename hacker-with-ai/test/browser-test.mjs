@@ -229,7 +229,7 @@ try {
   const novelLines = await playNovel();
   check("ノベルは全6行を送り終えると閉じる", novelLines.length === 6 && (await evalS(`document.querySelector('#novel-window').hidden`)));
   check("地の文（見出し）では名前プレートが出ない", novelLines[0]?.nameHidden === true);
-  check("話者の行では名前プレートに話者が出る", novelLines.some((l) => !l.nameHidden && l.name === "山田"));
+  check("話者の行では名前プレートに話者が出る", novelLines.some((l) => !l.nameHidden && l.name === "山田 美穂"));
   check("発言中は話者の立ち絵が speaking になる", novelLines.some((l) => l.speaking === true));
   check("台詞が1行ずつ送られる", novelLines.some((l) => l.text.includes("パスワードを教えて")));
   check("ノベル終了後はステージのキャプションが戻る", await evalS(`!document.querySelector('#stage-caption').hidden`));

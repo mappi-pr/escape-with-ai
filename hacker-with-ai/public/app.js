@@ -485,6 +485,7 @@ function renderCasebook(state) {
 
 const CHAR_IMG = {
   "佐伯 恒一": "char/saeki-koichi.webp",
+  "山田 美穂": "char/yamada.webp",
   "山田": "char/yamada.webp",
   "小林 ユイ": "char/kobayashi-yui.webp",
   "高田 美咲": "char/takada-misaki.webp",
@@ -497,6 +498,7 @@ const CHAR_IMG = {
   "田村 さくら": "char/tamura-sakura.webp",
   "森川 葵": "char/morikawa-aoi.webp",
   "安田 修（ヤス）": "char/yasuda-osamu.webp",
+  "高橋 誠": "char/takahashi-makoto.webp",
   "高橋誠": "char/takahashi-makoto.webp",
 };
 
