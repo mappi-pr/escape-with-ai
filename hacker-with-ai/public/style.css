@@ -872,3 +872,91 @@ button { border-radius: 10px; }
   .big-mono { overflow-wrap: anywhere; word-break: break-all; }
   img, svg { max-width: 100%; }
 }
+
+/* ---- 聞き込み表示の二重レイヤー修正（最優先） ----
+   .stage-caption の display:flex が hidden 属性を上書きし、聞き込み中も
+   キャプション＋送りボタンが残って二重になっていた。 */
+.stage-caption[hidden], .novel-window[hidden], .backlog[hidden] { display: none !important; }
+.stage:has(.novel-window:not([hidden])) .stage-caption { display: none !important; }
+/* レイヤーは一枚だけ・明るめに。立ち絵の存在が分かる濃さにする */
+.novel-window { background: rgba(8, 7, 12, 0.58); }
+.stage-caption { background: rgba(8, 7, 12, 0.62); }
+.novel-text, .stage-caption, .novel-name { text-shadow: 0 1px 6px rgba(0,0,0,0.9), 0 0 2px rgba(0,0,0,0.9); }
+.cast-slot.dimmed { opacity: 0.62; }
+
+/* ---- UIの平仄統一（共通トークン） ----
+   角丸・枠線・影・色・余白・文字段階を一つの様式に寄せる。
+   明朝＝見出しと文言、ゴシック＝操作UI、等幅＝コード類のみ。
+   金＝アクセント、紫がかった暗色＝地、緑/赤＝状態表示のみ。 */
+:root {
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-pill: 999px;
+  --line: 1px solid rgba(201, 168, 106, 0.28);
+  --line-strong: 1px solid rgba(201, 168, 106, 0.5);
+  --surface: rgba(32, 26, 41, 0.66);
+  --surface-2: rgba(23, 20, 29, 0.82);
+  --accent: #c9a86a;
+  --accent-text: #f2e7cf;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --pad-panel: 12px;
+  --gap: 10px;
+}
+.panel { padding: var(--pad-panel) 8px; margin-bottom: var(--gap); }
+.panel-title {
+  font-family: var(--msg-font); font-size: 15px; letter-spacing: 0.22em;
+  color: var(--accent-text); border-bottom: var(--line); padding-bottom: 6px; margin-bottom: var(--gap);
+}
+.mission-title { font-size: 19px; }
+.goal, .note, .lead { font-size: 13px; line-height: 1.65; }
+button, .spot, .case-item, .kw-chip, .accuse-btn, .dialog, .join-panel,
+input[type="text"], textarea, .mail-body, .doc-sheet, .cipher-box,
+.recovered-banner, .badend-banner, .image-preview {
+  border-radius: var(--radius);
+}
+button {
+  background: var(--surface); border: var(--line); color: var(--text);
+  padding: 8px 16px; font-size: 14px; box-shadow: none;
+  transition: border-color 0.15s, background 0.15s;
+}
+button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-text); background: rgba(201,168,106,0.12); }
+button.primary {
+  background: rgba(201, 168, 106, 0.2); border: var(--line-strong); color: var(--accent-text); font-weight: 700;
+}
+button.primary:hover:not(:disabled) { background: rgba(201, 168, 106, 0.32); }
+button.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+button.ghost:hover:not(:disabled) { color: var(--accent-text); background: rgba(201,168,106,0.1); }
+.stage-tool, .stage-next, #novel-next, .badge { border-radius: var(--radius-pill); }
+.stage-tool { border: var(--line); background: var(--surface); }
+.spot, .case-item, .kw-chip, .accuse-btn {
+  background: var(--surface); border: var(--line); box-shadow: none;
+}
+.spot:hover, .case-item:hover, .kw-chip:hover, .accuse-btn:hover { border-color: var(--accent); }
+.spot.is-current, .case-item.is-current { border-color: var(--accent); }
+.case-item.is-new { box-shadow: 0 0 0 1px var(--accent); }
+.dialog {
+  background: var(--surface-2); border: var(--line-strong); box-shadow: var(--shadow);
+  padding: 18px;
+}
+.dialog-head h2 { font-family: var(--msg-font); font-size: 17px; letter-spacing: 0.08em; color: var(--accent-text); }
+input[type="text"], textarea {
+  background: rgba(16, 14, 19, 0.85); border: var(--line); color: var(--text); padding: 9px 12px;
+}
+input[type="text"]:focus, textarea:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+.mail-body, .doc-sheet, .cipher-box { background: rgba(16,14,19,0.72); border: var(--line); }
+.doc-sheet { border-top: 3px solid var(--accent); }
+.mail-list { border: var(--line); border-radius: var(--radius); overflow: hidden; }
+.mail-item.selected { background: rgba(201,168,106,0.14); box-shadow: none; }
+.stage { border: var(--line-strong); border-radius: 16px; box-shadow: var(--shadow); }
+.recovered-banner { border: var(--line-strong); background: rgba(201,168,106,0.12); color: var(--accent-text); }
+.badend-banner { border: 1px solid rgba(224,108,96,0.55); background: rgba(224,108,96,0.1); }
+.badge { border: var(--line); color: var(--muted); }
+.badge.done { border-color: rgba(127,201,143,0.6); color: var(--ok); }
+.hint-fold > summary { font-family: inherit; font-size: 12.5px; color: var(--muted); }
+.case-status, .player-line, .novel-progress, .inv-label { font-family: inherit; letter-spacing: 0.06em; }
+.mono, .big-mono, .mail-meta, .mail-item .m-from { font-family: var(--mono); }
+@media (max-width: 720px) {
+  .panel { padding: 10px 6px; margin-bottom: 8px; }
+  .dialog { padding: 14px; }
+  button { padding: 10px 16px; }
+}
