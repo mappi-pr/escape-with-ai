@@ -201,15 +201,21 @@ function introSeen(ev) {
 function markIntroSeen(ev) {
   try { localStorage.setItem(`intro-seen:${sessionId}:${ev.seq}`, "1"); } catch { /* 保存できなくても表示は続く */ }
 }
+// 1ページの文字数: PC（721px以上）は200字、スマホ（720px以下）は従来の110字。
+// スマホはステージが小さく、文字を増やすと立ち絵が隠れてしまうため据え置く。
+function stagePageChars() {
+  return window.matchMedia("(min-width: 721px)").matches ? 200 : 110;
+}
 function splitStagePages(text) {
+  const limit = stagePageChars();
   const sentences = String(text).match(/[^。！？\n]+[。！？]?|\n+/g) ?? [String(text)];
   const pages = [];
   let cur = "";
   for (const sen of sentences) {
-    if (sen.length > 110) {
+    if (sen.length > limit) {
       if (cur) { pages.push(cur); cur = ""; }
-      for (let i = 0; i < sen.length; i += 110) pages.push(sen.slice(i, i + 110));
-    } else if (cur.length + sen.length > 110) {
+      for (let i = 0; i < sen.length; i += limit) pages.push(sen.slice(i, i + limit));
+    } else if (cur.length + sen.length > limit) {
       pages.push(cur); cur = sen;
     } else {
       cur += sen;
