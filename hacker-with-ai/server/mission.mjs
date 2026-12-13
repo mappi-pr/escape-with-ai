@@ -224,8 +224,8 @@ function sceneFor(s) {
       key: "m1-s1", bg: "hospital-alert", mood,
       caption: "病院は全システム停止中。まずは手がかりを集めて、本物の通知を特定しよう。",
       cast: [
-        { slot: "left", name: "山田", role: "病院の受付", color: "#b2d97f", tone: "困惑" },
-        { slot: "right", name: "小林 ユイ", role: "看護師", color: "#7fb2d9", tone: "不安" },
+        { slot: "left", name: "山田", role: "病院の受付", color: "#b2d97f" },
+        { slot: "right", name: "小林 ユイ", role: "看護師", color: "#7fb2d9" },
       ],
     };
   }
@@ -233,29 +233,29 @@ function sceneFor(s) {
     return {
       key: "m1-s2", bg: "hospital", mood,
       caption: "本物の通知を特定した。断片を組み立てて、管理端末にログインしよう。",
-      cast: [{ slot: "right", name: "佐伯 恒一", role: "情報システム課 課長", color: "#d9b27f", tone: "真剣" }],
+      cast: [{ slot: "right", name: "佐伯 恒一", role: "情報システム課 課長", color: "#d9b27f" }],
     };
   }
   if (stage === 3 || stage === 4) {
     return {
       key: "m1-s34", bg: "server", mood,
       caption: stage === 3 ? "管理端末にログイン中。暗号化されたバックアップを復号しよう。" : "認証ゲートが立ち上がった。チャレンジと相方の秘密からコードを作ろう。",
-      cast: [{ slot: "right", name: "佐伯 恒一", role: "情報システム課 課長", color: "#d9b27f", tone: "真剣" }],
+      cast: [{ slot: "right", name: "佐伯 恒一", role: "情報システム課 課長", color: "#d9b27f" }],
     };
   }
   if (stage === 5) {
     return {
       key: "m1-s5", bg: "server", mood,
       caption: "二要素認証が通った。復旧コンソールを実行できる。",
-      cast: [{ slot: "right", name: "佐伯 恒一", role: "情報システム課 課長", color: "#d9b27f", tone: "期待" }],
+      cast: [{ slot: "right", name: "佐伯 恒一", role: "情報システム課 課長", color: "#d9b27f" }],
     };
   }
   return {
     key: "m1-s6", bg: "hospital-night", mood,
     caption: "病院システムは復旧した。「事件の報告書」で答え合わせができる。",
     cast: [
-      { slot: "left", name: "小林 ユイ", role: "看護師", color: "#7fb2d9", tone: "安堵" },
-      { slot: "right", name: "佐伯 恒一", role: "情報システム課 課長", color: "#d9b27f", tone: "安堵" },
+      { slot: "left", name: "小林 ユイ", role: "看護師", color: "#7fb2d9" },
+      { slot: "right", name: "佐伯 恒一", role: "情報システム課 課長", color: "#d9b27f" },
     ],
   };
 }

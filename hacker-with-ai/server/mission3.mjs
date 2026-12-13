@@ -206,27 +206,27 @@ if (stage === 1) {
 return {
 key: "m3-s1", bg: "home", mood,
 caption: "写真館を営んだ祖父の遺品整理。遺言メモには「写真の中に手紙を隠した」とある。",
-cast: [{ slot: "right", name: "森川 葵", role: "依頼人・孫", color: "#a0c8e8", tone: "静か"}],
+cast: [{ slot: "right", name: "森川 葵", role: "依頼人・孫", color: "#a0c8e8"}],
 };
 }
 if (stage === 2) {
 return {
 key: "m3-s2", bg: "home", mood,
 caption: "遺品の画像データを開いて、ピクセルの数値を確かめている。",
-cast: [{ slot: "right", name: "森川 葵", role: "依頼人・孫", color: "#a0c8e8", tone: "見守る"}],
+cast: [{ slot: "right", name: "森川 葵", role: "依頼人・孫", color: "#a0c8e8"}],
 };
 }
 if (stage === 3) {
 return {
 key: "m3-s3", bg: "home", mood,
 caption: "隠されていた手紙の言葉を読み解いた。あとは葵さんに届けるだけだ。",
-cast: [{ slot: "right", name: "森川 葵", role: "依頼人・孫", color: "#a0c8e8", tone: "期待"}],
+cast: [{ slot: "right", name: "森川 葵", role: "依頼人・孫", color: "#a0c8e8"}],
 };
 }
 return {
 key: "m3-s4", bg: "home", mood,
 caption: "祖父の手紙は、孫の手に渡った。「事件の報告書」で答え合わせができる。",
-cast: [{ slot: "right", name: "森川 葵", role: "依頼人・孫", color: "#a0c8e8", tone: "涙ぐむ"}],
+cast: [{ slot: "right", name: "森川 葵", role: "依頼人・孫", color: "#a0c8e8"}],
 };
 }
 

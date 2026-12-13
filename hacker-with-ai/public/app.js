@@ -488,7 +488,7 @@ function fillCastSlot(div, member) {
   name.textContent = member.name;
   const role = document.createElement("div");
   role.className = "cast-role";
-  role.textContent = member.tone ? `${member.role}（${member.tone}）` : member.role;
+  role.textContent = member.role;
   div.append(name, role);
 }
 
@@ -496,7 +496,7 @@ function renderStage(state) {
   if (!state.scene) return;
   if (novel) return; // ノベルパート再生中はステージをノベル側が管理する
   const sc = state.scene;
-  const sig = [sc.key, sc.mood, (sc.cast ?? []).map((c) => `${c.slot}:${c.name}:${c.tone}:${c.img ?? ""}`).join(","), sc.caption].join("|");
+  const sig = [sc.key, sc.mood, (sc.cast ?? []).map((c) => `${c.slot}:${c.name}:${c.img ?? ""}`).join(","), sc.caption].join("|");
   if (sig === render.prevSceneSig) return;
   render.prevSceneSig = sig;
   const stage = $("stage");

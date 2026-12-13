@@ -107,14 +107,14 @@ if (stage === 1) {
 return {
 key: "m4-s1", bg: "office", mood,
 caption: "病院事件の続報依頼。確定した事実と関係者を、まず洗い直す。",
-cast: [{ slot: "left", name: "佐伯 恒一", role: "情報システム課 課長", color: "#d9b27f", tone: "真剣"}],
+cast: [{ slot: "left", name: "佐伯 恒一", role: "情報システム課 課長", color: "#d9b27f"}],
 };
 }
 if (stage === 2) {
 return {
 key: "m4-s2", bg: "office", mood,
 caption: "押収された文書を開いた。内容はもっともらしい。だが――出所は？",
-cast: [{ slot: "right", name: "安田 修（ヤス）", role: "保守業者の現場責任者", color: "#c97f7f", tone: "不敵"}],
+cast: [{ slot: "right", name: "安田 修（ヤス）", role: "保守業者の現場責任者", color: "#c97f7f"}],
 };
 }
 if (stage === 3) {
@@ -124,8 +124,8 @@ caption: s.badEnd
 ? "高橋誠は引き渡された。だが、確かめきっていない何かが残っている。"
 : "証拠は揃った。誰を告発するかは、証拠が決める。",
 cast: [
-{ slot: "left", name: "高橋誠", role: "保守業者の技術者", color: "#9fd97f", tone: "困惑"},
-{ slot: "right", name: "安田 修（ヤス）", role: "保守業者の現場責任者", color: "#c97f7f", tone: "不敵"},
+{ slot: "left", name: "高橋誠", role: "保守業者の技術者", color: "#9fd97f"},
+{ slot: "right", name: "安田 修（ヤス）", role: "保守業者の現場責任者", color: "#c97f7f"},
 ],
 };
 }
@@ -133,8 +133,8 @@ return {
 key: "m4-s4", bg: "office", mood,
 caption: "病院事件は、真の解決を迎えた。「事件の報告書」で答え合わせができる。",
 cast: [
-{ slot: "left", name: "高橋誠", role: "保守業者の技術者", color: "#9fd97f", tone: "安堵"},
-{ slot: "right", name: "佐伯 恒一", role: "情報システム課 課長", color: "#d9b27f", tone: "安堵"},
+{ slot: "left", name: "高橋誠", role: "保守業者の技術者", color: "#9fd97f"},
+{ slot: "right", name: "佐伯 恒一", role: "情報システム課 課長", color: "#d9b27f"},
 ],
 };
 }
