@@ -1,205 +1,2215 @@
+/* あすなろ探偵事務所 — 紙の事件簿を思わせる、フラットで地に足のついた画面設計。
+   方針：グラデーションは使わない。1px の境界線、等幅フォントのアクセント、
+   状態色（平常=緑 / 注意=黄 / 警告=赤 / 情報=青）を厳密に使い分ける。 */
+
 :root {
-  --bg: #14161c;
-  --panel: #1e222c;
-  --panel2: #262b38;
-  --text: #e8eaf0;
-  --muted: #9aa3b5;
-  --accent: #7ec8e3;
-  --ai: #ffd98a;
-  --border: #343b4d;
-  --wall: #232838;
-  --floor: #1a1e29;
+  --bg: #0a0e12;
+  --panel: #10161d;
+  --panel-2: #0d1218;
+  --border: #22303c;
+  --border-strong: #31424f;
+  --text: #d7e0e6;
+  --muted: #7d8fa0;
+  --faint: #54687a;
+  --ok: #3fb96f;
+  --warn: #e0a83c;
+  --alert: #e5534b;
+  --info: #4c9aff;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  /* 文言表示の共通様式（かまいたちの夜方式：全面半透明テキストレイヤー） */
+  --msg-font: "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Yu Mincho", "YuMincho", "Noto Serif JP", serif;
+  --msg-size: 16px;
+  --msg-leading: 1.9;
+  --msg-layer: rgba(5, 8, 12, 0.72);
+  --msg-text: #eef3f6;
 }
+
+/* ---- 詳細表示は見出し（ファイル名・差出人等）ごと白い枠の中へ（#57） ----
+   メール／応募ファイル／遺品の画像で平仄を合わせる。押収文書は
+   .doc-sheet で既に同じ形。枠はシート側が持ち、本文は二重枠にしない。 */
+.detail-sheet {
+  background: #fffdf6; border: 1px solid rgba(90, 70, 40, 0.4); border-radius: 0;
+  color: var(--ink); padding: 12px; margin: 0 0 12px;
+}
+.detail-sheet .mail-meta {
+  white-space: pre-line; line-height: 1.6;
+  padding-bottom: 8px; margin-bottom: 10px;
+  border-bottom: 1px dashed rgba(90, 70, 40, 0.35);
+}
+.detail-sheet .mail-body {
+  background: transparent; border: none; padding: 0; margin: 0;
+  min-height: 150px;
+}
+.detail-sheet .image-pixels .mail-body { min-height: 0; margin-top: 8px; }
+@media (max-width: 720px) {
+  .detail-sheet { padding: 10px; }
+  .detail-sheet .mail-body { min-height: 100px; }
+  .detail-sheet .image-pixels .mail-body { min-height: 0; }
+}
+
 * { box-sizing: border-box; }
+
 body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  font-size: 15px;
   line-height: 1.6;
-  overflow-x: hidden;
 }
-main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
-h1 { font-size: 1.6rem; margin: 0 0 8px; }
-h2 { font-size: 1.05rem; margin: 0 0 8px; }
-.lead { color: var(--muted); }
-.row { display: flex; gap: 8px; }
-input[type="text"] {
-  flex: 1;
-  padding: 12px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--panel);
-  color: var(--text);
-  font-size: 1rem;
-  min-width: 0;
-}
-button {
-  padding: 12px 16px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--panel2);
-  color: var(--text);
-  font-size: 1rem;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-button:hover { border-color: var(--accent); }
-button:disabled { opacity: 0.45; cursor: default; }
-button.primary { background: #2b4a63; border-color: var(--accent); font-weight: bold; }
-button.big { width: 100%; padding: 16px; font-size: 1.1rem; }
-textarea {
-  width: 100%;
-  padding: 12px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--panel);
-  color: var(--text);
-  font-family: ui-monospace, monospace;
-  font-size: 0.85rem;
-}
-.note { color: var(--muted); font-size: 0.85rem; }
 
-/* 参加ステップ */
-.steps { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 14px; }
-.step {
-  display: flex; gap: 12px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 16px;
-}
-.step.locked { opacity: 0.55; }
-.step-num {
-  flex: none;
-  width: 32px; height: 32px;
-  border-radius: 50%;
-  background: var(--panel2);
-  border: 1px solid var(--accent);
-  color: var(--accent);
-  display: flex; align-items: center; justify-content: center;
-  font-weight: bold;
-}
-.step.done .step-num { background: var(--accent); color: #10222e; }
-.step-body { flex: 1; min-width: 0; }
+.mono { font-family: var(--mono); }
+.big-mono { font-family: var(--mono); font-size: 22px; letter-spacing: 0.2em; }
 
+/* ---- ステータスバー ---- */
+.statusbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 10px 18px;
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--border-strong);
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-mark {
+  width: 14px; height: 14px;
+  background: var(--ok);
+  box-shadow: 7px 7px 0 0 var(--border-strong);
+  margin-right: 7px; margin-bottom: 7px;
+}
+.brand-text { display: flex; flex-direction: column; line-height: 1.25; }
+.brand-title { font-family: var(--mono); font-weight: 700; font-size: 18px; letter-spacing: 0.04em; }
+.brand-sub { color: var(--muted); font-size: 12px; }
+.tag {
+  font-family: var(--mono); font-size: 10px; color: var(--warn);
+  border: 1px solid var(--warn); padding: 0 4px; margin-left: 4px;
+}
+.status-meta { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.meta-item { color: var(--muted); font-size: 12px; font-family: var(--mono); }
+.chip {
+  font-size: 12px; padding: 2px 8px; border: 1px solid; font-family: var(--mono);
+}
+.chip-alert { color: var(--alert); border-color: var(--alert); }
 
-/* 部屋ステージ */
-.room-head .goal { color: var(--accent); margin: 0 0 4px; }
-.room-head p { color: var(--muted); margin: 0; }
-#escaped-banner {
-  margin: 16px 0;
-  padding: 14px;
-  border-radius: 10px;
-  background: #2c4a2e;
-  text-align: center;
-  font-weight: bold;
-}
-#escaped-banner .banner-sub { font-weight: normal; font-size: 0.92rem; margin-top: 6px; }
-.stage {
-  position: relative;
-  margin: 16px 0 10px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: linear-gradient(var(--wall) 0 68%, var(--floor) 68% 100%);
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-}
-.spot {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  width: 27%;
-  padding: 10px 8px;
-  border-radius: 10px;
-  background: rgba(38, 43, 56, 0.95);
-  border: 1px solid var(--border);
-  text-align: center;
-}
-.spot:active { border-color: var(--accent); }
-.spot .spot-label { display: block; font-weight: bold; font-size: 0.98rem; }
-.spot .spot-note { display: block; color: var(--muted); font-size: 0.78rem; margin-top: 2px; }
-.spot .badge {
-  display: inline-block;
-  margin-top: 6px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  font-size: 0.72rem;
-  border: 1px solid var(--muted);
-  color: var(--muted);
-}
-.spot .badge.done { border-color: #7bc47f; color: #7bc47f; }
-.spot.door { height: 62%; display: flex; flex-direction: column; justify-content: center; }
-.spot.flash { animation: flash 0.9s ease-out; }
-@keyframes flash {
-  0% { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(126, 200, 227, 0.5); }
-  100% { box-shadow: none; }
-}
-/* 配置（%はステージ内の中心座標） */
-.spot[data-spot="frame"] { left: 18%; top: 24%; }
-.spot[data-spot="bookshelf"] { left: 18%; top: 58%; }
-.spot[data-spot="desk"] { left: 48%; top: 66%; }
-.spot[data-spot="safe"] { left: 48%; top: 30%; }
-.spot[data-spot="plant"] { left: 71%; top: 68%; }
-.spot[data-spot="door"] { left: 89%; top: 42%; width: 18%; z-index: 2; }
+main { max-width: 1440px; margin: 0 auto; padding: 18px; }
 
-.inventory-bar {
-  display: flex; gap: 10px; align-items: baseline;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 10px 14px;
-  margin: 10px 0;
-}
-.inv-label { color: var(--muted); font-size: 0.85rem; flex: none; }
-
+/* ---- パネル共通 ---- */
 .panel {
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 10px;
   padding: 14px 16px;
-  margin: 12px 0;
+  margin-bottom: 14px;
 }
-.keywords { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.keywords button.kw-chip {
-  width: 100%;
-  text-align: left;
-  background: var(--panel2);
-  border-radius: 8px;
-  padding: 10px 12px;
-  font-size: 0.95rem;
+.panel-title {
+  font-size: 12px; font-family: var(--mono); letter-spacing: 0.12em;
+  color: var(--muted); margin: 0 0 10px; text-transform: uppercase;
+  border-bottom: 1px solid var(--border); padding-bottom: 8px;
 }
-.keywords .kw { color: var(--accent); font-weight: bold; }
-.keywords .copied { color: #7bc47f; font-size: 0.8rem; margin-left: 8px; }
-.log { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.log li { padding: 8px 12px; border-radius: 8px; background: var(--panel2); font-size: 0.95rem; }
-.log li.ai { background: #3a3320; border-left: 3px solid var(--ai); }
-.log li.ai::before { content: "AI："; color: var(--ai); font-weight: bold; }
-.log li.celebration { background: #4a2e4f; border-left: 3px solid #e08be0; font-weight: bold; }
-.log li.celebration::before { content: "🎉 "; }
-.log li.new { animation: flash 0.9s ease-out; }
+.note { color: var(--muted); font-size: 13px; }
+.note.err, .warn { color: var(--alert); font-size: 13px; }
 
-/* 金庫ダイアログ */
-.overlay {
-  position: fixed; inset: 0;
-  background: rgba(0, 0, 0, 0.6);
+button {
+  background: var(--panel-2); color: var(--text);
+  border: 1px solid var(--border-strong);
+  padding: 7px 14px; font-size: 14px; cursor: pointer; font-family: inherit;
+}
+button:hover:not(:disabled) { border-color: var(--info); color: #fff; }
+button:disabled { opacity: 0.4; cursor: default; }
+button.primary { background: #123524; border-color: var(--ok); color: #c9f2d8; }
+button.primary:hover:not(:disabled) { background: #17452c; }
+button.big { font-size: 16px; padding: 10px 22px; }
+button.ghost { border-color: transparent; color: var(--muted); }
+input[type="text"] {
+  background: var(--bg); color: var(--text);
+  border: 1px solid var(--border-strong);
+  padding: 8px 10px; font-size: 15px; font-family: inherit; min-width: 0;
+}
+input[type="text"]:focus { outline: 1px solid var(--info); }
+textarea {
+  width: 100%; background: var(--bg); color: var(--text);
+  border: 1px solid var(--border-strong); padding: 10px;
+  font-family: var(--mono); font-size: 12px; line-height: 1.5;
+}
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row input { flex: 1; }
+
+/* ---- 参加画面 ---- */
+.join-wrap { max-width: 760px; margin: 24px auto; }
+.join-title { font-size: 20px; margin: 4px 0 8px; }
+.lead { color: var(--muted); font-size: 14px; }
+.steps { list-style: none; margin: 18px 0 0; padding: 0; }
+.step { display: flex; gap: 12px; padding: 14px 0; border-top: 1px solid var(--border); }
+.step-num {
+  font-family: var(--mono); width: 26px; height: 26px; flex: none;
+  border: 1px solid var(--border-strong); color: var(--muted);
   display: flex; align-items: center; justify-content: center;
-  padding: 16px;
-  z-index: 10;
+}
+.step.active .step-num { border-color: var(--ok); color: var(--ok); }
+.step.done .step-num { background: var(--ok); border-color: var(--ok); color: #08130c; }
+.step.locked { opacity: 0.45; }
+.step-body { flex: 1; min-width: 0; }
+.step-body h2 { font-size: 15px; margin: 2px 0 8px; }
+
+/* ---- ミッションヘッダ ---- */
+.mission-head {
+  display: flex; justify-content: space-between; align-items: flex-end;
+  gap: 16px; flex-wrap: wrap; margin-bottom: 14px;
+}
+.mission-title { font-size: 20px; margin: 0 0 4px; }
+.goal { color: var(--muted); margin: 0; font-size: 14px; }
+.player-line { font-family: var(--mono); color: var(--muted); font-size: 13px; margin: 0; }
+
+.recovered-banner {
+  border: 1px solid var(--ok); background: #0d1f14; color: #c9f2d8;
+  padding: 14px 16px; margin-bottom: 14px;
+}
+.banner-main { font-weight: 700; }
+.banner-sub { font-size: 14px; margin-top: 4px; white-space: pre-line; line-height: 1.7; }
+
+/* ---- コンソールの3カラム ---- */
+.console-grid {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr) 340px;
+  gap: 14px;
+  align-items: start;
+}
+@media (max-width: 1100px) {
+  .console-grid { grid-template-columns: 240px minmax(0, 1fr); }
+  .col-log { grid-column: 1 / -1; }
+}
+@media (max-width: 720px) {
+  .console-grid { grid-template-columns: minmax(0, 1fr); }
+  .hide-sm { display: none; }
+}
+
+/* ---- 対応手順（ステッパー） ---- */
+.stages { list-style: none; margin: 0; padding: 0; counter-reset: st; }
+.stages li {
+  display: flex; gap: 10px; align-items: baseline;
+  padding: 7px 0; border-bottom: 1px dashed var(--border);
+  color: var(--faint); font-size: 14px;
+}
+.stages li:last-child { border-bottom: none; }
+.stages .st-num { font-family: var(--mono); font-size: 12px; flex: none; }
+.stages li.current { color: var(--text); }
+.stages li.current .st-num { color: var(--warn); }
+.stages li.done { color: var(--muted); }
+.stages li.done .st-num { color: var(--ok); }
+.stages .st-state { margin-left: auto; font-family: var(--mono); font-size: 11px; flex: none; }
+.stages li.current .st-state { color: var(--warn); }
+.stages li.done .st-state { color: var(--ok); }
+
+/* ---- システム一覧（スポット） ---- */
+.stage-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.spot {
+  position: relative; text-align: left; padding: 12px 12px 10px;
+  background: var(--panel-2); border: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 4px; min-height: 92px;
+}
+.spot::before {
+  content: ""; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--faint); position: absolute; top: 12px; right: 12px;
+}
+.spot.is-current::before { background: var(--warn); }
+.spot.is-done::before { background: var(--ok); }
+.spot:hover { border-color: var(--info); }
+.spot.flash { border-color: var(--warn); }
+.spot-label { font-weight: 700; font-size: 15px; }
+.spot-note { color: var(--muted); font-size: 12px; }
+.badge {
+  align-self: flex-start; font-family: var(--mono); font-size: 11px;
+  border: 1px solid var(--border-strong); color: var(--muted); padding: 0 6px; margin-top: auto;
+}
+.badge.done { border-color: var(--ok); color: var(--ok); }
+
+.inventory-bar {
+  margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px;
+  font-size: 14px; display: flex; gap: 10px; flex-wrap: wrap;
+}
+.inv-label { font-family: var(--mono); font-size: 12px; color: var(--muted); letter-spacing: 0.1em; }
+
+/* ---- キーワード ---- */
+.keywords { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.kw-chip {
+  width: 100%; text-align: left; font-size: 13px; background: var(--panel-2);
+}
+.kw-chip .kw { font-family: var(--mono); color: var(--info); }
+.kw-chip .copied { color: var(--ok); margin-left: 8px; font-size: 12px; }
+
+/* ---- ログ／ストーリー ---- */
+.log-panel { max-height: 640px; display: flex; flex-direction: column; }
+.log {
+  list-style: none; margin: 0; padding: 0; overflow-y: auto;
+  font-family: var(--mono); font-size: 12.5px; line-height: 1.65;
+}
+.log li {
+  padding: 7px 8px; border-bottom: 1px solid var(--border);
+  white-space: pre-wrap; word-break: break-word; color: var(--text);
+}
+.log li.ai { color: #a8d8ff; border-left: 3px solid var(--info); }
+.log li.celebration { color: #ffe1a8; border-left: 3px solid var(--warn); background: #1d1807; }
+.log li.new { background: #131c14; }
+
+/* ノベル的な読みの体験：ストーリーは明朝系・大きめ・行間広めで、時系列に読ませる */
+.story {
+  font-family: var(--msg-font);
+  font-size: var(--msg-size);
+  line-height: var(--msg-leading);
+  color: var(--msg-text);
+  background: var(--msg-layer);
+  padding: 14px 6px;
+}
+.story li {
+  padding: 4px 14px;
+  border-bottom: none;
+}
+.story li.scene-divider {
+  text-align: center;
+  color: var(--warn);
+  letter-spacing: 0.18em;
+  font-size: 13.5px;
+  border-bottom: none;
+  padding: 16px 8px 2px;
+}
+
+/* ---- 解説 ---- */
+.debrief-item { border-top: 1px solid var(--border); padding: 10px 0; }
+.debrief-item:first-of-type { border-top: none; }
+.debrief-item h3 { font-size: 15px; margin: 0 0 6px; }
+.debrief-item p { margin: 0 0 6px; font-size: 14px; }
+.debrief-item .defense { color: var(--muted); }
+.debrief-item .defense::before {
+  content: "現実での備え："; color: var(--ok); font-family: var(--mono); font-size: 12px;
+}
+
+/* ---- ダイアログ ---- */
+.overlay {
+  position: fixed; inset: 0; background: rgba(4, 7, 10, 0.82);
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 32px 14px; overflow-y: auto; z-index: 10;
 }
 .overlay[hidden] { display: none; }
 .dialog {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 20px;
-  width: 100%;
-  max-width: min(380px, calc(100vw - 32px));
-  min-width: 0;
-  display: grid; gap: 10px;
+  background: var(--panel); border: 1px solid var(--border-strong);
+  width: 100%; max-width: 520px; padding: 18px;
 }
-.dialog > * { min-width: 0; }
-.safe-message { color: var(--ai); min-height: 1.4em; margin: 0; font-size: 0.92rem; }
-#safe-code { text-align: center; font-size: 1.3rem; letter-spacing: 0.4em; max-width: 100%; }
-/* 金庫フォームは縦積みにして、狭い画面でも「開ける」が必ず画面内に収まるようにする */
-#safe-form .row { flex-direction: column; align-items: stretch; }
-#safe-form button[type="submit"] { width: 100%; padding: 12px; }
+.dialog-wide { max-width: 880px; }
+.dialog-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.dialog-head h2 { font-size: 17px; margin: 0; }
+.dialog-message { color: var(--warn); font-size: 14px; min-height: 1.2em; white-space: pre-line; line-height: 1.7; }
+.cipher-box {
+  font-size: 16px; background: var(--bg); border: 1px solid var(--border);
+  padding: 10px 12px; word-break: break-all;
+}
+
+/* ---- メール ---- */
+.mail-wrap { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 12px; margin-top: 10px; }
+@media (max-width: 720px) { .mail-wrap { grid-template-columns: minmax(0, 1fr); } }
+.mail-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); }
+.mail-list li { border-bottom: 1px solid var(--border); }
+.mail-list li:last-child { border-bottom: none; }
+.mail-item {
+  width: 100%; text-align: left; border: none; background: transparent;
+  padding: 9px 10px; display: flex; flex-direction: column; gap: 2px;
+}
+.mail-item:hover { background: var(--panel-2); }
+.mail-item.selected { background: var(--panel-2); box-shadow: inset 3px 0 0 var(--info); }
+.mail-item .m-from { font-size: 12px; color: var(--muted); font-family: var(--mono); word-break: break-all; }
+.mail-item .m-subject { font-size: 14px; }
+.mail-item.unread .m-subject::before { content: "● "; color: var(--warn); font-size: 10px; }
+.mail-meta { font-family: var(--mono); font-size: 12.5px; color: var(--muted); margin-bottom: 8px; word-break: break-all; }
+.mail-body {
+  background: var(--bg); border: 1px solid var(--border); padding: 12px;
+  white-space: pre-wrap; word-break: break-word; font-family: inherit;
+  font-size: 14px; line-height: 1.7; min-height: 180px; margin: 0 0 12px;
+}
+
+/* ---- 押収文書（ミッション4）：文書らしい体裁と、出所情報の分離 ---- */
+.doc-sheet {
+  background: var(--bg); border: 1px solid var(--border); border-top: 4px solid var(--accent);
+  padding: 18px 20px; margin: 0 0 12px;
+}
+.doc-title { font-size: 17px; font-weight: 700; text-align: center; letter-spacing: 0.08em; margin-bottom: 12px; }
+.doc-meta {
+  display: grid; grid-template-columns: auto 1fr; gap: 2px 14px;
+  font-size: 12.5px; margin: 0 0 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+}
+.doc-meta dt { color: var(--muted); font-family: var(--mono); }
+.doc-meta dd { margin: 0; }
+.doc-body {
+  white-space: pre-wrap; word-break: break-word; font-family: inherit;
+  font-size: 14px; line-height: 1.8; margin: 0; min-height: 160px;
+}
+.doc-source-box {
+  border: 1px solid var(--warn); background: var(--panel);
+  padding: 10px 14px; margin: 0 0 12px;
+}
+.doc-source-title { font-size: 12px; font-family: var(--mono); letter-spacing: 0.05em; color: var(--warn); margin-bottom: 6px; }
+.doc-source { white-space: pre-line; font-size: 13px; line-height: 1.7; margin: 0; }
+
+/* ---- ヒントの折りたたみ（デフォルト閉。見たい人だけが開く） ---- */
+.hint-fold { margin: 6px 0; }
+.hint-fold > summary {
+  cursor: pointer; font-size: 12px; color: var(--muted);
+  font-family: var(--mono); letter-spacing: 0.05em; list-style: none;
+}
+.hint-fold > summary::-webkit-details-marker { display: none; }
+.hint-fold > summary::before { content: "▸ "; }
+.hint-fold[open] > summary::before { content: "▾ "; }
+.hint-fold > summary:hover { color: var(--info); }
+.hint-fold .note { margin-top: 4px; }
+.spot-cell { display: flex; flex-direction: column; gap: 2px; }
+.spot-cell .spot { flex: 1; width: 100%; }
+.spot-hint { margin: 0; padding: 0 2px; }
+
+/* ---- 事件簿 ---- */
+.casebook { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.case-item {
+  width: 100%; text-align: left; padding: 8px 10px; cursor: pointer;
+  background: var(--panel-2); border: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+}
+.case-item:hover { border-color: var(--info); }
+.case-item.is-current { border-color: var(--warn); cursor: default; }
+.case-item.is-cleared { opacity: 0.75; }
+.case-item.is-locked { opacity: 0.45; cursor: not-allowed; }
+.case-item.is-new { border-color: var(--info); box-shadow: 0 0 0 1px var(--info); }
+.case-item.is-new .case-status { color: var(--info); font-weight: 700; }
+#next-case-btn { margin-top: 10px; }
+.case-title { font-weight: 700; font-size: 14px; }
+.case-status { font-family: var(--mono); font-size: 11px; color: var(--muted); flex: none; }
+.case-item.is-current .case-status { color: var(--warn); }
+.case-item.is-cleared .case-status { color: var(--ok); }
+
+/* ---- ステージ（ノベルUI） ---- */
+/* 背景は public/bg/ の実素材（webp）。読み込みに失敗しても場面の色味が残るよう、
+   各クラスにグラデーションを下地として残し、その上に画像を重ねる。
+   立ち絵とキャプションの可読性のため、下部が濃くなるオーバーレイを共通でかける。 */
+.stage {
+  position: relative; border: 1px solid var(--border); overflow: hidden;
+  min-height: 440px; display: flex; flex-direction: column; justify-content: flex-end;
+  background: linear-gradient(180deg, #232a38 0%, #171c26 70%, #12151d 100%);
+  background-size: cover; background-position: center;
+}
+.stage.bg-hospital { background-image: linear-gradient(180deg, rgba(9,11,17,0.10) 0%, rgba(9,11,17,0.30) 70%, rgba(9,11,17,0.52) 100%), url("bg/hospital.webp"), linear-gradient(180deg, #26343a 0%, #182226 70%, #10161a 100%); }
+.stage.bg-hospital-alert { background-image: linear-gradient(180deg, rgba(9,11,17,0.10) 0%, rgba(9,11,17,0.30) 70%, rgba(9,11,17,0.52) 100%), url("bg/hospital-alert.webp"), linear-gradient(180deg, #3a2626 0%, #221818 70%, #1a1010 100%); }
+.stage.bg-hospital-night { background-image: linear-gradient(180deg, rgba(9,11,17,0.10) 0%, rgba(9,11,17,0.30) 70%, rgba(9,11,17,0.52) 100%), url("bg/hospital-night.webp"), linear-gradient(180deg, #232c38 0%, #161c26 70%, #10131a 100%); }
+.stage.bg-hospital-lobby { background-image: linear-gradient(180deg, rgba(9,11,17,0.10) 0%, rgba(9,11,17,0.30) 70%, rgba(9,11,17,0.52) 100%), url("bg/hospital-lobby.webp"), linear-gradient(180deg, #26343a 0%, #182226 70%, #10161a 100%); }
+.stage.bg-hospital-ward { background-image: linear-gradient(180deg, rgba(9,11,17,0.10) 0%, rgba(9,11,17,0.30) 70%, rgba(9,11,17,0.52) 100%), url("bg/hospital-ward.webp"), linear-gradient(180deg, #26343a 0%, #182226 70%, #10161a 100%); }
+.stage.bg-server { background-image: linear-gradient(180deg, rgba(9,11,17,0.10) 0%, rgba(9,11,17,0.30) 70%, rgba(9,11,17,0.52) 100%), url("bg/server.webp"), linear-gradient(180deg, #1d2733 0%, #131a24 70%, #0d1219 100%); }
+.stage.bg-photo { background-image: linear-gradient(180deg, rgba(9,11,17,0.10) 0%, rgba(9,11,17,0.30) 70%, rgba(9,11,17,0.52) 100%), url("bg/photo.webp"), linear-gradient(180deg, #38302a 0%, #241f1a 70%, #181410 100%); }
+.stage.bg-home { background-image: linear-gradient(180deg, rgba(9,11,17,0.10) 0%, rgba(9,11,17,0.30) 70%, rgba(9,11,17,0.52) 100%), url("bg/home.webp"), linear-gradient(180deg, #33302a 0%, #22201b 70%, #16140f 100%); }
+.stage.bg-office { background-image: linear-gradient(180deg, rgba(9,11,17,0.10) 0%, rgba(9,11,17,0.30) 70%, rgba(9,11,17,0.52) 100%), url("bg/office-day.webp"), linear-gradient(180deg, #2a3040 0%, #1b202e 70%, #12151f 100%); }
+.stage.bg-office-night { background-image: linear-gradient(180deg, rgba(9,11,17,0.10) 0%, rgba(9,11,17,0.30) 70%, rgba(9,11,17,0.52) 100%), url("bg/office-night.webp"), linear-gradient(180deg, #232838 0%, #161a26 70%, #0f1119 100%); }
+.stage.bg-clear { background: linear-gradient(180deg, #2c3a34 0%, #1c2822 70%, #121a16 100%); }
+.stage.mood-alert { box-shadow: inset 0 0 0 2px var(--warn); }
+.stage-cast {
+  flex: 1; display: flex; align-items: flex-end; justify-content: space-between;
+  padding: 18px 24px 0; gap: 8px;
+}
+.cast-slot { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.cast-slot.empty { visibility: hidden; }
+.cast-silhouette svg { width: 92px; height: 128px; opacity: 0.9; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.5)); }
+.cast-img { max-height: 190px; max-width: 100%; object-fit: contain; }
+.cast-name { font-weight: 700; font-size: 14px; margin-top: 4px; text-shadow: 0 1px 4px rgba(0,0,0,0.85), 0 0 2px rgba(0,0,0,0.85); }
+.cast-role { font-size: 11px; color: var(--muted); text-align: center; text-shadow: 0 1px 4px rgba(0,0,0,0.85), 0 0 2px rgba(0,0,0,0.85); }
+.stage-caption {
+  position: absolute; inset: 0; z-index: 2;
+  font-family: var(--msg-font); font-size: var(--msg-size); line-height: var(--msg-leading);
+  color: var(--msg-text); text-align: left; white-space: pre-wrap; word-break: break-word;
+  padding: 22px 26px; background: var(--msg-layer);
+}
+.stage-caption:empty { display: none; }
+
+/* ---- ノベルパート（聞き込み） ---- */
+.novel-window {
+  position: absolute; inset: 0; z-index: 3;
+  margin: 0; padding: 22px 26px 14px;
+  background: var(--msg-layer);
+  cursor: pointer; display: flex; flex-direction: column;
+}
+.novel-window[hidden] { display: none; }
+.novel-name {
+  display: block; font-weight: 700; font-size: 15px;
+  font-family: var(--msg-font); color: #ffe1a8;
+  margin-bottom: 4px;
+}
+.novel-name[hidden] { display: none; }
+.novel-text {
+  font-family: var(--msg-font);
+  font-size: var(--msg-size); line-height: var(--msg-leading); color: var(--msg-text);
+  margin: 0; white-space: pre-wrap; word-break: break-word;
+}
+.novel-foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 12px; }
+.novel-progress { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+#novel-next { font-size: 12px; padding: 3px 12px; }
+/* 発言中の話者は明るく、他の話者は落とす */
+.cast-slot.speaking .cast-name { color: #ffe1a8; }
+.cast-slot.dimmed { opacity: 0.45; filter: saturate(0.55); }
+
+/* ---- バッド寄り結末バナー ---- */
+.badend-banner {
+  border: 1px solid var(--warn); background: #241d07; color: #ffe1a8;
+  padding: 12px 16px; margin-bottom: 12px;
+}
+
+/* ---- 告発ダイアログ ---- */
+.accuse-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.accuse-btn {
+  text-align: left; padding: 10px 12px; cursor: pointer;
+  background: var(--panel-2); border: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.accuse-btn:hover { border-color: var(--warn); }
+
+.image-preview[hidden] { display: none; }
+.image-preview { display: block; width: 100%; max-width: 480px; aspect-ratio: 3 / 2; object-fit: cover; border: 1px solid var(--border, #444); border-radius: 6px; margin-bottom: 10px; background: #111; }
+
+/* ---- スマホ（Issue #10）: 375px前後・縦持ち ---- */
+@media (max-width: 720px) {
+  body { font-size: 15px; }
+  main { padding: 10px; }
+  .panel { padding: 12px; margin-bottom: 10px; }
+  img { max-width: 100%; }
+
+  /* ステータスバー: 重複するメタ表示を落として1段に */
+  .statusbar { padding: 8px 12px; gap: 8px; }
+  .brand-title { font-size: 16px; }
+  .status-meta { gap: 8px; }
+  .status-meta .meta-item { display: none; }
+
+  .mission-title { font-size: 18px; }
+  .join-wrap { margin: 12px auto; }
+  .step { gap: 8px; }
+
+  /* 並び順: ステージ＋バックログ → 調べられる場所 → 事件簿・手順・キーワード */
+  .console-grid { display: flex; flex-direction: column; gap: 10px; }
+  .col-main { order: 1; }
+  .col-log { order: 2; }
+  .col-side { order: 3; }
+  .col { width: 100%; min-width: 0; }
+  .log-panel { max-height: 46vh; }
+
+  /* ステージ＋立ち絵＋全面テキストレイヤー */
+  .stage { min-height: 400px; }
+  .stage-cast { padding: 14px 6px 0; gap: 2px; }
+  .cast-img { max-height: 150px !important; height: auto !important; }
+  .cast-silhouette svg { width: 62px; height: 86px; }
+  .cast-name { font-size: 13px; }
+  .cast-role { font-size: 10px; }
+  .stage-caption, .novel-window { padding: 16px 16px 10px; }
+  :root { --msg-size: 15.5px; --msg-leading: 1.85; }
+
+  /* タップ領域 */
+  button { min-height: 44px; padding: 10px 14px; }
+  button.big { min-height: 48px; }
+  #novel-next { min-height: 40px; padding: 8px 16px; font-size: 13px; }
+  .case-item, .mail-item, .kw-chip { padding: 12px 10px; }
+  .hint-fold > summary { padding: 8px 0; font-size: 13px; }
+  .accuse-btn { padding: 14px 12px; }
+
+  /* iOSの入力時ズーム防止 */
+  input[type="text"], textarea { font-size: 16px; }
+
+  /* スポットは2列 */
+  .stage-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .spot { min-height: 78px; padding: 10px; }
+  .spot-label { font-size: 14px; }
+
+  /* ダイアログ */
+  .overlay { padding: 10px 8px; }
+  .dialog { padding: 14px; }
+  .mail-body { min-height: 120px; }
+  .doc-sheet { padding: 14px; }
+  .big-mono { font-size: 18px; letter-spacing: 0.12em; }
+  .image-preview { max-width: 100%; }
+}
+
+/* ---- 読み直し（バックログ）オーバーレイ ---- */
+.backlog-open {
+  position: absolute; top: 10px; right: 10px; z-index: 4;
+  font-size: 12.5px; padding: 6px 14px;
+  background: rgba(5, 8, 12, 0.66); color: var(--msg-text);
+  border: 1px solid rgba(238, 243, 246, 0.4); border-radius: 999px;
+}
+.backlog {
+  position: absolute; inset: 0; z-index: 5;
+  display: flex; flex-direction: column;
+  background: var(--msg-layer);
+}
+.backlog[hidden] { display: none; }
+.backlog-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 18px 6px;
+}
+.backlog-title {
+  font-family: var(--msg-font); font-size: 14px; letter-spacing: 0.3em; color: #ffe1a8;
+}
+#backlog-close {
+  font-size: 12.5px; padding: 6px 14px;
+  background: transparent; color: var(--msg-text);
+  border: 1px solid rgba(238, 243, 246, 0.4); border-radius: 999px;
+}
+.backlog .story { flex: 1; overflow-y: auto; background: transparent; }
+@media (max-width: 720px) {
+  .backlog-open, #backlog-close { min-height: 40px; padding: 8px 16px; }
+  .backlog-head { padding: 10px 12px 4px; }
+}
+
+/* ---- スマホ: ステージ固定＋下だけスクロール（Issue #10） ---- */
+@media (max-width: 720px) {
+  /* ヘッダー・ミッション見出しを圧縮して固定領域を圧迫しない */
+  .statusbar { padding: 6px 10px; }
+  .brand-sub { display: none; }
+  .mission-head { margin-bottom: 8px; gap: 4px; }
+  .mission-title { font-size: 16px; margin: 0; }
+  .goal {
+    font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .player-line { display: none; }
+
+  /* ステージ列を上部に固定。下の操作エリアだけがページスクロールで流れる */
+  .col-main {
+    position: sticky; top: 0; z-index: 6;
+    background: var(--bg);
+    padding-top: 6px;
+    box-shadow: 0 10px 18px rgba(0, 0, 0, 0.45);
+  }
+  .stage-panel { padding: 8px; margin-bottom: 8px; }
+  .stage-panel .panel-title { display: none; }
+  .stage {
+    height: min(46dvh, 400px);
+    min-height: 300px;
+  }
+  .stage-cast { padding-top: 8px; }
+  .cast-img { max-height: 120px !important; }
+  .cast-silhouette svg { width: 52px; height: 72px; }
+
+  /* ダイアログは固定ステージ（z-index:6）より上 */
+  .overlay { z-index: 20; }
+}
+
+/* 読み直しボタン: エロゲーのバックログボタンらしく右下（親指位置）へ */
+.backlog-open {
+  top: auto; bottom: 12px; right: 12px;
+  font-size: 12px; padding: 6px 12px;
+  background: rgba(5, 8, 12, 0.55);
+  backdrop-filter: blur(2px);
+}
+.backlog-head {
+  position: absolute; right: 12px; bottom: 12px; z-index: 6;
+  padding: 0;
+}
+.backlog-title { display: none; }
+#backlog-close {
+  font-size: 12px; padding: 6px 12px;
+  background: rgba(5, 8, 12, 0.55);
+  backdrop-filter: blur(2px);
+}
+.backlog .story { padding-bottom: 56px; }
+@media (max-width: 720px) {
+  .backlog-open, #backlog-close { min-height: 40px; padding: 8px 14px; bottom: 10px; right: 10px; }
+  .backlog-head { right: 10px; bottom: 10px; }
+}
+
+/* 読み直しボタン: 「ステージ」ラベル行の右端 */
+.stage-head {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 10px; margin-bottom: 8px;
+}
+.stage-head .panel-title { margin: 0; }
+.backlog-open, #backlog-close {
+  position: static; font-size: 12.5px; padding: 6px 14px;
+  background: transparent; color: var(--muted);
+  border: 1px solid var(--border-strong); border-radius: 999px;
+  backdrop-filter: none;
+}
+.backlog-open:hover, #backlog-close:hover { color: var(--text); border-color: var(--info); }
+.backlog-head { display: none; }
+.backlog .story { padding-bottom: 18px; }
+@media (max-width: 720px) {
+  .stage-panel .panel-title { display: block; }
+  .stage-head { margin-bottom: 6px; }
+  .backlog-open, #backlog-close { min-height: 40px; padding: 8px 16px; }
+}
+
+/* 読み直し表示中は背景のメインウィンドウ文言を完全に消す（文字の重なり防止） */
+.stage:has(.backlog:not([hidden])) .stage-caption,
+.stage:has(.backlog:not([hidden])) .novel-window {
+  visibility: hidden;
+}
+.backlog { background: rgba(5, 8, 12, 0.92); }
+
+/* ステージの文言レイヤー: キャプション＋最新の文言だけ（メインウィンドウ）。
+   長い文言は「▼ 次へ」で送る。入れ子スクロールは使わない。 */
+.stage-caption { display: flex; flex-direction: column; }
+.stage-caption:empty { display: flex; }
+#stage-caption-text:empty { display: none; }
+.stage-message {
+  margin: 10px 0 0; white-space: pre-wrap; word-break: break-word;
+}
+.stage-message.ai { color: #bcd7ff; }
+.stage-message.celebration { color: #ffe1a8; }
+.stage-message.scene-divider { color: #f0b35e; text-align: center; }
+.stage-next {
+  margin-top: auto; align-self: flex-end;
+  font-size: 12.5px; padding: 6px 16px;
+  background: rgba(5, 8, 12, 0.55); color: var(--msg-text);
+  border: 1px solid rgba(238, 243, 246, 0.4); border-radius: 999px;
+}
+.stage-next[hidden] { display: none; }
+@media (max-width: 720px) {
+  .stage-next { min-height: 40px; padding: 8px 18px; }
+}
+/* 立ち絵の名前・役割ラベルは文言レイヤーの上に重ねて読めるようにする */
+.cast-name, .cast-role {
+  position: relative; z-index: 3;
+  background: rgba(5, 8, 12, 0.55); border-radius: 6px; padding: 1px 8px;
+}
+/* ノベルパート中は名前プレートがあるので、立ち絵側のラベルは隠す */
+.stage:has(.novel-window:not([hidden])) .cast-name,
+.stage:has(.novel-window:not([hidden])) .cast-role {
+  visibility: hidden;
+}
+
+/* ステージのツールボタン（アイコン）: 文言ウィンドウ消去・読み直し・閉じる */
+.stage-tools { display: flex; gap: 8px; align-items: center; }
+.stage-tool {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; padding: 0;
+  background: transparent; color: var(--muted);
+  border: 1px solid var(--border-strong); border-radius: 999px;
+}
+.stage-tool:hover { color: var(--text); border-color: var(--info); }
+.stage-tool[hidden] { display: none; }
+.stage-tool[aria-pressed="true"] { color: var(--text); border-color: var(--info); }
+/* 文言ウィンドウ消去中は背景・立ち絵だけ見せる（読み直しとは独立） */
+.stage.msg-hidden .stage-caption,
+.stage.msg-hidden .novel-window {
+  visibility: hidden;
+}
+#backlog-close.stage-tool { padding: 0; }
+
+/* ---- ゲームらしい見た目へ（業務システム感を削る） ---- */
+:root {
+  --bg: #100e13;
+  --panel: #17141d;
+  --panel-2: #201a29;
+  --border: #2e2738;
+  --border-strong: #4a3f58;
+  --text: #ece5f2;
+  --muted: #a99db4;
+  --faint: #6f6379;
+  --ok: #7fc98f;
+  --info: #c9a86a;
+  --alert: #e06c60;
+}
+body { background: radial-gradient(1200px 600px at 50% -10%, #241c30 0%, var(--bg) 60%); }
+.statusbar {
+  background: transparent; border-bottom: none;
+  padding: 14px 18px 4px;
+}
+.brand-mark {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--info); box-shadow: 0 0 10px rgba(201, 168, 106, 0.7);
+  margin: 0;
+}
+.brand-title {
+  font-family: var(--msg-font); font-size: 20px; letter-spacing: 0.14em;
+  color: #f2e7cf;
+}
+.brand-sub { font-size: 11.5px; letter-spacing: 0.2em; }
+.panel {
+  background: transparent; border: none;
+  padding: 10px 6px; margin-bottom: 10px;
+}
+.panel-title {
+  font-family: var(--msg-font); font-size: 15px; letter-spacing: 0.24em;
+  color: #e8d9b8; text-transform: none;
+  border-bottom: 1px solid rgba(201, 168, 106, 0.28); padding-bottom: 6px;
+}
+.mission-title { font-family: var(--msg-font); letter-spacing: 0.06em; color: #f2e7cf; }
+.player-line { font-family: inherit; font-size: 12.5px; }
+button { border-radius: 10px; }
+.spot { border-radius: 12px; }
+.case-item { border-radius: 12px; }
+.case-status { font-family: inherit; letter-spacing: 0.08em; }
+.badge { border-radius: 999px; }
+.stage { border-radius: 14px; border-color: rgba(201, 168, 106, 0.35); }
+.join-panel { background: rgba(23, 20, 29, 0.72); border: 1px solid rgba(201, 168, 106, 0.25); border-radius: 16px; padding: 22px; }
+.join-title { font-family: var(--msg-font); letter-spacing: 0.08em; color: #f2e7cf; }
+
+/* ---- 立ち絵を大きく（広くなったステージに合わせて） ----
+   素材は760px高で解像度は十分。表示高さはステージ高さの84%を目安にし、
+   名前・役割ラベル分（約72px）を残す。中村 健の1.15倍は --cast-scale で維持し、
+   上限はラベル分を引いた高さで頭が切れないようにする。 */
+.stage {
+  --stage-h: clamp(540px, 70vh, 660px);
+  --cast-h: calc(var(--stage-h) * 0.84);
+  height: var(--stage-h);
+  min-height: 540px;
+}
+.stage-cast { padding: 10px 12px 0; }
+.cast-img {
+  height: min(calc(var(--cast-h) * var(--cast-scale, 1)), calc(var(--stage-h) - 72px)) !important;
+  max-height: none !important;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+.cast-silhouette svg {
+  height: var(--cast-h);
+  width: auto;
+}
+@media (max-width: 720px) {
+  /* スマホは固定ステージが画面を圧迫しない範囲で。立ち絵はステージ高さの76% */
+  .stage {
+    --stage-h: min(50dvh, 440px);
+    --cast-h: calc(var(--stage-h) * 0.76);
+    height: var(--stage-h);
+    min-height: 330px;
+  }
+  .stage-cast { padding: 6px 4px 0; }
+}
+
+/* 院内メール一覧の選択表示: 黄色い左枠をやめ、背景と文字の濃さで示す */
+.mail-item.selected {
+  background: rgba(201, 168, 106, 0.14);
+  box-shadow: none;
+}
+.mail-item.selected .m-subject { font-weight: 700; color: #f2e7cf; }
+.mail-item.selected .m-from { color: var(--text); }
+
+/* ---- カラム配分: 現場を主役に（調べる・事件簿を絞る） ---- */
+@media (min-width: 721px) {
+  .console-grid {
+    grid-template-columns: 220px minmax(0, 1fr) 252px;
+    gap: 12px;
+  }
+  .stage-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .spot { padding: 8px 10px 7px; min-height: 64px; gap: 2px; }
+  .spot::before { top: 9px; right: 9px; }
+  .spot-label { font-size: 14px; }
+  .spot-note { font-size: 11.5px; }
+  .case-item { padding: 7px 9px; }
+  .case-title { font-size: 13px; }
+}
+@media (min-width: 721px) and (max-width: 1100px) {
+  .console-grid { grid-template-columns: 200px minmax(0, 1fr); }
+}
+
+/* ---- A案: デスクトップは画面全体スクロールなし（100dvhに収める） ----
+   現場のホイール上＝読み直しがページスクロールと競合しないよう、
+   ページ自体をスクロールさせず、はみ出すカラム内部だけスクロールさせる。
+   スマホ（720px以下）は従来の「現場固定＋下だけスクロール」のまま。 */
+@media (min-width: 721px) {
+  html, body { height: 100dvh; overflow: hidden; }
+  body { display: flex; flex-direction: column; }
+  .statusbar { flex: none; padding: 6px 18px; }
+  main {
+    flex: 1 1 auto; min-height: 0; width: 100%;
+    padding: 10px 14px 12px;
+    display: flex; flex-direction: column;
+  }
+  /* 参加画面は内部スクロール（ページは動かさない） */
+  #view-join { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin-top: 8px; margin-bottom: 8px; }
+  #view-room { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  #view-room[hidden], #view-join[hidden] { display: none; }
+  .mission-head { flex: none; margin-bottom: 8px; }
+  .mission-title { font-size: 19px; }
+  /* 解決バナー等が出ても画面を押し出さない */
+  .recovered-banner, .badend-banner {
+    flex: none; max-height: 24dvh; overflow-y: auto; margin-bottom: 8px; padding: 10px 14px;
+  }
+  .console-grid {
+    flex: 1 1 auto; min-height: 0; align-items: stretch;
+    grid-template-columns: 220px minmax(0, 1fr) 252px;
+  }
+  .col { min-height: 0; min-width: 0; }
+  /* 事件簿・調べるはカラム内部だけスクロール */
+  .col-side, .col-log { overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
+  .col-side .panel:last-child, .col-log .panel:last-child { margin-bottom: 0; }
+  /* 現場は残り高さいっぱい。立ち絵はステージ高さ連動のまま */
+  .col-main { display: flex; flex-direction: column; overflow: hidden; }
+  .stage-panel {
+    flex: 1 1 auto; min-height: 0; margin-bottom: 0;
+    display: flex; flex-direction: column;
+  }
+  .stage-head { flex: none; }
+  .stage {
+    flex: 1 1 auto; min-height: 0; height: auto;
+    /* 実ステージ高さ ≒ 100dvh − ヘッダー・見出し・現場見出し・余白（約205px） */
+    --stage-h: calc(100dvh - 205px);
+    --cast-h: calc(var(--stage-h) * 0.84);
+  }
+  /* 報告書ページは本編の100dvh固定から切り離し、内部スクロールで読む */
+  #view-report { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+  #view-report[hidden] { display: none; }
+  /* ダイアログは従来どおり固定オーバーレイ＋内部スクロール */
+  .overlay { overscroll-behavior: contain; }
+  .dialog { max-height: calc(100dvh - 64px); overflow-y: auto; }
+}
+@media (min-width: 721px) and (max-width: 1100px) {
+  /* 狭いデスクトップでも3カラムのまま収める（調べるを下に落とさない） */
+  .console-grid { grid-template-columns: 184px minmax(0, 1fr) 216px; gap: 10px; }
+  .col-log { grid-column: auto; }
+}
+
+/* ---- スマホ横はみ出し防止 ----
+   主因は目標文の nowrap（flex子要素の min-width:auto が文章幅まで広がる）。
+   overflow-x で隠すだけでなく、要素自体が画面幅に収まるよう折り返しと
+   min-width:0 を徹底する。 */
+@media (max-width: 720px) {
+  html, body { max-width: 100%; overflow-x: clip; }
+  main, .console-grid, .col, .panel, .stage-panel, .stage { max-width: 100%; min-width: 0; }
+  .mission-head { flex-direction: column; align-items: stretch; }
+  .mission-head > div { min-width: 0; }
+  .mission-title, .goal {
+    white-space: normal; overflow: visible; text-overflow: clip;
+    overflow-wrap: anywhere; word-break: break-word; max-width: 100%;
+  }
+  .goal { font-size: 12.5px; line-height: 1.6; }
+  .statusbar, .brand, .brand-text { min-width: 0; max-width: 100%; }
+  .brand-title { overflow-wrap: anywhere; }
+  .stage-head { min-width: 0; }
+  .stage-head .panel-title { min-width: 0; overflow-wrap: anywhere; }
+  .stage-tools { flex: none; }
+  .stage-cast, .cast-slot { min-width: 0; max-width: 100%; }
+  .cast-name, .cast-role { max-width: 100%; overflow-wrap: anywhere; text-align: center; }
+  .stage-caption, .novel-window, .backlog { max-width: 100%; overflow-wrap: anywhere; }
+  .spot, .case-item, .kw-chip, .accuse-btn, .mail-item { min-width: 0; max-width: 100%; }
+  .spot-label, .spot-note, .case-title, .note, .lead,
+  .banner-main, .banner-sub, .inventory-bar, #inventory {
+    overflow-wrap: anywhere; word-break: break-word; min-width: 0;
+  }
+  button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  .row { min-width: 0; }
+  .row input, .row button { min-width: 0; }
+  input[type="text"], textarea, pre, .cipher-box, .doc-sheet, .dialog {
+    max-width: 100%; min-width: 0; overflow-wrap: anywhere; word-break: break-word;
+  }
+  .doc-meta { grid-template-columns: minmax(0, auto) minmax(0, 1fr); }
+  .doc-meta dd, .doc-meta dt { min-width: 0; overflow-wrap: anywhere; }
+  .big-mono { overflow-wrap: anywhere; word-break: break-all; }
+  img, svg { max-width: 100%; }
+}
+
+/* ---- 聞き込み表示の二重レイヤー修正（最優先） ----
+   .stage-caption の display:flex が hidden 属性を上書きし、聞き込み中も
+   キャプション＋送りボタンが残って二重になっていた。 */
+.stage-caption[hidden], .novel-window[hidden], .backlog[hidden] { display: none !important; }
+.stage:has(.novel-window:not([hidden])) .stage-caption { display: none !important; }
+/* レイヤーは一枚だけ・明るめに。立ち絵の存在が分かる濃さにする */
+.novel-window { background: rgba(8, 7, 12, 0.58); }
+.stage-caption { background: rgba(8, 7, 12, 0.62); }
+.novel-text, .stage-caption, .novel-name { text-shadow: 0 1px 6px rgba(0,0,0,0.9), 0 0 2px rgba(0,0,0,0.9); }
+.cast-slot.dimmed { opacity: 0.62; }
+
+/* ---- UIの平仄統一（共通トークン） ----
+   角丸・枠線・影・色・余白・文字段階を一つの様式に寄せる。
+   明朝＝見出しと文言、ゴシック＝操作UI、等幅＝コード類のみ。
+   金＝アクセント、紫がかった暗色＝地、緑/赤＝状態表示のみ。 */
+:root {
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-pill: 999px;
+  --line: 1px solid rgba(201, 168, 106, 0.28);
+  --line-strong: 1px solid rgba(201, 168, 106, 0.5);
+  --surface: rgba(32, 26, 41, 0.66);
+  --surface-2: rgba(23, 20, 29, 0.82);
+  --accent: #c9a86a;
+  --accent-text: #f2e7cf;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --pad-panel: 12px;
+  --gap: 10px;
+}
+.panel { padding: var(--pad-panel) 8px; margin-bottom: var(--gap); }
+.panel-title {
+  font-family: var(--msg-font); font-size: 15px; letter-spacing: 0.22em;
+  color: var(--accent-text); border-bottom: var(--line); padding-bottom: 6px; margin-bottom: var(--gap);
+}
+.mission-title { font-size: 19px; }
+.goal, .note, .lead { font-size: 13px; line-height: 1.65; }
+button, .spot, .case-item, .kw-chip, .accuse-btn, .dialog, .join-panel,
+input[type="text"], textarea, .mail-body, .doc-sheet, .cipher-box,
+.recovered-banner, .badend-banner, .image-preview {
+  border-radius: var(--radius);
+}
+button {
+  background: var(--surface); border: var(--line); color: var(--text);
+  padding: 8px 16px; font-size: 14px; box-shadow: none;
+  transition: border-color 0.15s, background 0.15s;
+}
+button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-text); background: rgba(201,168,106,0.12); }
+button.primary {
+  background: rgba(201, 168, 106, 0.2); border: var(--line-strong); color: var(--accent-text); font-weight: 700;
+}
+button.primary:hover:not(:disabled) { background: rgba(201, 168, 106, 0.32); }
+button.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+button.ghost:hover:not(:disabled) { color: var(--accent-text); background: rgba(201,168,106,0.1); }
+.stage-tool, .stage-next, #novel-next, .badge { border-radius: var(--radius-pill); }
+.stage-tool { border: var(--line); background: var(--surface); }
+.spot, .case-item, .kw-chip, .accuse-btn {
+  background: var(--surface); border: var(--line); box-shadow: none;
+}
+.spot:hover, .case-item:hover, .kw-chip:hover, .accuse-btn:hover { border-color: var(--accent); }
+.spot.is-current, .case-item.is-current { border-color: var(--accent); }
+.case-item.is-new { box-shadow: 0 0 0 1px var(--accent); }
+.dialog {
+  background: var(--surface-2); border: var(--line-strong); box-shadow: var(--shadow);
+  padding: 18px;
+}
+.dialog-head h2 { font-family: var(--msg-font); font-size: 17px; letter-spacing: 0.08em; color: var(--accent-text); }
+input[type="text"], textarea {
+  background: rgba(16, 14, 19, 0.85); border: var(--line); color: var(--text); padding: 9px 12px;
+}
+input[type="text"]:focus, textarea:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+.mail-body, .doc-sheet, .cipher-box { background: rgba(16,14,19,0.72); border: var(--line); }
+.doc-sheet { border-top: 3px solid var(--accent); }
+.mail-list { border: var(--line); border-radius: var(--radius); overflow: hidden; }
+.mail-item.selected { background: rgba(201,168,106,0.14); box-shadow: none; }
+.stage { border: var(--line-strong); border-radius: 16px; box-shadow: var(--shadow); }
+.recovered-banner { border: var(--line-strong); background: rgba(201,168,106,0.12); color: var(--accent-text); }
+.badend-banner { border: 1px solid rgba(224,108,96,0.55); background: rgba(224,108,96,0.1); }
+.badge { border: var(--line); color: var(--muted); }
+.badge.done { border-color: rgba(127,201,143,0.6); color: var(--ok); }
+.hint-fold > summary { font-family: inherit; font-size: 12.5px; color: var(--muted); }
+.case-status, .player-line, .novel-progress, .inv-label { font-family: inherit; letter-spacing: 0.06em; }
+.mono, .big-mono, .mail-meta, .mail-item .m-from { font-family: var(--mono); }
+@media (max-width: 720px) {
+  .panel { padding: 10px 6px; margin-bottom: 8px; }
+  .dialog { padding: 14px; }
+  button { padding: 10px 16px; }
+}
+
+/* ---- 報告書ページ（別ビュー #report） ---- */
+.report-wrap { max-width: 820px; margin: 0 auto; padding: 8px 4px 40px; }
+.report-title { font-size: 22px; margin: 14px 0 6px; }
+.report-back { margin: 10px 0; }
+#view-report .debrief-item h3 { font-size: 16px; }
+#view-report .debrief-item p { font-size: 15px; line-height: 1.8; }
+
+/* ---- 名前・役割ラベルと文言の下部が重ならないよう余白を確保 ---- */
+/* ラベルはステージ下端に重ねて表示されるため、文言エリアの下部にラベル分（名前＋役割2行まで）の余白を空ける */
+.stage-caption { padding-bottom: 78px; }
+.backlog .log { padding-bottom: 78px; }
+@media (max-width: 720px) {
+  /* スマホは役割が折り返して高くなる分、余白を多めに */
+  .stage-caption { padding-bottom: 96px; }
+  .backlog .log { padding-bottom: 96px; }
+  .cast-role { line-height: 1.35; }
+}
+
+/* ---- 解決バナー表示時に立ち絵の頭が切れる問題の修正 ----
+   原因: デスクトップの --stage-h は「100dvh-205px」の想定値で、解決バナーが
+   出ると実際のステージはそれより低くなるのに、立ち絵高さは想定値のまま
+   だったため、下揃え＋overflow:hidden で頭が切れていた。
+   対策: ステージをコンテナにして、立ち絵高さを実ステージ高さ（cqh）連動に。
+   バナー有無・画面高さに関わらず、名前ラベル分を残して必ず収まる。 */
+.stage { container-type: size; }
+.stage-cast { min-height: 0; }
+.cast-slot { min-height: 0; height: 100%; justify-content: flex-end; }
+.cast-img {
+  height: min(calc(84cqh * var(--cast-scale, 1)), calc(100cqh - 76px)) !important;
+  object-position: bottom center;
+}
+.cast-silhouette svg { height: min(84cqh, calc(100cqh - 76px)); }
+@media (max-width: 720px) {
+  /* スマホは役割ラベルが折り返す分、ラベル分の控除を多めに */
+  .cast-img {
+    height: min(calc(76cqh * var(--cast-scale, 1)), calc(100cqh - 96px)) !important;
+  }
+  .cast-silhouette svg { height: min(76cqh, calc(100cqh - 96px)); }
+}
+/* 解決バナー自体も圧縮してステージを圧迫しない */
+.recovered-banner, .badend-banner { padding: 8px 12px; margin-bottom: 8px; }
+.banner-main { font-size: 15px; }
+.banner-sub { font-size: 13px; line-height: 1.55; margin-top: 2px; }
+.recovered-banner button, .badend-banner button { padding: 6px 12px; margin-top: 6px; font-size: 13px; }
+@media (min-width: 721px) {
+  .recovered-banner, .badend-banner { max-height: 20dvh; }
+}
+
+/* スクロールバー：世界観に合う細く暗い様式に統一（全体） */
+* { scrollbar-width: thin; scrollbar-color: rgba(201,162,39,.45) transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: rgba(201,162,39,.35); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+*::-webkit-scrollbar-thumb:hover { background: rgba(201,162,39,.6); background-clip: padding-box; }
+*::-webkit-scrollbar-corner { background: transparent; }
+
+/* デバッグパネル（?debug=1 の時だけ。通常導線には出さない） */
+.debug-panel { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 8px 12px; margin-bottom: 8px; border: 1px dashed rgba(201,162,39,.55); border-radius: 12px; font-size: 13px; }
+.debug-panel[hidden] { display: none; }
+.debug-title { font-weight: 700; letter-spacing: .12em; color: #c9a227; }
+.debug-group { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.debug-panel button { padding: 4px 10px; font-size: 13px; min-height: 32px; }
+
+/* ============================================================
+   デザイン決定（Issue #20）: A「紙の事件簿」× B「絵に溶けるADV」
+   全体は机の上の書類（紙・罫線・朱印・付箋）。現場ステージの
+   テキストウィンドウだけ、絵の上に浮く半透明の白いウィンドウ。
+   レイアウト文法（スマホ縦持ち・ステージ固定・横スクロールなし・
+   デスクトップ100dvh・タップ領域）は従来のまま、意匠だけ差し替える。
+   ============================================================ */
+:root {
+  --bg: #3a332a;
+  --panel: #f4ecd9;
+  --panel-2: #fffaf0;
+  --border: rgba(90, 70, 40, 0.35);
+  --border-strong: rgba(90, 70, 40, 0.55);
+  --text: #2c2620;
+  --muted: #6f5f4c;
+  --faint: #9a8871;
+  --ok: #2e7d4f;
+  --warn: #b06a00;
+  --alert: #b3392e;
+  --info: #7a5c33;
+  --paper: #f4ecd9;
+  --paper-2: #efe6d0;
+  --ink: #2c2620;
+  --ink-soft: #5c4f3d;
+  --seal: #b3392e;
+  --desk-text: #f0e6d2;
+  --desk-muted: #d8c9a3;
+  --msg-layer: rgba(255, 251, 246, 0.92);
+  --msg-text: #3d2f42;
+  --radius: 2px;
+  --radius-sm: 2px;
+  --line: 1px solid rgba(90, 70, 40, 0.35);
+  --line-strong: 1px solid rgba(90, 70, 40, 0.55);
+  --surface: #fffaf0;
+  --surface-2: #f4ecd9;
+  --accent: #b3392e;
+  --accent-text: #2c2620;
+  --shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+}
+body {
+  background: #3a332a;
+  background-image: radial-gradient(ellipse at 50% 0%, #554a3a, #2e2820 75%);
+  color: var(--ink);
+}
+::selection { background: #f2c4d4; }
+
+/* ---- ヘッダー（机の上） ---- */
+.statusbar { background: transparent; }
+.brand-mark {
+  width: 16px; height: 16px; border-radius: 3px;
+  background: var(--seal); box-shadow: none;
+  transform: rotate(-4deg);
+}
+.brand-title { color: var(--desk-text); }
+.brand-sub { color: var(--desk-muted); }
+
+/* ---- ミッション見出し = 事件簿の表紙の紙＋朱印 ---- */
+.mission-head {
+  position: relative;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 14px 118px 12px 20px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+  transform: rotate(-0.2deg);
+}
+.mission-head::after {
+  content: "調査中";
+  position: absolute; right: 18px; top: 12px;
+  color: var(--seal); border: 2px solid var(--seal); border-radius: 4px;
+  padding: 2px 8px; font-size: 13px; letter-spacing: 0.3em;
+  transform: rotate(6deg); opacity: 0.85;
+  font-family: var(--msg-font);
+  pointer-events: none;
+}
+.mission-title { color: var(--ink); }
+.goal { color: var(--ink-soft); }
+.player-line { color: var(--ink-soft); }
+
+/* ---- パネル共通 = 紙 ---- */
+.panel-title {
+  color: #7a5c33;
+  border-bottom: 1px dashed rgba(90, 70, 40, 0.45);
+}
+.note, .lead { color: var(--ink-soft); }
+.note.err, .warn { color: var(--seal); }
+
+/* 左カラム（事件簿・ヒント）= 罫線入りの紙 */
+.col-side .panel {
+  background: var(--paper-2);
+  background-image: repeating-linear-gradient(transparent 0 31px, rgba(90, 70, 40, 0.16) 31px 32px);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+  padding: 14px 16px;
+  border-radius: 0;
+}
+
+/* 事件簿の行 = 罫線の上の手書き一覧 */
+.casebook { gap: 0; }
+.case-item {
+  background: transparent; border: none; border-radius: 0;
+  border-bottom: 1px dashed rgba(90, 70, 40, 0.4);
+  padding: 9px 4px;
+  color: var(--ink);
+}
+.case-item:hover { border-bottom-color: rgba(90, 70, 40, 0.4); background: rgba(255, 246, 216, 0.7); color: var(--ink); }
+.case-item.is-current {
+  background: #fff6d8; box-shadow: inset 3px 0 var(--seal);
+  padding-left: 10px; border-bottom-color: rgba(90, 70, 40, 0.4);
+}
+.case-item.is-cleared { opacity: 0.72; }
+.case-item.is-locked { opacity: 0.45; }
+.case-item.is-new { box-shadow: inset 3px 0 #e88bb0; background: #ffeef4; }
+.case-status { color: var(--ink-soft); }
+.case-item.is-current .case-status { color: var(--seal); font-weight: 700; }
+.case-item.is-cleared .case-status { color: var(--ok); }
+.case-item.is-new .case-status { color: #c45d8c; }
+
+/* ヒントキーワード = 小さな付箋 */
+.keywords { gap: 10px; }
+.kw-chip {
+  background: #fdf6c9; color: #3a3320; border: none; border-radius: 0;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.35);
+  transform: rotate(-0.8deg);
+  text-align: left;
+}
+.kw-chip:nth-child(even) { background: #ffe3ec; transform: rotate(0.9deg); }
+.kw-chip:hover { background: #fff3b0; color: #3a3320; }
+.kw-chip .kw { color: #7a4a1f; font-weight: 700; }
+.kw-chip .copied { color: var(--ok); }
+.hint-fold > summary { color: var(--ink-soft); }
+.hint-fold > summary:hover { color: var(--seal); }
+
+/* ---- 現場 = 写真の白縁 ---- */
+.stage-panel { background: transparent; box-shadow: none; padding: 10px 2px; }
+.stage-head .panel-title { color: var(--desk-text); border-bottom-color: rgba(216, 201, 163, 0.4); }
+.stage {
+  border: 10px solid #f7f2e4;
+  border-bottom-width: 34px;
+  border-radius: 2px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+}
+.stage.mood-alert { box-shadow: inset 0 0 0 2px var(--seal), 0 14px 34px rgba(0, 0, 0, 0.5); }
+.stage-tool {
+  background: var(--paper); color: var(--ink);
+  border: none; border-radius: 50%;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+}
+.stage-tool:hover { background: #fff6d8; color: var(--ink); }
+.stage-tool[aria-pressed="true"] { background: #ffe3ec; color: var(--ink); }
+
+/* 立ち絵の名前・役割 = 紙の名札 */
+.cast-name, .cast-role {
+  background: rgba(244, 236, 217, 0.92);
+  color: var(--ink);
+  border-radius: 2px;
+  text-shadow: none;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+.cast-role { color: var(--ink-soft); }
+.cast-slot.speaking .cast-name { color: var(--seal); }
+
+/* ---- 現場テキストウィンドウ = B「絵に溶けるADV」 ----
+   全面レイヤーをやめ、絵の上に浮く半透明の白いウィンドウにする。
+   下端は名前・役割ラベルが読めるよう空ける。 */
+.stage-caption, .novel-window {
+  inset: auto;
+  left: 50%; right: auto;
+  transform: translateX(-50%);
+  bottom: 64px;
+  width: min(880px, 92%);
+  max-height: calc(100% - 118px);
+  overflow-y: auto;
+  background: linear-gradient(180deg, rgba(255, 251, 246, 0.88), rgba(255, 244, 238, 0.94));
+  color: #3d2f42;
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: 18px;
+  box-shadow: 0 14px 40px rgba(50, 30, 70, 0.35);
+  padding: 18px 28px 16px;
+  text-shadow: none;
+}
+.stage-caption { min-height: 112px; }
+.novel-window { min-height: 132px; cursor: pointer; }
+.novel-name {
+  display: inline-block; align-self: flex-start;
+  background: #e88bb0; color: #fff; font-weight: 700;
+  padding: 3px 16px; border-radius: 999px; letter-spacing: 0.12em;
+  margin-bottom: 10px; text-shadow: none;
+}
+.novel-text { color: #3d2f42; text-shadow: none; }
+.novel-progress { color: #a06a86; }
+.stage-message { color: #3d2f42; }
+.stage-message.ai { color: #35507a; }
+.stage-message.celebration { color: #9a5b13; }
+.stage-message.scene-divider { color: var(--seal); }
+.stage-next, #novel-next {
+  background: rgba(255, 255, 255, 0.85); color: #a06a86;
+  border: 1px solid rgba(232, 139, 176, 0.65); border-radius: 999px;
+  box-shadow: none;
+}
+.stage-next:hover, #novel-next:hover { background: #ffeef4; color: #c45d8c; }
+
+/* ---- 読み直し = 紙の束 ---- */
+.backlog {
+  background: rgba(244, 236, 217, 0.97);
+  background-image: repeating-linear-gradient(transparent 0 31px, rgba(90, 70, 40, 0.14) 31px 32px);
+}
+.backlog .story { color: var(--ink); padding-bottom: 24px; }
+.story { background: transparent; color: var(--ink); }
+.log li { color: var(--ink); border-bottom-color: rgba(90, 70, 40, 0.25); }
+.log li.ai, .story li.ai { color: #35507a; border-left: 3px solid #7a9cc4; }
+.log li.celebration, .story li.celebration {
+  color: #9a5b13; border-left: 3px solid #e0a83c; background: rgba(255, 246, 216, 0.8);
+}
+.log li.new, .story li.new { background: rgba(255, 238, 244, 0.85); }
+.story li.scene-divider { color: var(--seal); }
+
+/* ---- 調べる = 付箋 ---- */
+.col-log .panel { background: transparent; box-shadow: none; padding: 10px 2px; }
+.col-log .panel-title { color: var(--desk-text); border-bottom-color: rgba(216, 201, 163, 0.4); }
+.stage-grid { gap: 12px; }
+.spot-cell { padding: 2px; }
+.spot {
+  background: #fdf6c9; color: #3a3320; border: none; border-radius: 0;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4);
+  transform: rotate(-1deg);
+}
+.spot-cell:nth-child(even) .spot { background: #ffe3ec; transform: rotate(1.2deg); }
+.spot-cell:nth-child(3n) .spot { background: #dff2e2; transform: rotate(-0.4deg); }
+.spot:hover { border-color: transparent; color: #3a3320; filter: brightness(1.04); }
+.spot::before {
+  background: var(--seal);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+.spot.is-current::before { background: #e0a83c; }
+.spot.is-done::before { background: var(--ok); }
+.spot.is-done { opacity: 0.62; }
+.spot.is-done .spot-label { text-decoration: line-through; }
+.spot-note { color: #6f5f4c; }
+.badge {
+  border: 1px solid rgba(90, 70, 40, 0.5); color: #6f5f4c;
+  border-radius: 2px; background: rgba(255, 255, 255, 0.55);
+}
+.badge.done { border-color: var(--ok); color: var(--ok); }
+.inventory-bar { border-top: 1px dashed rgba(216, 201, 163, 0.45); color: var(--desk-text); }
+.inv-label { color: var(--desk-muted); }
+.spot-hint .note, .col-log .hint-fold > summary { color: var(--desk-muted); }
+
+/* ---- ボタン・入力 = 紙と朱 ---- */
+button {
+  background: #fffaf0; color: var(--ink);
+  border: 1px solid rgba(90, 70, 40, 0.55); border-radius: 2px;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+button:hover:not(:disabled) { background: #fff6d8; color: var(--ink); border-color: rgba(90, 70, 40, 0.8); }
+button.primary {
+  background: var(--seal); border-color: #8f2a21; color: #fff6ec; font-weight: 700;
+}
+button.primary:hover:not(:disabled) { background: #c54438; color: #fff; }
+button.ghost { background: transparent; border-color: transparent; color: var(--ink-soft); box-shadow: none; }
+button.ghost:hover:not(:disabled) { background: rgba(255, 246, 216, 0.8); color: var(--ink); }
+input[type="text"], textarea {
+  background: #fffdf6; color: var(--ink);
+  border: 1px solid rgba(90, 70, 40, 0.55); border-radius: 2px;
+  box-shadow: inset 0 1px 3px rgba(90, 70, 40, 0.18);
+}
+input[type="text"]:focus, textarea:focus { outline: 2px solid rgba(179, 57, 46, 0.55); border-color: var(--seal); }
+
+/* ---- 参加画面 = 依頼書 ---- */
+.join-panel {
+  background: var(--paper); border: none; border-radius: 0;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+  padding: 24px;
+  transform: rotate(-0.2deg);
+}
+.join-title { color: var(--ink); }
+.step { border-top: 1px dashed rgba(90, 70, 40, 0.45); }
+.step-num {
+  border: 2px solid rgba(90, 70, 40, 0.55); border-radius: 50%;
+  color: var(--ink-soft); font-family: var(--msg-font); font-weight: 700;
+}
+.step.active .step-num { border-color: var(--seal); color: var(--seal); }
+.step.done .step-num { background: var(--seal); border-color: var(--seal); color: #fff6ec; }
+
+/* ---- バナー = 付箋／朱印のメモ ---- */
+.recovered-banner, .badend-banner {
+  background: #fff6d8; color: var(--ink);
+  border: none; border-radius: 0;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4);
+  transform: rotate(-0.3deg);
+}
+.badend-banner { background: #ffe3ec; }
+.banner-main { font-family: var(--msg-font); letter-spacing: 0.04em; }
+.recovered-banner .banner-main { color: var(--ok); }
+.badend-banner .banner-main { color: var(--seal); }
+.banner-sub { color: var(--ink-soft); }
+
+/* ---- デバッグパネル = 黄色い付箋（通常導線には出ない） ---- */
+.debug-panel {
+  background: #fdf6c9; color: #3a3320;
+  border: 1px dashed rgba(179, 57, 46, 0.65); border-radius: 0;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4);
+}
+.debug-title { color: var(--seal); }
+.debug-panel button { box-shadow: none; }
+
+/* ---- ダイアログ = 机に広げた書類 ---- */
+.overlay { background: rgba(32, 26, 18, 0.72); }
+.dialog {
+  background: var(--paper); color: var(--ink);
+  border: none; border-radius: 0;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+}
+.dialog-head h2 { color: var(--ink); }
+.dialog-message { color: #9a5b13; }
+.cipher-box, .mail-body {
+  background: #fffdf6; border: 1px solid rgba(90, 70, 40, 0.4); border-radius: 0;
+  color: var(--ink);
+}
+.mail-list { border: 1px solid rgba(90, 70, 40, 0.4); border-radius: 0; background: #fffdf6; }
+.mail-list li { border-bottom: 1px dashed rgba(90, 70, 40, 0.35); }
+.mail-item { background: transparent; color: var(--ink); box-shadow: none; }
+.mail-item:hover { background: #fff6d8; color: var(--ink); }
+.mail-item.selected { background: #ffeef4; box-shadow: inset 3px 0 #e88bb0; }
+.mail-item.selected .m-subject { color: var(--ink); }
+.mail-item .m-from, .mail-meta { color: var(--ink-soft); }
+.mail-item.unread .m-subject::before { color: var(--seal); }
+.doc-sheet {
+  background: #fffdf6; border: 1px solid rgba(90, 70, 40, 0.4);
+  border-top: 4px solid var(--seal); border-radius: 0;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+}
+.doc-meta { border-bottom: 1px dashed rgba(90, 70, 40, 0.45); }
+.doc-meta dt { color: var(--ink-soft); }
+.doc-source-box {
+  background: #fdf6c9; border: 1px dashed rgba(179, 57, 46, 0.65); border-radius: 0;
+  transform: rotate(-0.3deg);
+}
+.doc-source-title { color: var(--seal); }
+.accuse-btn {
+  background: #fffdf6; color: var(--ink);
+  border: 1px solid rgba(90, 70, 40, 0.45); border-radius: 0;
+  box-shadow: none;
+}
+.accuse-btn:hover { background: #ffeef4; border-color: var(--seal); color: var(--ink); }
+.image-preview {
+  border: 8px solid #f7f2e4; border-bottom-width: 24px; border-radius: 0;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4); background: #fff;
+}
+
+/* ---- 報告書 = 一枚の報告書用紙 ---- */
+.report-wrap {
+  background: var(--paper);
+  background-image: repeating-linear-gradient(transparent 0 33px, rgba(90, 70, 40, 0.12) 33px 34px);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+  padding: 22px 30px 34px;
+  margin-top: 10px; margin-bottom: 24px;
+}
+.report-title { font-family: var(--msg-font); color: var(--ink); letter-spacing: 0.05em; }
+.debrief-item { border-top: 1px dashed rgba(90, 70, 40, 0.45); }
+.debrief-item h3 { font-family: var(--msg-font); color: var(--ink); }
+.debrief-item .defense { color: var(--ink-soft); }
+.debrief-item .defense::before { color: var(--ok); font-family: inherit; font-weight: 700; }
+
+/* スクロールバー = 机と紙に合う茶色 */
+* { scrollbar-color: rgba(122, 92, 51, 0.65) transparent; }
+*::-webkit-scrollbar-thumb { background: rgba(122, 92, 51, 0.55); }
+*::-webkit-scrollbar-thumb:hover { background: rgba(179, 57, 46, 0.65); }
+
+/* ---- スマホ: 挙動は従来どおり（固定ステージ＋下スクロール）。
+   意匠の寸法だけスマホ幅に合わせ、タップ領域と入力16pxは維持する。 ---- */
+@media (max-width: 720px) {
+  .mission-head { padding: 10px 86px 9px 14px; }
+  .mission-head::after { right: 10px; top: 8px; font-size: 11px; padding: 1px 6px; }
+  .col-main { background: #3a332a; box-shadow: 0 10px 18px rgba(0, 0, 0, 0.45); }
+  .stage { border-width: 6px; border-bottom-width: 22px; }
+  .stage-caption, .novel-window {
+    width: calc(100% - 16px);
+    bottom: 82px;
+    max-height: calc(100% - 100px);
+    padding: 14px 16px 12px;
+    border-radius: 16px;
+  }
+  .stage-caption { min-height: 96px; }
+  .novel-window { min-height: 112px; }
+  .join-panel { padding: 18px 16px; }
+  .report-wrap { padding: 16px 16px 26px; }
+  button { min-height: 44px; }
+  .stage-tool { width: 40px; height: 40px; min-height: 40px; }
+  .stage-next, #novel-next { min-height: 40px; }
+  .debug-panel button { min-height: 40px; }
+  input[type="text"], textarea { font-size: 16px; }
+}
+
+/* ---- クリア後画面の修正: 解決バナーを付箋程度に圧縮 ----
+   バナーが画面上半分を占めて現場を押しつぶしていたため、
+   横並びのコンパクトな付箋にし、ステージを主役に戻す。
+   デスクトップ100dvh・バナー上限＋内部スクロールの文法は維持。 */
+.recovered-banner, .badend-banner {
+  display: flex; flex-wrap: wrap; align-items: center;
+  gap: 4px 14px; padding: 8px 14px; margin-bottom: 8px;
+}
+.banner-main { flex: none; }
+.banner-sub { flex: 1 1 320px; margin-top: 0; }
+.recovered-banner button, .badend-banner button {
+  flex: none; margin-top: 0; margin-left: auto;
+}
+@media (min-width: 721px) {
+  .recovered-banner, .badend-banner {
+    max-height: 15dvh; overflow-y: auto;
+  }
+  /* 見出しの紙も少し薄くして、クリア後も現場の高さを確保する */
+  .mission-head { padding-top: 9px; padding-bottom: 8px; }
+  /* ステージが低くなっても文言ウィンドウが全面を覆わない */
+  .stage-caption { min-height: 88px; bottom: 56px; }
+  .novel-window { min-height: 104px; bottom: 56px; }
+}
+@media (max-width: 720px) {
+  .recovered-banner, .badend-banner { padding: 8px 12px; }
+  .banner-sub { flex-basis: 100%; }
+  .recovered-banner button, .badend-banner button { margin-left: 0; }
+}
+
+/* ---- バナー3枚積み重なり修正 ----
+   上の display:flex が hidden 属性を上書きし、状態に関係なく
+   解決／ゲームオーバー／告発検証の3枚が常時表示されていた。
+   hidden は必ず効かせ、表示は app.js 側でも同時に1枚だけに絞る。 */
+.recovered-banner[hidden], .badend-banner[hidden] { display: none !important; }
+@media (min-width: 721px) {
+  /* 1枚でも現場を押しつぶさないよう上限をさらに絞る（内部スクロール維持） */
+  .recovered-banner, .badend-banner { max-height: min(15dvh, 104px); }
+}
+
+/* ---- 立ち絵とテキストウィンドウの両立（出すなら出す） ----
+   半透明ウィンドウ越しに体が透けて、顔だけ上に出る中途半端な状態をやめる。
+   美少女ゲームの文法どおり、ウィンドウは下部に寄せて高さを抑え、
+   ほぼ不透明にして、立ち絵の顔・肩はウィンドウの上にしっかり出す。
+   長い文言はウィンドウ内の文言エリアだけスクロールし、
+   「次へ」はウィンドウ下端に固定して押し出されない。 */
+.stage-caption, .novel-window {
+  bottom: 58px;
+  max-height: min(44%, 208px);
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(255, 253, 249, 0.97), rgba(255, 246, 240, 0.98));
+  padding: 14px 26px 12px;
+  line-height: 1.75;
+}
+.stage-caption { min-height: 84px; }
+.novel-window { min-height: 104px; }
+.novel-name { margin-bottom: 6px; padding: 2px 14px; }
+.novel-text {
+  line-height: 1.75;
+  min-height: 0;
+  overflow-y: auto;
+}
+.novel-foot { flex: none; padding-top: 6px; }
+#stage-caption-text, .stage-message {
+  min-height: 0;
+  overflow-y: auto;
+}
+.stage-message { margin-top: 4px; line-height: 1.75; }
+.stage-next { flex: none; margin-top: 6px; }
+@media (max-width: 720px) {
+  /* スマホでも顔はウィンドウの上、文言は下部ウィンドウ内。
+     名前・役割ラベル分（下端）を残しつつ高さを抑える。 */
+  .stage-caption, .novel-window {
+    bottom: 76px;
+    max-height: min(46%, 176px);
+    padding: 12px 16px 10px;
+    line-height: 1.7;
+  }
+  .stage-caption { min-height: 80px; }
+  .novel-window { min-height: 100px; }
+  .novel-text, .stage-message { line-height: 1.7; }
+}
+
+/* ---- メッセージウィンドウを下げる（美少女ゲームの文法） ----
+   ウィンドウが胸元まで覆い、文言1行目が名前札の下で切れていたため、
+   下端いっぱいまで下げて高さを抑え、立ち絵の上半身をしっかり出す。
+   縞模様の描画崩れ対策として、ウィンドウ背景は単色・背景画像なしに固定し、
+   背後のレイヤー（キャプション／読み直し）が漏れないよう hidden を徹底する。 */
+.stage-caption, .novel-window {
+  bottom: 16px;
+  max-height: min(36%, 176px);
+  min-height: 0;
+  overflow: hidden;
+  background: rgba(255, 251, 246, 0.98);
+  background-image: none;
+  box-shadow: 0 10px 28px rgba(50, 30, 70, 0.30);
+  padding: 12px 24px 10px;
+  line-height: 1.7;
+}
+.novel-window { justify-content: flex-start; }
+.novel-name { flex: none; margin-bottom: 6px; }
+.novel-text {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 6px 2px 0;
+  line-height: 1.7;
+  background: transparent;
+  background-image: none;
+}
+.novel-foot { flex: none; padding-top: 6px; }
+/* 通常文言時は名前・役割ラベル（ステージ下端）がウィンドウ下部に重なるため、
+   文言エリアの下にラベル分の余白を残す */
+.stage-caption { padding-bottom: 56px; }
+#stage-caption-text, .stage-message {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 6px 2px 0;
+  line-height: 1.7;
+  background: transparent;
+  background-image: none;
+}
+.stage-next { flex: none; }
+/* 背後レイヤーの漏れ防止（縞模様・二重表示） */
+.stage:has(.novel-window:not([hidden])) .stage-caption { display: none !important; }
+.backlog[hidden] { display: none !important; visibility: hidden; }
+@media (max-width: 720px) {
+  .stage-caption, .novel-window {
+    bottom: 12px;
+    max-height: min(40%, 168px);
+    min-height: 0;
+    padding: 10px 16px 8px;
+    line-height: 1.65;
+  }
+  .stage-caption { padding-bottom: 72px; }
+  .novel-text, .stage-message { line-height: 1.65; }
+}
+
+/* ミッション見出し帯は削除（事件簿と重複）。目標文は事件簿パネル内で読む */
+.mission-head { display: none !important; }
+.casebook-goal {
+  margin: 10px 2px 6px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(90, 70, 40, 0.35);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+/* ============================================================
+   現場文言は「かまいたちの夜方式」に戻す（ユーザー指示）
+   下部メッセージウィンドウだと長い文言と立ち絵が両立せず潰れるため、
+   周りの紙の事件簿・付箋・報告書の意匠は維持したまま、現場ステージ
+   の文言だけ全面半透明レイヤー＋明朝に戻す。聞き込みも同じ文法。
+   読み直し（バックログ）も同じレイヤー様式で統一する。
+   ============================================================ */
+:root {
+  --msg-layer: rgba(5, 8, 12, 0.72);
+  --msg-text: #eef3f6;
+}
+.stage-caption, .novel-window {
+  inset: 0;
+  left: 0; right: 0; top: 0; bottom: 0;
+  transform: none;
+  width: auto;
+  max-width: 100%;
+  max-height: none;
+  min-height: 0;
+  overflow: hidden;
+  background: rgba(8, 7, 12, 0.62);
+  background-image: none;
+  color: var(--msg-text);
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 22px 26px 78px;
+  font-family: var(--msg-font);
+  font-size: var(--msg-size);
+  line-height: var(--msg-leading);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9), 0 0 2px rgba(0, 0, 0, 0.9);
+}
+.novel-window {
+  background: rgba(8, 7, 12, 0.58);
+  justify-content: flex-start;
+  cursor: pointer;
+}
+.stage-caption[hidden], .novel-window[hidden], .backlog[hidden] { display: none !important; }
+.stage:has(.novel-window:not([hidden])) .stage-caption { display: none !important; }
+.stage:has(.backlog:not([hidden])) .stage-caption,
+.stage:has(.backlog:not([hidden])) .novel-window { visibility: hidden; }
+.stage.msg-hidden .stage-caption,
+.stage.msg-hidden .novel-window { visibility: hidden; }
+/* キャプション（場面説明）と文言は縦に流し、重ねない */
+#stage-caption-text {
+  flex: none;
+  overflow: visible;
+  padding: 0;
+  background: transparent;
+  background-image: none;
+  line-height: var(--msg-leading);
+}
+#stage-caption-text:empty { display: none; }
+.stage-message, .novel-text {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 6px 2px 0;
+  background: transparent;
+  background-image: none;
+  color: var(--msg-text);
+  font-family: var(--msg-font);
+  font-size: var(--msg-size);
+  line-height: var(--msg-leading);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9), 0 0 2px rgba(0, 0, 0, 0.9);
+}
+.stage-message { margin-top: 10px; }
+.stage-message.ai { color: #bcd7ff; }
+.stage-message.celebration { color: #ffe1a8; }
+.stage-message.scene-divider { color: #f0b35e; text-align: center; }
+.stage-message.intro { color: var(--msg-text); }
+.novel-name {
+  flex: none;
+  align-self: flex-start;
+  display: inline-block;
+  background: #e88bb0;
+  color: #fff;
+  font-family: var(--msg-font);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  padding: 3px 16px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+  text-shadow: none;
+}
+.novel-name[hidden] { display: none; }
+.novel-foot { flex: none; padding-top: 12px; }
+.novel-progress { color: #d8c9a3; }
+.stage-next, #novel-next {
+  flex: none;
+  background: rgba(5, 8, 12, 0.55);
+  color: var(--msg-text);
+  border: 1px solid rgba(238, 243, 246, 0.4);
+  border-radius: 999px;
+  box-shadow: none;
+  text-shadow: none;
+}
+.stage-next { margin-top: auto; align-self: flex-end; }
+.stage-next:hover, #novel-next:hover { background: rgba(5, 8, 12, 0.75); color: #fff; }
+.stage-next[hidden] { display: none; }
+/* 読み直しも全面レイヤー様式（メインウィンドウの読み直し） */
+.backlog {
+  background: rgba(5, 8, 12, 0.92);
+  background-image: none;
+}
+.backlog .story { color: var(--msg-text); }
+.story { background: transparent; color: var(--msg-text); }
+.log li { color: var(--msg-text); border-bottom-color: rgba(238, 243, 246, 0.18); }
+.log li.ai, .story li.ai { color: #bcd7ff; border-left: 3px solid #7a9cc4; }
+.log li.celebration, .story li.celebration {
+  color: #ffe1a8; border-left: 3px solid #e0a83c; background: rgba(255, 225, 168, 0.10);
+}
+.log li.new, .story li.new { background: rgba(232, 139, 176, 0.14); }
+.story li.scene-divider, .log li.scene-divider { color: #f0b35e; }
+/* Xシェアボタン（main取り込み分） */
+#x-share-btn { min-height: 44px; }
+@media (max-width: 720px) {
+  .stage-caption, .novel-window {
+    width: auto;
+    bottom: 0;
+    max-height: none;
+    min-height: 0;
+    padding: 16px 16px 96px;
+    border-radius: 0;
+    line-height: var(--msg-leading);
+  }
+  .stage-message, .novel-text { line-height: var(--msg-leading); }
+  .stage-next, #novel-next { min-height: 40px; }
+}
+
+/* ---- 解決バナーのレイアウト崩れ修正 ----
+   文言（見出し＋案内）とボタンを左右のブロックに分け、
+   空の案内行が場所を取って文言が散らばるのを防ぐ。
+   高さ上限＋内部スクロールはやめ、内容ぶんの高さで収める。 */
+.recovered-banner, .badend-banner {
+  display: flex; flex-wrap: nowrap; align-items: center;
+  gap: 6px 18px; padding: 10px 16px; margin-bottom: 8px;
+  max-height: none; overflow: visible;
+}
+.banner-text { flex: 1 1 auto; min-width: 0; line-height: 1.55; }
+.banner-text .banner-main { display: inline; font-size: 16px; }
+.banner-text .banner-sub {
+  display: inline; margin: 0 0 0 14px;
+  font-size: 13px; line-height: 1.55;
+}
+.banner-text .banner-sub:empty { display: none; }
+.banner-actions {
+  flex: none; display: flex; flex-wrap: nowrap;
+  align-items: center; gap: 8px; margin-left: auto;
+}
+.banner-actions:empty { display: none; }
+.recovered-banner .banner-actions button,
+.badend-banner .banner-actions button {
+  flex: none; margin: 0; padding: 8px 14px;
+  font-size: 13px; white-space: nowrap;
+}
+.recovered-banner[hidden], .badend-banner[hidden] { display: none !important; }
+@media (max-width: 720px) {
+  .recovered-banner, .badend-banner {
+    flex-wrap: wrap; padding: 10px 12px; gap: 8px 12px;
+  }
+  .banner-text { flex-basis: 100%; }
+  .banner-text .banner-sub { display: block; margin: 2px 0 0; }
+  .banner-text .banner-sub:empty { display: none; }
+  .banner-actions { margin-left: 0; flex-wrap: wrap; }
+  .recovered-banner .banner-actions button,
+  .badend-banner .banner-actions button { min-height: 44px; }
+}
+
+/* ---- PC版バナーの整え（スマホは変更しない） ----
+   見出しと案内が横一列に流れ、案内だけが中央へ寄って
+   文言が散らばっていた。PCでは左ブロックに
+   「1行目=見出し／2行目=案内」と縦に積み、文言幅を
+   読みやすい範囲に抑え、ボタンは右で縦中央に置く。
+   紙の付箋の質感（背景・傾き・影）はそのまま。 */
+@media (min-width: 721px) {
+  .recovered-banner, .badend-banner {
+    align-items: center;
+    gap: 8px 28px;
+    padding: 14px 20px;
+  }
+  .banner-text {
+    flex: 1 1 560px;
+    max-width: 820px;
+    min-width: 0;
+  }
+  .banner-text .banner-main {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 17px;
+    line-height: 1.45;
+  }
+  .banner-text .banner-sub {
+    display: inline;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  /* 案内が2つある時は、2行目の中で間隔を空けて続ける */
+  .banner-text .banner-sub:not(:empty) ~ .banner-sub:not(:empty) {
+    margin-left: 12px;
+  }
+  .banner-text .banner-sub:empty { display: none; }
+  .banner-actions {
+    flex: 0 1 auto;
+    min-width: 0;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-self: center;
+    margin-left: auto;
+  }
+}
+
+/* ============================================================
+   「人の手」感（AIっぽさを抜く）
+   紙の質感は入ったが、付箋・紙・バナーが同じ大きさで
+   きれいに整列し「紙風の管理画面」になっていた。
+   人が机に置いた書類らしく、大きさ・傾き・置き位置を
+   nth-child で決定的にばらつかせる（毎回は変わらない）。
+   読みやすさ・タップ領域・スマホ挙動・現場文言レイヤーは不変。
+   ============================================================ */
+
+/* ---- 見出し・ラベル: 手書きとスタンプの気配 ---- */
+.brand { transform: rotate(-0.4deg); }
+.brand-sub { margin-left: 3px; letter-spacing: 0.26em; }
+.panel-title {
+  display: inline-block;
+  transform: rotate(-0.6deg);
+  transform-origin: left center;
+  letter-spacing: 0.3em;
+  border-bottom-style: dashed;
+  padding-right: 14px;
+}
+.col-log .panel-title { transform: rotate(0.5deg); }
+.stage-head .panel-title { transform: rotate(-0.35deg); }
+.panel-title::before {
+  content: "";
+  display: inline-block;
+  width: 8px; height: 8px;
+  margin-right: 9px;
+  background: var(--seal);
+  border-radius: 2px 3px 2px 4px;
+  transform: rotate(-7deg) translateY(-1px);
+  opacity: 0.88;
+}
+
+/* ---- 事件簿の紙: 少しずらして重ねる ---- */
+.col-side { padding-left: 5px; padding-right: 7px; }
+.col-side .panel {
+  position: relative;
+  width: calc(100% - 10px);
+  margin-left: 5px;
+  transform: rotate(-0.35deg);
+  border-radius: 2px 5px 3px 6px;
+  box-shadow:
+    5px 7px 0 rgba(122, 92, 51, 0.45),
+    10px 14px 22px rgba(0, 0, 0, 0.42);
+}
+.col-side .panel:nth-child(even) {
+  margin-left: 1px;
+  transform: rotate(0.28deg);
+  box-shadow:
+    -4px 7px 0 rgba(122, 92, 51, 0.38),
+    8px 14px 22px rgba(0, 0, 0, 0.42);
+}
+/* 紙を留めたマスキングテープ */
+.col-side .panel::before {
+  content: "";
+  position: absolute;
+  top: -9px; left: 38%;
+  width: 74px; height: 18px;
+  background: rgba(242, 196, 212, 0.55);
+  border-left: 1px dashed rgba(90, 70, 40, 0.25);
+  border-right: 1px dashed rgba(90, 70, 40, 0.25);
+  transform: rotate(-2.5deg);
+  pointer-events: none;
+}
+.col-side .panel:nth-child(even)::before {
+  left: auto; right: 16%;
+  width: 58px;
+  background: rgba(190, 220, 196, 0.5);
+  transform: rotate(3deg);
+}
+/* 事件簿の行も、罫線の上で少しずつずれる */
+.case-item:nth-child(odd) { padding-left: 7px; }
+.case-item:nth-child(even) { padding-left: 13px; }
+.case-item:nth-child(3n) .case-title { transform: rotate(-0.3deg); }
+.case-item:nth-child(4n) .case-title { transform: rotate(0.25deg); }
+.case-title { display: inline-block; }
+/* 状態表示は朱印・スタンプ風に */
+.case-status {
+  font-family: var(--msg-font);
+  letter-spacing: 0.14em;
+  transform: rotate(-3deg);
+}
+.case-item.is-cleared .case-status,
+.case-item.is-current .case-status {
+  border: 1.5px solid currentColor;
+  border-radius: 3px 5px 3px 6px;
+  padding: 0 6px 1px;
+  opacity: 0.88;
+}
+.case-item:nth-child(even) .case-status { transform: rotate(2.2deg); }
+.casebook-goal { transform: rotate(-0.2deg); margin-left: 4px; }
+
+/* ヒントキーワードの付箋も大きさと置き方をばらす */
+.keywords { gap: 12px 9px; }
+.kw-chip:nth-child(odd) { transform: rotate(-1.4deg); margin-left: 2px; }
+.kw-chip:nth-child(even) { transform: rotate(1.1deg) translateY(3px); }
+.kw-chip:nth-child(3n) { transform: rotate(-0.5deg) translateY(-2px); padding-right: 18px; }
+
+/* ---- 調べる付箋: 大きさ・傾き・位置のばらつき ---- */
+.stage-grid { gap: 14px 10px; }
+.spot-cell { padding: 7px 4px 5px; }
+.spot {
+  border-radius: 2px 6px 3px 7px;
+  box-shadow: 3px 5px 9px rgba(0, 0, 0, 0.42);
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.spot-cell:nth-child(1) .spot { width: 96%; margin-left: 1px; min-height: 74px; transform: rotate(-1.7deg); }
+.spot-cell:nth-child(2) .spot { width: 100%; margin-left: auto; min-height: 66px; transform: rotate(1.3deg) translateY(4px); }
+.spot-cell:nth-child(3) .spot { width: 92%; margin-left: 7px; min-height: 80px; transform: rotate(-0.6deg); }
+.spot-cell:nth-child(4) .spot { width: 98%; margin-left: 0; min-height: 70px; transform: rotate(1.9deg) translateY(-2px); }
+.spot-cell:nth-child(5) .spot { width: 94%; margin-left: auto; min-height: 78px; transform: rotate(-1.2deg) translateY(3px); }
+.spot-cell:nth-child(6) .spot { width: 100%; margin-left: 0; min-height: 68px; transform: rotate(0.7deg); }
+.spot-cell:nth-child(7) .spot { width: 93%; margin-left: 5px; min-height: 76px; transform: rotate(-2deg) translateY(2px); }
+.spot-cell:nth-child(8) .spot { width: 97%; margin-left: auto; min-height: 72px; transform: rotate(1.5deg); }
+.spot-cell:nth-child(n+9):nth-child(odd) .spot { width: 95%; margin-left: 4px; transform: rotate(-1.4deg) translateY(3px); }
+.spot-cell:nth-child(n+9):nth-child(even) .spot { width: 99%; margin-left: auto; transform: rotate(1.1deg); }
+/* 付箋の色も周期をずらして単調さを消す */
+.spot-cell:nth-child(4n+1) .spot { background: #fdf6c9; }
+.spot-cell:nth-child(4n+2) .spot { background: #ffe3ec; }
+.spot-cell:nth-child(4n+3) .spot { background: #dff2e2; }
+.spot-cell:nth-child(4n) .spot { background: #ffe9d2; }
+/* ピンの位置も一枚ごとに違う */
+.spot::before { width: 9px; height: 9px; }
+.spot-cell:nth-child(odd) .spot::before { top: 8px; right: 13px; }
+.spot-cell:nth-child(even) .spot::before { top: 12px; right: 8px; }
+.spot-cell:nth-child(3n) .spot::before { top: 7px; right: 18px; }
+/* 上辺のテープ（留め具の質感） */
+.spot::after {
+  content: "";
+  position: absolute;
+  top: -7px; left: 16%;
+  width: 42px; height: 14px;
+  background: rgba(255, 250, 240, 0.45);
+  border-left: 1px dashed rgba(90, 70, 40, 0.22);
+  border-right: 1px dashed rgba(90, 70, 40, 0.22);
+  transform: rotate(-3deg);
+  pointer-events: none;
+}
+.spot-cell:nth-child(even) .spot::after { left: auto; right: 20%; width: 34px; transform: rotate(2.5deg); }
+.spot-cell:nth-child(3n) .spot::after { left: 42%; width: 48px; transform: rotate(-1deg); }
+/* 触れた付箋だけ、少し持ち上がってまっすぐになる */
+.spot:hover, .spot:focus-visible {
+  transform: rotate(-0.3deg) translateY(-2px) scale(1.015);
+  box-shadow: 5px 9px 14px rgba(0, 0, 0, 0.45);
+  z-index: 2;
+}
+.spot-label { letter-spacing: 0.03em; }
+.spot-cell:nth-child(odd) .spot-label { transform: rotate(-0.25deg); }
+.spot-hint { padding-left: 9px; transform: rotate(-0.3deg); }
+.inventory-bar { transform: rotate(-0.2deg); margin-left: 3px; }
+
+/* ---- バナー: 横長の事務連絡ではなく、小さなメモ ---- */
+.recovered-banner, .badend-banner {
+  position: relative;
+  width: min(740px, calc(100% - 28px));
+  margin-left: clamp(6px, 2.5%, 34px);
+  margin-bottom: 14px;
+  padding: 18px 22px 15px;
+  transform: rotate(-0.65deg);
+  border-radius: 2px 7px 3px 8px;
+  background-image: repeating-linear-gradient(transparent 0 27px, rgba(90, 70, 40, 0.13) 27px 28px);
+  box-shadow:
+    4px 6px 0 rgba(122, 92, 51, 0.35),
+    9px 15px 24px rgba(0, 0, 0, 0.45);
+}
+.badend-banner {
+  margin-left: auto;
+  margin-right: clamp(6px, 3%, 40px);
+  transform: rotate(0.55deg);
+}
+/* メモを留めたテープ */
+.recovered-banner::before, .badend-banner::before {
+  content: "";
+  position: absolute;
+  top: -10px; left: 44%;
+  width: 92px; height: 20px;
+  background: rgba(242, 196, 212, 0.55);
+  border-left: 1px dashed rgba(90, 70, 40, 0.25);
+  border-right: 1px dashed rgba(90, 70, 40, 0.25);
+  transform: rotate(-2deg);
+  pointer-events: none;
+}
+.badend-banner::before {
+  left: auto; right: 18%;
+  background: rgba(255, 250, 240, 0.5);
+  transform: rotate(2.5deg);
+}
+.banner-text .banner-main { letter-spacing: 0.05em; }
+.banner-actions button:nth-child(odd) { transform: rotate(-0.7deg); }
+.banner-actions button:nth-child(even) { transform: rotate(0.6deg) translateY(1px); }
+.banner-actions button:hover { transform: rotate(0deg); }
+@media (min-width: 721px) {
+  .banner-text { flex-basis: auto; max-width: 560px; }
+}
+
+/* ---- スマホ: ばらつきは控えめに、挙動は従来どおり ---- */
+@media (max-width: 720px) {
+  .col-side .panel {
+    width: calc(100% - 8px);
+    margin-left: 4px;
+    transform: rotate(-0.18deg);
+  }
+  .col-side .panel:nth-child(even) { margin-left: 2px; transform: rotate(0.15deg); }
+  .col-side .panel::before { width: 56px; height: 15px; top: -7px; }
+  .stage-grid { gap: 11px 8px; }
+  .spot-cell { padding: 6px 3px 4px; }
+  .spot-cell:nth-child(1) .spot { width: 98%; transform: rotate(-0.9deg); }
+  .spot-cell:nth-child(2) .spot { width: 100%; transform: rotate(0.7deg) translateY(2px); }
+  .spot-cell:nth-child(3) .spot { width: 96%; margin-left: 4px; transform: rotate(-0.4deg); }
+  .spot-cell:nth-child(4) .spot { width: 99%; transform: rotate(1deg) translateY(-1px); }
+  .spot-cell:nth-child(5) .spot { width: 97%; transform: rotate(-0.7deg) translateY(2px); }
+  .spot-cell:nth-child(6) .spot { width: 100%; margin-left: 0; transform: rotate(0.4deg); }
+  .spot-cell:nth-child(7) .spot { width: 96%; margin-left: 3px; transform: rotate(-1deg) translateY(1px); }
+  .spot-cell:nth-child(8) .spot { width: 98%; transform: rotate(0.8deg); }
+  .spot-cell:nth-child(n+9):nth-child(odd) .spot { width: 97%; margin-left: 3px; transform: rotate(-0.8deg) translateY(2px); }
+  .spot-cell:nth-child(n+9):nth-child(even) .spot { width: 99%; transform: rotate(0.6deg); }
+  .spot-cell .spot { min-height: 70px; }
+  .spot::after { width: 32px; height: 12px; top: -6px; }
+  .recovered-banner, .badend-banner {
+    width: calc(100% - 14px);
+    margin-left: 7px;
+    margin-right: 0;
+    padding: 16px 16px 13px;
+    transform: rotate(-0.3deg);
+  }
+  .badend-banner { margin-left: 7px; transform: rotate(0.3deg); }
+  .recovered-banner::before, .badend-banner::before { width: 68px; height: 16px; top: -8px; }
+}
+
+/* ---- 解決バナー帯の整え（#36） ----
+   メモ幅の中で文言とボタンが競合し、見出しが割れて
+   長い主ボタンだけ右上に浮いていた。帯を少し広げて
+   文言に幅を返し、ボタンは「主導線が上段いっぱい、
+   報告書・Xは下段で等分」の二段に揃える。
+   ゲームオーバー・告発検証も同じ文法。紙の質感は維持。 */
+.recovered-banner, .badend-banner {
+  width: min(980px, calc(100% - 28px));
+  align-items: center;
+  gap: 10px 30px;
+}
+.banner-text { flex: 1 1 420px; min-width: 0; }
+.banner-actions {
+  flex: 0 1 360px;
+  min-width: min(300px, 100%);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.banner-actions button { transform: none; }
+.banner-actions button:hover { transform: translateY(-1px); }
+/* 主導線（次の事件へ）は上段いっぱいで自然に目立たせる */
+.banner-actions button.primary {
+  flex: 1 1 100%;
+  padding: 11px 18px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+/* 報告書・Xなど副ボタンは下段で等分に並べる */
+.banner-actions button:not(.primary) {
+  flex: 1 1 0;
+  padding: 9px 12px;
+  text-align: center;
+}
+@media (max-width: 720px) {
+  .recovered-banner, .badend-banner {
+    width: calc(100% - 14px);
+    gap: 10px 12px;
+  }
+  .banner-actions {
+    flex: 1 1 100%;
+    min-width: 0;
+    margin-left: 0;
+  }
+  .banner-actions button { min-height: 44px; }
+}
+
+/* ---- スマホ解決バナー: ボタン文字のはみ出し修正（#36） ----
+   主ボタンの長い文言が white-space: nowrap のまま残り、
+   スマホ幅で右端からはみ出していた。スマホでは折り返しを
+   許可し、余白と字間を詰めて帯の中に収める。PCは不変。 */
+@media (max-width: 720px) {
+  .recovered-banner, .badend-banner {
+    max-width: calc(100% - 14px);
+    overflow-x: clip;
+  }
+  .banner-actions {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .recovered-banner .banner-actions button,
+  .badend-banner .banner-actions button {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.45;
+  }
+  .banner-actions button.primary {
+    flex: 1 1 100%;
+    padding: 11px 12px;
+    font-size: 13.5px;
+    letter-spacing: 0.01em;
+  }
+  .banner-actions button:not(.primary) {
+    padding: 9px 8px;
+  }
+}
+
+/* ---- PC: バナー帯をエリアごと中央寄せ（#36） ----
+   解決・ゲームオーバー・告発検証の帯は、PCでは左右の
+   余白を均等にして中央に置く。スマホは現状維持。 */
+@media (min-width: 721px) {
+  .recovered-banner, .badend-banner {
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+/* ---- 結末バナーのスタンプ演出（#42） ----
+   シナリオを読み終わってから帯が出る。帯は少し大きめ・傾いた
+   状態から定位置へ落ち着き、朱色のスタンプ印影が押される。
+   transform 中心でレイアウトを跳ねさせない。スマホも同じ。 */
+.banner-stamp {
+  position: absolute;
+  top: -12px;
+  right: 26px;
+  background: rgba(255, 250, 240, 0.65);
+  z-index: 1;
+  padding: 2px 8px;
+  border: 2px solid rgba(178, 44, 36, 0.75);
+  border-radius: 4px;
+  color: rgba(178, 44, 36, 0.85);
+  font-family: var(--msg-font, serif);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.18em;
+  transform: rotate(6deg);
+  opacity: 0.9;
+  pointer-events: none;
+}
+.recovered-banner.stamp-in, .badend-banner.stamp-in {
+  animation: banner-stamp-drop 0.55s ease-out;
+}
+.recovered-banner.stamp-in .banner-stamp,
+.badend-banner.stamp-in .banner-stamp {
+  animation: banner-stamp-press 0.55s ease-out;
+}
+@keyframes banner-stamp-drop {
+  0% { transform: rotate(-2.4deg) scale(1.06) translateY(-10px); opacity: 0; }
+  55% { transform: rotate(-0.4deg) scale(0.995) translateY(1px); opacity: 1; }
+  75% { transform: rotate(-0.8deg) scale(1.004) translateY(0); }
+  100% { transform: rotate(-0.65deg) scale(1) translateY(0); opacity: 1; }
+}
+.badend-banner.stamp-in { animation-name: banner-stamp-drop-bad; }
+@keyframes banner-stamp-drop-bad {
+  0% { transform: rotate(2.2deg) scale(1.06) translateY(-10px); opacity: 0; }
+  55% { transform: rotate(0.35deg) scale(0.995) translateY(1px); opacity: 1; }
+  75% { transform: rotate(0.7deg) scale(1.004) translateY(0); }
+  100% { transform: rotate(0.55deg) scale(1) translateY(0); opacity: 1; }
+}
+@keyframes banner-stamp-press {
+  0%, 45% { transform: rotate(14deg) scale(1.9); opacity: 0; }
+  62% { transform: rotate(6deg) scale(0.96); opacity: 0.95; }
+  78% { transform: rotate(6deg) scale(1.04); }
+  100% { transform: rotate(6deg) scale(1); opacity: 0.9; }
+}
+@media (max-width: 720px) {
+  .banner-stamp { top: 6px; right: 10px; font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .recovered-banner.stamp-in, .badend-banner.stamp-in,
+  .recovered-banner.stamp-in .banner-stamp,
+  .badend-banner.stamp-in .banner-stamp { animation: none; }
+}
+
+/* ---- 立ち絵の動き（#60） ----
+   本体に目閉じ／口開き差分（同寸法）を重ね、瞬き・口パクで切り替える。
+   呼吸は figure 全体のごく小さい上下動。差分が無い間は本体だけが動く。 */
+.cast-figure {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+  transform-origin: 50% 100%;
+  animation: cast-breath 4.6s ease-in-out infinite;
+}
+.slot-left .cast-figure { animation-delay: -1.3s; }
+.slot-center .cast-figure { animation-delay: -2.6s; }
+.slot-right .cast-figure { animation-delay: -0.6s; }
+.cast-slot.dimmed .cast-figure { animation-duration: 5.8s; }
+@keyframes cast-breath {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50% { transform: translateY(-3px) scaleY(1.004); }
+}
+.cast-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+.cast-figure.blinking .cast-eyes { opacity: 1; }
+.cast-figure.mouth-open .cast-mouth { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .cast-figure { animation: none; }
+}
+
+/* ---- ゲームオーバーの終幕文字列（#66） ----
+   「――ゲームオーバー。」だけを全部赤太字にする。現場・読み直し・
+   ノベルはいずれも暗い文言レイヤーの上なので、明るい赤で読めるようにする。 */
+.gameover-text { color: #ff5a4e; font-weight: 700; }

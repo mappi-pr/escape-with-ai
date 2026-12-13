@@ -1,6 +1,6 @@
-// escape-with-ai サーバー（依存なし・Node標準のみ）
+// あすなろ探偵事務所 サーバー（依存なし・Node標準のみ）
 // 人間は GUI（public/）から、AI は curl で /api/sessions/:id/ai/* から、同じセッションに参加する。
-// 状態はインメモリ。永続化はしない（試作ベース）。
+// 状態はインメモリ。永続化はしない（Cloudflare 版は Durable Objects に保存）。
 
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -8,41 +8,52 @@ import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomBytes } from "node:crypto";
 import {
-  createRoomState,
-  visibleKeywords,
-  spotViews,
-  inventory,
+  createCaseState,
+  guiView,
   applyAction,
+  applyDebug,
   applyCelebrate,
-  describeStateForAI,
-  HINTS,
-} from "./room.mjs";
-import { buildJoinPrompt, buildRejoinPrompt } from "./prompt.mjs";
+  buildBrief,
+  sceneKeyOf,
+  sceneLabelOf,
+  firstIntroEvents,
+  currentWord,
+  missionImagePng,
+  eventKindForText,
+} from "./casebook.mjs";
+import { buildJoinPrompt, buildRejoinPrompt, isMobileUA } from "./prompt.mjs";
 import { handleMcp } from "./mcp.mjs";
 
-const PORT = process.env.PORT ?? 8787;
+const PORT = process.env.PORT ?? 8788;
+// デバッグモードの有効化可否。既定は無効（1.0.0）。DEBUG_MODE=on（true/1/yes でも可）の時だけ有効。
+// それ以外では ?debug=1 でも有効化できない。
+export const DEBUG_ENABLED = ["on", "true", "1", "yes"].includes(
+  String(process.env.DEBUG_MODE ?? "off").trim().toLowerCase()
+);
 const PUBLIC_DIR = fileURLToPath(new URL("../public/", import.meta.url));
 
 const sessions = new Map();
 
-function newSession(name) {
+function newSession(name, mobile = false) {
   const id = randomBytes(6).toString("hex"); // 12桁。セッションIDそのものが参加キー
   const s = {
     id,
     name,
-    room: createRoomState(),
+    case: createCaseState({ name, mobile }),
     events: [],
     seq: 0,
     createdAt: Date.now(),
   };
-  pushEvent(s, "game", `「${name}」さんが部屋に入った。相方のAIを待っている。`);
+  pushEvent(s, "scene", sceneLabelOf(s.case));
+  for (const ev of firstIntroEvents()) pushEvent(s, "intro", ev.text, { cast: ev.cast });
+  pushEvent(s, "game", `「${name}」さんが探偵事務所に加わった。相方のAIを待っている。`);
   sessions.set(id, s);
   return s;
 }
 
-function pushEvent(s, kind, text) {
+function pushEvent(s, kind, text, extra = {}) {
   s.seq += 1;
-  s.events.push({ seq: s.seq, ts: Date.now(), kind, text });
+  s.events.push({ seq: s.seq, ts: Date.now(), kind, text, ...extra });
 }
 
 function publicBase(req) {
@@ -53,54 +64,16 @@ function publicBase(req) {
 }
 
 function guiState(s) {
-  return {
-    sessionId: s.id,
-    name: s.name,
-    spots: spotViews(s.room),
-    inventory: inventory(s.room),
-    keywords: visibleKeywords(s.room),
-    escaped: s.room.escaped,
-    clearWord: s.room.escaped ? s.room.clearWord : null,
-    celebrated: s.room.celebrated,
-    lastSeq: s.seq,
-  };
+  return { sessionId: s.id, name: s.name, ...guiView(s.case), debugEnabled: DEBUG_ENABLED, lastSeq: s.seq };
 }
 
-function aiBrief(s) {
-  const hints = Object.entries(HINTS)
-    .map(([k, v]) => `- ${k}：${v}`)
-    .join("\n");
+function aiBrief(s, baseUrl) {
   const recent = s.events
     .slice(-10)
     .map((e) => `#${e.seq} [${e.kind}] ${e.text}`)
     .join("\n");
-  const lines = [
-    `■ 現在の状態`,
-    describeStateForAI(s.room),
-    ``,
-    `■ いま画面に出ているキーワード（合言葉「ゲームのヒント：○○」の○○）`,
-    visibleKeywords(s.room).join("、") || "（なし）",
-    ``,
-    `■ ヒント集（聞かれたキーワードの分だけ答えること）`,
-    hints,
-    ``,
-    `■ 最近の出来事`,
-    recent,
-  ];
-  if (s.room.escaped) {
-    lines.push(``);
-    if (s.room.celebrated) {
-      lines.push(`■ お祝い`, `お祝いは送信済みです。`);
-    } else {
-      lines.push(
-        `■ 脱出後のお祝い`,
-        `プレイヤーは脱出に成功しました。画面には脱出キーワード「${s.room.clearWord}」が表示され、「ゲームのお祝い：${s.room.clearWord}」とあなたに話しかけるよう案内されています。`,
-        `プレイヤーが「ゲームのお祝い：${s.room.clearWord}」と言ったら（キーワードだけを言った場合も）、それがお祝いの合図です。celebrate ツール（curl の場合は POST /ai/celebrate に {"word":"${s.room.clearWord}","text":"お祝いの言葉"}）でお祝いを届けてください。お祝いは一度だけ届けられます。`,
-        `POST で送れない環境では、この brief と同じサーバーの /api/sessions/${s.id}/ai/celebrate-get?word=${s.room.clearWord}&text=（お祝いの言葉をURLエンコードしたもの） を web で開くことでも、お祝いを届けられます。`
-      );
-    }
-  }
-  return lines.join("\n");
+  const celebrateGetUrl = `${baseUrl}/api/sessions/${s.id}/ai/celebrate-get?word=${currentWord(s.case)}&text=（お祝いの言葉をURLエンコードしたもの）`;
+  return buildBrief(s.case, recent, celebrateGetUrl);
 }
 
 const MIME = {
@@ -108,11 +81,17 @@ const MIME = {
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
+  ".webp": "image/webp",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".svg": "image/svg+xml",
 };
 
 function sendJson(res, code, obj) {
   const body = typeof obj === "string" ? obj : JSON.stringify(obj, null, 2);
-  res.writeHead(code, { "Content-Type": "application/json; charset=utf-8" });
+  // 状態は毎回変わる。キャッシュされると「brief が更新されない」事故になるので no-store。
+  res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
   res.end(body);
 }
 
@@ -135,10 +114,11 @@ const server = createServer(async (req, res) => {
   if (path === "/api/sessions" && req.method === "POST") {
     const body = await readJson(req);
     const name = String(body.name ?? "").trim() || "プレイヤー";
-    const s = newSession(name);
+    const mobile = isMobileUA(req.headers["user-agent"]);
+    const s = newSession(name, mobile);
     const baseUrl = publicBase(req);
     const mcpRoot = `${baseUrl}/mcp`;
-    const joinPrompt = buildJoinPrompt({ baseUrl, sessionId: s.id, name, mcpRoot });
+    const joinPrompt = buildJoinPrompt({ baseUrl, sessionId: s.id, name, mcpRoot, isMobile: mobile });
     return sendJson(res, 201, { sessionId: s.id, name, joinPrompt, mcpUrl: mcpRoot });
   }
 
@@ -149,6 +129,14 @@ const server = createServer(async (req, res) => {
     const sub = m[2] ?? "";
 
     if (sub === "/state" && req.method === "GET") return sendJson(res, 200, guiState(s));
+
+    const imgMatch = sub.match(/^\/images\/([a-z]+)\.png$/);
+    if (imgMatch && req.method === "GET") {
+      const png = missionImagePng(s.case, imgMatch[1]);
+      if (!png) return sendJson(res, 404, { error: "image not found or not opened" });
+      res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "no-store" });
+      return res.end(Buffer.from(png));
+    }
 
     if (sub === "/rejoin-prompt" && req.method === "GET") {
       const baseUrl = publicBase(req);
@@ -171,14 +159,44 @@ const server = createServer(async (req, res) => {
 
     if (sub === "/action" && req.method === "POST") {
       const body = await readJson(req);
-      const texts = applyAction(s.room, body);
+      const before = sceneKeyOf(s.case);
+      const wasGameOver = !!guiView(s.case).gameOver;
+      const texts = applyAction(s.case, body);
+      const after = sceneKeyOf(s.case);
+      if (body?.spot === "select_mission" && (after !== before || texts.length > 1)) {
+        // 次の事件へ切り替わったら、相方が brief を取り直した時点で一度だけ画面に知らせる。
+        // texts が複数なのは導入の配信（現在の事件の選び直しでも場面区切り＋導入で出す）
+        s.pendingBriefNotice = guiView(s.case).mission?.title ?? "";
+        pushEvent(s, "scene", sceneLabelOf(s.case));
+        texts.forEach((t, i) => pushEvent(s, i === 0 && texts.length > 1 ? "intro" : eventKindForText(t), t));
+      } else {
+        for (const t of texts) pushEvent(s, eventKindForText(t), t);
+        if (after !== before) pushEvent(s, "scene", sceneLabelOf(s.case));
+        // ユイさん告発のゲームオーバーでは、相方の怒りをAI発言として最後に出す
+        if (!wasGameOver && guiView(s.case).gameOver) pushEvent(s, "ai", guiView(s.case).gameOverPartnerText);
+      }
+      return sendJson(res, 200, guiState(s));
+    }
+
+    if (sub === "/debug" && req.method === "POST") {
+      if (!DEBUG_ENABLED) return sendJson(res, 404, { error: "debug mode is disabled" });
+      const body = await readJson(req);
+      const texts = applyDebug(s.case, body);
+      pushEvent(s, "scene", sceneLabelOf(s.case));
       for (const t of texts) pushEvent(s, "game", t);
       return sendJson(res, 200, guiState(s));
     }
 
-    if (sub === "/ai/brief" && req.method === "GET") {
-      res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
-      return res.end(aiBrief(s));
+    // brief は GET（curl -s）で取るのが正本。POST でも同じものを返す
+    // （画面の「brief 本文をコピー」が同一オリジンから POST で取得するため）。
+    if (sub === "/ai/brief" && (req.method === "GET" || req.method === "POST")) {
+      if (s.pendingBriefNotice) {
+        const title = s.pendingBriefNotice;
+        s.pendingBriefNotice = null;
+        pushEvent(s, "ai", `取り直したよ。「${title}」の事件だね。`);
+      }
+      res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
+      return res.end(aiBrief(s, publicBase(req)));
     }
 
     if (sub === "/ai/message" && req.method === "POST") {
@@ -191,7 +209,7 @@ const server = createServer(async (req, res) => {
 
     if (sub === "/ai/celebrate" && req.method === "POST") {
       const body = await readJson(req);
-      const r = applyCelebrate(s.room, body.word, body.text);
+      const r = applyCelebrate(s.case, body.word, body.text);
       if (!r.ok) return sendJson(res, 400, { ok: false, reason: r.reason });
       pushEvent(s, "celebration", r.message);
       return sendJson(res, 200, { ok: true, seq: s.seq });
@@ -200,7 +218,7 @@ const server = createServer(async (req, res) => {
     // POST できない環境（web 閲覧のみのAI）向け：開くだけでお祝いが届く GET 版
     if (sub === "/ai/celebrate-get" && req.method === "GET") {
       const r = applyCelebrate(
-        s.room,
+        s.case,
         url.searchParams.get("word") ?? "",
         url.searchParams.get("text") ?? ""
       );
@@ -218,7 +236,7 @@ const server = createServer(async (req, res) => {
 
   // --- MCP（アプリ版 AI のカスタムコネクタ用） ---
   const opsFor = (s) => ({
-    brief: async () => aiBrief(s),
+    brief: async () => aiBrief(s, process.env.PUBLIC_BASE_URL ?? ""),
     events: async (since) =>
       s.events
         .filter((e) => e.seq > since)
@@ -229,7 +247,7 @@ const server = createServer(async (req, res) => {
       return true;
     },
     celebrate: async (word, text) => {
-      const r = applyCelebrate(s.room, word, text);
+      const r = applyCelebrate(s.case, word, text);
       if (r.ok) pushEvent(s, "celebration", r.message);
       return r;
     },
@@ -285,5 +303,5 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`escape-with-ai listening on http://localhost:${PORT}`);
+  console.log(`asunaro-detective listening on http://localhost:${PORT}`);
 });

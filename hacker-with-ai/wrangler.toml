@@ -2,10 +2,11 @@ name = "hacker-with-ai"
 main = "worker/worker.mjs"
 compatibility_date = "2025-01-15"
 
-# デバッグモード（?debug=1）の有効化可否。既定は "on"。
-# 本番で止めたい時は "off" に変えて再デプロイする。
+# 1.0.0移行中の旧設定。デバッグモードの既定は "off"。
+# 本編はリポジトリルートへ繰り上げ済みで、このディレクトリは
+# 背景・立ち絵WebPの移行完了後に削除する。
 [vars]
-DEBUG_MODE = "on"
+DEBUG_MODE = "off"
 
 [assets]
 directory = "./public"
