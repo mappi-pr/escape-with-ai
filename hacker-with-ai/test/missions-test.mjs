@@ -132,7 +132,7 @@ function decodePngLsb(png) {
   return { width, height, text: decodePixels(pixels.slice(0, 30)) };
 }
 const pngResults = s3.images.map((im) => ({ id: im.id, ...decodePngLsb(imagePng(s3, im.id)) }));
-check("PNG は 60x40 で生成される", pngResults.every((r) => r.width === IMAGE_WIDTH && r.height === IMAGE_HEIGHT), JSON.stringify(pngResults));
+check("PNG は写真サイズで生成される", pngResults.every((r) => r.width === IMAGE_WIDTH && r.height === IMAGE_HEIGHT), JSON.stringify(pngResults));
 check("PNG バイナリの LSB からメッセージが読み戻せる", pngResults.some((r) => r.text === s3.message), JSON.stringify(pngResults));
 check("もう一方の PNG からは手紙が読めない", pngResults.every((r) => r.text !== s3.message || r.id === holder.id));
 check("brief にピクセルデータが届く", brief(c).includes("R="));

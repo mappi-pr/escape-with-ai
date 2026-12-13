@@ -5,12 +5,13 @@
 import { CLEAR_WORDS, GLOSSARY, M3, M3_GLOSSARY, M3_DEBRIEF, M3_DEBRIEF_INTRO} from "./content.mjs";
 import { randInt, pick, lockLeft, LOCK_MS, toDialogueLines} from "./util.mjs";
 import { encodePng } from "./png.mjs";
+import { PHOTO_DATA, PHOTO_WIDTH, PHOTO_HEIGHT } from "./photo-data.mjs";
 
 const STAGE_LABELS = ["依頼と遺品の確認", "画像データの確認", "メッセージの抽出", "手紙のお渡し・解決"];
 const PIXEL_COUNT = 30;
 
-export const IMAGE_WIDTH = 60;
-export const IMAGE_HEIGHT = 40;
+export const IMAGE_WIDTH = PHOTO_WIDTH;
+export const IMAGE_HEIGHT = PHOTO_HEIGHT;
 
 // セッションごとに決まる見た目・埋め込みビットを再現するための小さな乱数。
 function mulberry32(seed) {
@@ -27,37 +28,20 @@ function mulberry32(seed) {
 function lerp(a, b, t) { return Math.round(a + (b - a) * t); }
 function mix(c1, c2, t) { return [lerp(c1[0], c2[0], t), lerp(c1[1], c2[1], t), lerp(c1[2], c2[2], t)]; }
 
-// 写真らしい下絵（空・地面・建物／室内と人影）を決定的に描く。
+// 遺品写真の下絵は生成画像（photo-data.mjs の 240x160 RGB）。
 // 隠しメッセージは先頭 PIXEL_COUNT ピクセルの RGB 最下位ビットに入るので、
-// 下絵の色はそのまま残し、最下位ビットだけを差し替える。
-function basePixels(key, seed) {
-  const rand = mulberry32(seed);
-  const warm = Math.floor(rand() * 24) - 12;
-  const pixels = [];
-  for (let y = 0; y < IMAGE_HEIGHT; y++) {
-    for (let x = 0; x < IMAGE_WIDTH; x++) {
-      let c;
-      if (key === "shop") {
-        c = y < 26 ? mix([126, 178, 222], [214, 232, 244], y / 26) : mix([96, 128, 84], [64, 96, 58], (y - 26) / 14);
-        if (x >= 14 && x < 46 && y >= 12 && y < 30) c = [232, 220, 196]; // 店の壁
-        if (x >= 11 && x < 49 && y >= 9 && y < 12) c = [120, 72, 56]; // 屋根
-        if (x >= 27 && x < 34 && y >= 20 && y < 30) c = [88, 60, 44]; // 入口
-        if ((x - 18) ** 2 + (y - 17) ** 2 < 9 || (x - 42) ** 2 + (y - 17) ** 2 < 9) c = [150, 196, 220]; // 窓
-        if ((x - 52) ** 2 + (y - 6) ** 2 < 12) c = [248, 220, 120]; // 太陽
-      } else {
-        c = mix([238, 222, 198], [206, 178, 150], y / IMAGE_HEIGHT); // 室内の壁
-        if (y >= 30) c = mix([150, 104, 72], [116, 78, 52], (y - 30) / 10); // 床
-        if (x >= 6 && x < 20 && y >= 5 && y < 18) c = [188, 214, 228]; // 窓
-        for (const cx of [24, 34, 44]) { // 家族の人影
-          if ((x - cx) ** 2 + (y - 18) ** 2 < 10) c = [232, 190, 160];
-          if (x >= cx - 3 && x < cx + 4 && y >= 22 && y < 31) c = cx === 34 ? [96, 120, 168] : [168, 96, 110];
-        }
-      }
-      const n = Math.floor(rand() * 9) - 4 + warm;
-      pixels.push(c.map((v) => Math.max(0, Math.min(255, v + n))));
+// 写真の色はそのまま残し、最下位ビットだけを差し替える。
+const photoCache = {};
+function basePixels(key) {
+  if (!photoCache[key]) {
+    const bin = atob(PHOTO_DATA[key]);
+    const pixels = [];
+    for (let i = 0; i < bin.length; i += 3) {
+      pixels.push([bin.charCodeAt(i), bin.charCodeAt(i + 1), bin.charCodeAt(i + 2)]);
     }
+    photoCache[key] = pixels;
   }
-  return pixels;
+  return photoCache[key].map((p) => [...p]);
 }
 
 function messageBits(message) {
@@ -73,7 +57,7 @@ function messageBits(message) {
 // 画像1枚分の全ピクセル。保持画像はメッセージ、それ以外は意味のないビット列。
 // 旧セッション（pixels を直接持つ形）では、先頭ピクセルをそのまま使う。
 export function imagePixels(s, im) {
-  const pixels = basePixels(im.key, im.seed ?? 1);
+  const pixels = basePixels(im.key);
   if (Array.isArray(im.pixels)) {
     for (let i = 0; i < Math.min(PIXEL_COUNT, im.pixels.length); i++) pixels[i] = [...im.pixels[i]];
     return pixels;
