@@ -203,11 +203,33 @@ function markIntroSeen(ev) {
 }
 // 1ページの文字数: PC（721px以上）は200字、スマホ（720px以下）は従来の110字。
 // スマホはステージが小さく、文字を増やすと立ち絵が隠れてしまうため据え置く。
-function stagePageChars() {
-  return window.matchMedia("(min-width: 721px)").matches ? 200 : 110;
+function stagePageChars(kind) {
+  const pc = window.matchMedia("(min-width: 721px)").matches;
+  // プロローグ（intro）は場面のまとまりとして読ませたいので上限を広げる。
+  // PCは悲鳴の次の段落群が1ページに収まる400字、スマホは読みやすさ優先で150字。
+  if (kind === "intro") return pc ? 400 : 150;
+  return pc ? 200 : 110;
 }
-function splitStagePages(text) {
-  const limit = stagePageChars();
+function splitStagePages(text, kind) {
+  const limit = stagePageChars(kind);
+  if (kind === "intro" && String(text).length > limit) {
+    // 導入文はページ数を先に決めて文単位で均等に割る。
+    // 上限で機械的に切ると最後に短い切れ端ページが残るため。
+    const sentences = String(text).match(/[^。！？\n]+[。！？]?|\n+/g) ?? [String(text)];
+    const pageCount = Math.ceil(String(text).length / limit);
+    const target = String(text).length / pageCount;
+    const pages = [];
+    let cur = "";
+    for (const sen of sentences) {
+      if (cur && pages.length < pageCount - 1 && cur.length + sen.length > target && cur.length >= target * 0.6) {
+        pages.push(cur); cur = sen;
+      } else {
+        cur += sen;
+      }
+    }
+    if (cur) pages.push(cur);
+    return pages;
+  }
   const sentences = String(text).match(/[^。！？\n]+[。！？]?|\n+/g) ?? [String(text)];
   const pages = [];
   let cur = "";
@@ -258,7 +280,7 @@ function loadStageMessage(ev) {
   }
   stageMessageKind = ev.kind === "ai" ? "ai" : ev.kind === "celebration" ? "celebration" : ev.kind === "scene" ? "scene-divider" : ev.kind === "intro" ? "intro" : "";
   const text = ev.kind === "scene" ? `―― ${ev.text} ――` : ev.text;
-  stagePages = splitStagePages(text);
+  stagePages = splitStagePages(text, ev.kind);
   stagePageIdx = 0;
   renderStageMessage();
 }

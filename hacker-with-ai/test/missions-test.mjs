@@ -287,6 +287,7 @@ try {
   check("intro がバックログに届く", ev.events.some((e) => e.kind === "intro" && e.text.includes("あおぞら記念病院")));
   const introEvs = ev.events.filter((e) => e.kind === "intro");
   check("導入はユイさんの悲鳴から始まる", introEvs[0]?.text.includes("キャー"), JSON.stringify(introEvs[0]));
+  check("悲鳴の次はプロローグが1イベントにまとまっている", introEvs.length === 2 && introEvs[1].text.includes("真っ赤な警告") && introEvs[1].text.includes("最初の依頼は"), JSON.stringify(introEvs.map((e) => e.text.slice(0, 30))));
   check("導入の立ち絵はユイさん一人（中央）", introEvs.every((e) => e.cast?.length === 1 && e.cast[0].name === "小林 ユイ" && e.cast[0].slot === "center"), JSON.stringify(introEvs.map((e) => e.cast)));
   const br = await fetch(`${BASE}/api/sessions/${sid}/ai/brief`).then((r) => r.text());
   check("HTTP brief に事件簿ヘッダがある", br.includes("事件簿"));

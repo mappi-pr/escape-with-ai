@@ -113,9 +113,14 @@ export function firstIntro() {
 // 既存の導入文へつなげる。各イベントに cast を付け、現場の立ち絵を切り替える。
 export function firstIntroEvents() {
   const cast = mission1.introCast ?? null;
+  const opening = mission1.introOpening ?? [];
+  if (opening.length === 0) return [{ text: mission1.introText, cast }];
+  // 悲鳴だけ単独ページにし、警告の描写以降は導入文と段落でつないで
+  // 1つのプロローグとしてまとめて読ませる。
+  const rest = [...opening.slice(1), mission1.introText].join("\n\n");
   return [
-    ...(mission1.introOpening ?? []).map((text) => ({ text, cast })),
-    { text: mission1.introText, cast },
+    { text: opening[0], cast },
+    { text: rest, cast },
   ];
 }
 
