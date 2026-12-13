@@ -591,3 +591,24 @@ textarea {
   .backlog-open, #backlog-close { min-height: 40px; padding: 8px 14px; bottom: 10px; right: 10px; }
   .backlog-head { right: 10px; bottom: 10px; }
 }
+
+/* 読み直しボタン: 「ステージ」ラベル行の右端 */
+.stage-head {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 10px; margin-bottom: 8px;
+}
+.stage-head .panel-title { margin: 0; }
+.backlog-open, #backlog-close {
+  position: static; font-size: 12.5px; padding: 6px 14px;
+  background: transparent; color: var(--muted);
+  border: 1px solid var(--border-strong); border-radius: 999px;
+  backdrop-filter: none;
+}
+.backlog-open:hover, #backlog-close:hover { color: var(--text); border-color: var(--info); }
+.backlog-head { display: none; }
+.backlog .story { padding-bottom: 18px; }
+@media (max-width: 720px) {
+  .stage-panel .panel-title { display: block; }
+  .stage-head { margin-bottom: 6px; }
+  .backlog-open, #backlog-close { min-height: 40px; padding: 8px 16px; }
+}

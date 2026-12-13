@@ -121,7 +121,11 @@
 
       <div class="col col-main">
         <div class="panel stage-panel">
-          <h2 class="panel-title">ステージ</h2>
+          <div class="stage-head">
+            <h2 class="panel-title">ステージ</h2>
+            <button id="backlog-open" type="button" class="backlog-open">読み直し</button>
+            <button id="backlog-close" type="button" hidden>閉じる</button>
+          </div>
           <div id="stage" class="stage bg-office">
             <div id="stage-cast" class="stage-cast"></div>
             <div id="stage-caption" class="stage-caption"></div>
@@ -134,12 +138,10 @@
                 <button id="novel-next" type="button">▼ 次へ</button>
               </div>
             </div>
-            <button id="backlog-open" type="button" class="backlog-open">読み直し</button>
             <!-- 読み直し（バックログ）: メインウィンドウと同じ半透明レイヤーで過去文言を遡る -->
             <div id="backlog" class="backlog" hidden>
               <div class="backlog-head">
                 <span class="backlog-title">読み直し</span>
-                <button id="backlog-close" type="button">閉じる</button>
               </div>
               <ul id="log" class="log story"></ul>
             </div>

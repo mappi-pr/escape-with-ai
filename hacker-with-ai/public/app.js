@@ -133,11 +133,11 @@ function scrollLogIfOpen() {
   log.scrollTop = log.scrollHeight;
 }
 function openBacklog() {
-  $("backlog").hidden = false;
+  $("backlog").hidden = false; $("backlog-open").hidden = true; $("backlog-close").hidden = false;
   scrollLogIfOpen();
   $("backlog-close").focus();
 }
-function closeBacklog() { $("backlog").hidden = true; }
+function closeBacklog() { $("backlog").hidden = true; $("backlog-open").hidden = false; $("backlog-close").hidden = true; }
 $("backlog-open").addEventListener("click", openBacklog);
 $("backlog-close").addEventListener("click", closeBacklog);
 // オーバーレイの余白（文言エリア以外）クリックで閉じる
