@@ -430,24 +430,25 @@ function renderCasebook(state) {
 }
 
 // ---- ステージ（ノベルUI） ----
-// 立ち絵は public/char/ の実素材（名前で対応付け）。cast に img があればそちらを優先し、
+// 立ち絵は public/char/ の実素材（名前で対応付け、数値は身長cmで表示高さに反映）。
+// cast に img があればそちらを優先し、
 // 画像が無い・読めない場合はプレースホルダのシルエットに落とす。
 
 const CHAR_IMG = {
-  "佐伯 恒一": "char/saeki-koichi.webp",
-  "山田": "char/yamada.webp",
-  "小林 ユイ": "char/kobayashi-yui.webp",
-  "高田 美咲": "char/takada-misaki.webp",
-  "大野 隆": "char/ono-takashi.webp",
-  "中村 健": "char/nakamura-ken.webp",
-  "伊藤 葵": "char/ito-aoi.webp",
-  "大場 恒夫": "char/oba-tsuneo.webp",
-  "岡本 健": "char/okamoto-ken.webp",
-  "瀬戸 海": "char/seto-kai.webp",
-  "田村 さくら": "char/tamura-sakura.webp",
-  "森川 葵": "char/morikawa-aoi.webp",
-  "安田 修（ヤス）": "char/yasuda-osamu.webp",
-  "高橋誠": "char/takahashi-makoto.webp",
+  "佐伯 恒一": ["char/saeki-koichi.webp", 172],
+  "山田": ["char/yamada.webp", 158],
+  "小林 ユイ": ["char/kobayashi-yui.webp", 160],
+  "高田 美咲": ["char/takada-misaki.webp", 160],
+  "大野 隆": ["char/ono-takashi.webp", 168],
+  "中村 健": ["char/nakamura-ken.webp", 182],
+  "伊藤 葵": ["char/ito-aoi.webp", 165],
+  "大場 恒夫": ["char/oba-tsuneo.webp", 167],
+  "岡本 健": ["char/okamoto-ken.webp", 170],
+  "瀬戸 海": ["char/seto-kai.webp", 163],
+  "田村 さくら": ["char/tamura-sakura.webp", 155],
+  "森川 葵": ["char/morikawa-aoi.webp", 158],
+  "安田 修（ヤス）": ["char/yasuda-osamu.webp", 175],
+  "高橋誠": ["char/takahashi-makoto.webp", 168],
 };
 
 function silhouetteSVG(color) {
@@ -455,10 +456,16 @@ function silhouetteSVG(color) {
 }
 
 function fillCastSlot(div, member) {
-  const src = member.img ?? CHAR_IMG[member.name];
+  const entry = CHAR_IMG[member.name];
+  const src = member.img ?? entry?.[0];
   if (src) {
     const img = document.createElement("img");
     img.src = src;
+    // 身長差: 170cmを基準高さ190pxとして、頭の位置がそろわないようにする
+    if (!member.img && entry) {
+      img.style.height = `${Math.round(190 * entry[1] / 170)}px`;
+      img.style.maxHeight = "none";
+    }
     img.alt = member.name;
     img.className = "cast-img";
     img.addEventListener("error", () => {
