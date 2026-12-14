@@ -157,6 +157,17 @@ const server = createServer(async (req, res) => {
       });
     }
 
+    // GUIポーリング用: state と events 差分を1リクエストで返す（#77）。
+    // /state・/events は brief・MCP・既存セッション互換のため残す。
+    if (sub === "/poll" && req.method === "GET") {
+      const since = Number(url.searchParams.get("since") ?? 0);
+      return sendJson(res, 200, {
+        state: guiState(s),
+        events: s.events.filter((e) => e.seq > since),
+        lastSeq: s.seq,
+      });
+    }
+
     if (sub === "/action" && req.method === "POST") {
       const body = await readJson(req);
       const before = sceneKeyOf(s.case);
