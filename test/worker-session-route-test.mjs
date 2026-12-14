@@ -67,6 +67,17 @@ for (const [path, method] of [
 }
 {
   const { env, calls } = mockEnv();
+  const res = await call(env, `/api/sessions/${SID}/poll?since=0&origin=https://evil.example`);
+  check("GET /poll は転送される", res.status === 200 && calls.forwarded.length === 1);
+  check(
+    "/poll でも origin が剥がされ since は残る",
+    calls.forwarded[0]?.pathname === "/poll" &&
+      !calls.forwarded[0]?.searchParams.has("origin") &&
+      calls.forwarded[0]?.searchParams.get("since") === "0"
+  );
+}
+{
+  const { env, calls } = mockEnv();
   const res = await call(env, `/api/sessions/${SID}/ai/brief?origin=https://evil.example`);
   check(
     "GET /ai/brief でも origin が剥がされる",
@@ -122,6 +133,25 @@ async function init(session, url, body) {
     name: "検証",
   });
   check("正規の origin は保存される", res.status === 200 && s.state?.origin === "https://game.example");
+}
+
+// DO の /poll は state と events 差分を1レスポンスで返す（#77）。
+{
+  const s = mockSession(SID);
+  await init(s, "https://session/init?origin=https://game.example", { id: SID, name: "検証" });
+  const res = await s.fetch(new Request("https://session/poll?since=0"));
+  const data = await res.json();
+  check(
+    "GET /poll は state と events をまとめて返す",
+    res.status === 200 &&
+      data.state?.sessionId === SID &&
+      Array.isArray(data.events) &&
+      data.events.length > 0 &&
+      data.lastSeq === s.state.seq
+  );
+  const res2 = await s.fetch(new Request(`https://session/poll?since=${s.state.seq}`));
+  const data2 = await res2.json();
+  check("/poll の差分取得は新しい events だけ返す", res2.status === 200 && data2.events.length === 0);
 }
 
 if (failures) {

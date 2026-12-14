@@ -1,6 +1,6 @@
 // あすなろ探偵事務所 フロントエンド
 // 参加：3ステップ（名前を入れる → プロンプトをコピーしてAIに貼る → コンソールへ）。
-// コンソール：システム一覧のタイルを操作し、状態とログはポーリング（1.5秒）で反映。
+// コンソール：システム一覧のタイルを操作し、状態とログはポーリング（3秒・1本化）で反映。
 // キーワードはタップで「ゲームのヒント：○○」をコピーできる。
 
 const $ = (id) => document.getElementById(id);
@@ -131,10 +131,8 @@ async function fetchState() {
   return res.json();
 }
 
-async function fetchEvents() {
-  const res = await fetch(`/api/sessions/${sessionId}/events?since=${lastSeq}`);
-  if (!res.ok) return null;
-  const data = await res.json();
+// /poll が返した events 差分を現場・バックログへ取り込む。
+function processEvents(data) {
   let newest = null;
   // 文言の文法は全種類共通：新文言はまず現場ステージに出し、同じ内容を
   // バックログ（読み直し）にも積む。バックログにだけ載って現場に出ない
@@ -1568,13 +1566,39 @@ async function postAction(action) {
   return { state, newest };
 }
 
+// state と events 差分を /poll の1リクエストでまとめて取る（#77）。
+// 従来は1.5秒ごとに /state と /events の2本（毎時約4,800回）だったが、
+// 3秒ごとに1本（毎時1,200回）へ減らす。
 async function refresh(knownState) {
-  const state = knownState ?? (await fetchState());
-  if (state) render(state);
-  return fetchEvents();
+  try {
+    const res = await fetch(`/api/sessions/${sessionId}/poll?since=${lastSeq}`);
+    if (!res.ok) throw new Error("poll failed");
+    const data = await res.json();
+    if (data.state) render(data.state);
+    return processEvents(data);
+  } catch {
+    // 取得に失敗したら、アクション応答で分かっている state だけでも描画する。
+    if (knownState) render(knownState);
+    return null;
+  }
 }
 
+const POLL_INTERVAL_MS = 3000;
+let pollingStarted = false;
+
 function startPolling() {
+  if (pollingStarted) return;
+  pollingStarted = true;
   refresh();
-  pollTimer = setInterval(refresh, 1500);
+  // 非表示タブではポーリングを止め、再表示時に即時取得して再開する。
+  if (!document.hidden) pollTimer = setInterval(refresh, POLL_INTERVAL_MS);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    } else if (!pollTimer) {
+      refresh();
+      pollTimer = setInterval(refresh, POLL_INTERVAL_MS);
+    }
+  });
 }
