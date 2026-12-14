@@ -50,6 +50,7 @@ function debugEnabled(env) {
 const PUBLIC_SESSION_ROUTES = new Map([
   ["/state", ["GET"]],
   ["/events", ["GET"]],
+  ["/poll", ["GET"]],
   ["/action", ["POST"]],
   ["/debug", ["POST"]],
   ["/ai/brief", ["GET", "POST"]],
@@ -163,6 +164,17 @@ export class Session {
     if (sub === "/events" && req.method === "GET") {
       const since = Number(url.searchParams.get("since") ?? 0);
       return json({ events: s.events.filter((e) => e.seq > since), lastSeq: s.seq });
+    }
+
+    // GUIポーリング用: state と events 差分を1リクエストで返す（#77）。
+    // /state・/events は brief・MCP・既存セッション互換のため残す。
+    if (sub === "/poll" && req.method === "GET") {
+      const since = Number(url.searchParams.get("since") ?? 0);
+      return json({
+        state: this.guiState(),
+        events: s.events.filter((e) => e.seq > since),
+        lastSeq: s.seq,
+      });
     }
 
     if (sub === "/action" && req.method === "POST") {
